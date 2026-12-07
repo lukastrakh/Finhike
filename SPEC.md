@@ -31,13 +31,14 @@ Erottautuminen Retkikartasta ja Luontoon.fi:stä: valmiit suodatettavat reittipa
 
 ## Tekninen pino ja budjetti
 
-Pino on Next.js + Supabase + Vercel + tekoäly-API (OpenAI oletuksena, Anthropic vaihtoehtona), ja kuukausibudjetti alkuvaiheessa on 0–20 €.
+Pino on Next.js + Supabase + Vercel + tekoäly-API (OpenAI oletuksena, Anthropic vaihtoehtona) + oma pieni VPS reititykseen, ja kuukausibudjetti alkuvaiheessa on 0–20 €.
 
 | Kerros | Valinta |
 |---|---|
 | Frontend | Next.js (App Router) + TypeScript, Tailwind CSS |
 | Kartta | MapLibre GL JS, MML:n avoin taustakartta (vektori- tai rasteritiilet, ilmainen API-avain), vaihto ilmakuvaan |
-| Tietokanta | Supabase Postgres + PostGIS + pgRouting |
+| Tietokanta | Supabase Postgres + PostGIS: sovelluksen data (kohteet, reitit, käyttäjät, konfiguraatio) |
+| Reititys | Oma VPS (esim. Hetzner, noin 5 €/kk): Postgres + PostGIS + pgRouting. Polkuverkko (`path_edges`), sen solmut ja reitinhaun tarvitsema kopio yöpymis- ja aloituspisteistä. Päätös 7.12.2026 reitityskokeen perusteella, ks. *Reitityskokeen tulokset* |
 | Kirjautuminen | Supabase Auth: Google ja Apple (vaihe 2) |
 | Tiedostot | Supabase Storage (kuvat) |
 | Hostaus | Vercel Hobby |
@@ -49,7 +50,8 @@ Pino on Next.js + Supabase + Vercel + tekoäly-API (OpenAI oletuksena, Anthropic
 
 Ilmaistasojen rajat, jotka koodin pitää huomioida:
 
-- **Supabase Free**: tietokanta 500 Mt, tiedostot 1 Gt, projekti pysähtyy viikon käyttämättömyyden jälkeen. Geometriat yksinkertaistetaan (ST_Simplify) näyttöä varten, ja polkuverkosta tuodaan vain tarvittavat tagit. Seuraa tietokannan kokoa tuontiskriptissä ja varoita 400 Mt:n kohdalla.
+- **Supabase Free**: tietokanta 500 Mt, tiedostot 1 Gt, projekti pysähtyy viikon käyttämättömyyden jälkeen. Geometriat yksinkertaistetaan (ST_Simplify) näyttöä varten, ja polkuverkosta tuodaan vain tarvittavat tagit. Seuraa tietokannan kokoa tuontiskriptissä ja varoita 400 Mt:n kohdalla. Polkuverkko ei mahdu tähän rajaan, joten se on reititys-VPS:llä.
+- **Reititys-VPS**: noin 5 €/kk. Next.js-palvelin kutsuu sitä vain palvelinpuolelta TLS-yhteydellä rajatuilla oikeuksilla (lukuoikeus ja hakufunktion suoritus). Selain ei koskaan ota yhteyttä suoraan. Palomuuri sallii Postgres-yhteydet vain tarvittavista osoitteista tai tunnelin kautta, ja SSH toimii vain avaimella.
 - **Kuvat** pakataan selaimessa WebP-muotoon, pisin sivu enintään 1600 px, ennen latausta.
 - **Vercel Hobby** on vain ei-kaupalliseen käyttöön. Ansainnan alkaessa siirrytään Pro-tasolle tai muualle.
 - **Tekoälykulut**: kova kuukausiraja käytössä olevan palveluntarjoajan konsolissa (OpenAI tai Anthropic), reittikuvaukset generoidaan kerran ja tallennetaan, varustelistat välimuistiin samoilla syötteillä.
@@ -133,7 +135,7 @@ Reitit ovat hybridiä: Lipaksen valmiit reitit (`official`), algoritmin hakuhetk
 6. Karsi samankaltaiset: jos kaksi reittiä jakaa yli 70 % geometriasta, säilytä parempi.
 7. Palauta enintään 20 parasta. Tallenna tulokset `routes`-tauluun (`kind=generated`) `params_hash`-avaimella seitsemäksi päiväksi, jotta sama haku ei laske uudelleen ja reitillä on pysyvä linkki.
 
-**Suorituskyky**: haku rajataan enintään 50 km säteelle aloituspisteestä, ja yhden haun aikaraja on 8 s. Jos aika loppuu, palautetaan siihen mennessä löydetyt ja näytetään ”Laajenna hakua”. Laskenta tehdään Postgres-funktiona (Supabase RPC), jotta graafidata ei liiku verkossa.
+**Suorituskyky**: haku rajataan enintään 50 km säteelle aloituspisteestä, ja yhden haun aikaraja on 8 s. Jos aika loppuu, palautetaan siihen mennessä löydetyt ja näytetään ”Laajenna hakua”. Laskenta tehdään Postgres-funktiona reititys-VPS:n tietokannassa, jotta graafidata ei liiku verkossa. Next.js-palvelin kutsuu funktiota ja tallentaa tulokset Supabasen `routes`-tauluun.
 
 **Läpinäkyvyys**: reittisivulla näytetään luotettavuusmerkki ja etappikohtaisesti merkitsemättömän polun kilometrit, esimerkiksi ”Sisältää 4,2 km merkitsemätöntä polkua, kunto tuntematon”. Automaattinen ehdotus muuttuu käyttäjien vahvistamaksi, kun vähintään 3 käyttäjää on merkinnyt sen kuljetuksi ja keskiarvo on vähintään 3,5/5 (vaihe 2).
 
@@ -377,13 +379,22 @@ Toteutusjärjestys:
 
 Hyväksymiskriteerit:
 
-- [ ] Polkuverkko ja kohteet mahtuvat alle 400 Mt:iin, ja 2 yön haku Tampereen ympäriltä valmistuu alle 8 s:ssa.
+- [ ] Supabasen data mahtuu alle 400 Mt:iin, polkuverkko on reititys-VPS:llä, ja 2 yön haku Tampereen ympäriltä valmistuu alle 8 s:ssa.
 - [ ] Viikoittainen tuonti ajaa GitHub Actionsissa ilman virheitä ja kirjaa tulokset `import_runs`-tauluun.
 - [ ] Kartalla näkyvät kaikki kohdetyypit klustereina, kategoriat voi kytkeä, ja näkymä toimii puhelimella.
 - [ ] Haku ”helppo 2 yön retki järven rannalla lähellä Tamperetta” tuottaa oikeat suodatinchipit ja vähintään 3 reittiä.
 - [ ] Reittisivulla näkyvät etapit, korkeusprofiili, pisteet erittelyineen, luotettavuusmerkki ja merkitsemättömän polun kilometrit. GPX-lataus toimii.
 - [ ] Varustelistan testisarja menee läpi, ja PDF, jakolinkki ja käyttöraja toimivat.
 - [ ] Lähdemaininnat näkyvät kartassa, kohteissa ja kuvissa.
+
+#### Reitityskokeen tulokset (7.12.2026)
+
+Mitattu Tampereen ympäristön alueelta (noin 10 % Suomesta) ja laajennettu koko maahan:
+
+- Pelkkä polkuverkko (path, footway, track, bridleway) hajoaa noin 30 000 irralliseen palaan, joten reittejä ei voi koota. Verkkoon tarvitaan myös tiet (asfalttitie, kaaripaino 1,6), jolloin noin 91 % alueen verkosta on yhtenäistä. Koko Suomessa kaaria on noin 3,0 miljoonaa.
+- Koko arvio koko Suomelle: kaikki tiedot noin 1,25 Gt, tiivis muoto noin 570 Mt, tiivis muoto + umpikujien karsinta noin 450 Mt. Ei mahdu Supabase Freen 500 Mt:n rajaan, joten verkko on reititys-VPS:llä.
+- 2 yön rengasreittihaku Tampereen läheltä: helppo 3,6–4,2 s, keskivaativa 7,5 s (Supabase Free). Hitaimmat vaiheet ovat etäisyystaulukko ja samankaltaisten karsinta.
+- Prototyyppi ja skriptit: `scripts/experiments/routing/`.
 
 ### Vaihe 2: Yhteisö
 
@@ -409,7 +420,8 @@ Suurin tekninen riski on lennossa laskettava reititys koko Suomen polkuverkolla 
 
 | Riski | Vaikutus | Varasuunnitelma |
 |---|---|---|
-| Polkuverkko + kohteet ylittävät Supabasen 500 Mt | Tuonti epäonnistuu | Karsi OSM-tagit ja yksinkertäistä geometria. Jos ei riitä: Supabase Pro (~25 $/kk) tai pieni VPS (Hetzner, noin 5 €/kk) GraphHopperilla tai BRouterilla reititykseen. Pysähdy ja kysy ennen vaihtoa |
+| Polkuverkko + kohteet ylittävät Supabasen 500 Mt | Tuonti epäonnistuu | Toteutunut reitityskokeessa. Päätös: polkuverkko omalle VPS:lle (Postgres + pgRouting), Supabase pitää sovelluksen datan |
+| Reititys-VPS kaatuu tai on tavoittamaton | Reittihaku ei toimi | Tallennetut reitit (`routes`) näkyvät Supabasesta. Uusi haku näyttää virheilmoituksen. Varmuuskopio ja tuonnin uudelleenajo palauttavat graafin |
 | Reittihaku ylittää 8 s aikarajan | Huono käyttökokemus | Pienempi hakusäde, kevyempi graafi (vain risteyssolmut), välimuisti, tai esilaskenta suosituimmille alueille myöhemmin |
 | Koko OSM-polkuverkko tuottaa reittejä huonokuntoisille poluille | Väärää tietoa, turvallisuus | Merkitsemättömän polun km aina näkyviin, korkeampi kaaripaino, luotettavuusmerkki, käyttäjien vahvistus |
 | Vapaan telttailun paikka on yksityispihalla tai kielletyllä alueella | Juridinen ja maine | Etäisyysrajat, suojelualueiden poissulku, näkyvä huomautus. Avoin kysymys: käytetäänkö myös MML:n rakennusdataa OSM:n lisäksi |
