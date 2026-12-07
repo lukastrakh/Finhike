@@ -1,0 +1,16 @@
+{
+  "metadata": {
+    "title": "Finhike.fi – retket, laavut ja reitit koko Suomesta",
+    "description": "Laavut, kodat, tuvat ja tulipaikat kartalla, pisteytetyt vaellusreitit ja tekoälyn tekemä varustelista."
+  },
+  "home": {
+    "title": "Löydä seuraava retkesi",
+    "lead": "Laavut, kodat, tuvat ja vaellusreitit koko Suomesta. Palvelu on rakenteilla.",
+    "comingSoon": "Tulossa pian"
+  },
+  "difficulty": {
+    "easy": "Helppo",
+    "moderate": "Keskivaativa",
+    "hard": "Vaativa"
+  }
+}

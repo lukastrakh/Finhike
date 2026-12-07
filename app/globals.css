@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens (SPEC.md, "Sivut ja ulkoasu" → "Visuaalinen pohja").
+ * Preliminary values. Use them via Tailwind classes, e.g. bg-birch,
+ * text-moss, bg-ember, font-heading.
+ */
+@theme {
+  --color-moss: #3f5b3a; /* Primary, headings, active filters */
+  --color-ember: #e07a2f; /* Accent: CTA buttons, selected place on map */
+  --color-birch: #f6f1e7; /* Background */
+  --color-granite: #4a4a48; /* Body text */
+  --color-lake: #3e7ca6; /* Water bodies, water points */
+  --color-ink: #1f1f1e; /* Text on ember (contrast 5.5:1) */
+
+  /*
+   * WCAG AA notes (contrast on birch): granite 7.9, moss 6.7 → fine for text.
+   * lake 4.0 and ember 2.7 are NOT for body text. White on ember is 3.0
+   * (large text only), so ember buttons use text-ink.
+   */
+
+  /*
+   * Difficulty colours (green / yellow / red). SPEC fixes only the hues;
+   * these shades are preliminary. Always pair them with a text label.
+   */
+  --color-difficulty-easy: #2f7d32;
+  --color-difficulty-moderate: #e3b505;
+  --color-difficulty-hard: #c62828;
+
+  --font-heading: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-birch);
+  color: var(--color-granite);
+}

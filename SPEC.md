@@ -1,0 +1,425 @@
+# Finhike.fi – määrittely Claude Codelle
+
+Dec 7, 2026 · Luka
+
+## Ohje Claude Codelle
+
+Finhike.fi on koko Suomen kattava retkeilypalvelu: laavut, kodat, tuvat ja tulipaikat kartalla, automaattisesti kootut ja pisteytetyt vaellusreitit suodattimineen sekä tekoälyn tekemä varustelista jokaiselle reitille. Tämä dokumentti on projektin päätöslähde.
+
+Toimintatapa:
+
+1. Lue koko dokumentti ennen koodausta. Tallenna se projektin juureen nimellä `SPEC.md` ja luo lisäksi lyhyt `CLAUDE.md`, jossa on pino, komennot ja koodikäytännöt.
+2. Toteuta vaiheittain osion *Vaiheistus ja hyväksymiskriteerit* mukaan. Älä aloita seuraavaa vaihetta ennen kuin edellisen kriteerit täyttyvät.
+3. Jos tämä dokumentti ja todellisuus ovat ristiriidassa (rajapinta muuttunut, ilmaistason raja ylittyy), pysähdy ja kysy. Älä keksi ratkaisua hiljaa.
+4. Kaikki käyttäjälle näkyvä teksti suomeksi i18n-avainten kautta. Koodi, kommentit ja tietokannan nimet englanniksi.
+5. Kaikki säädettävät luvut (pisteiden painot, vaikeusrajat, käyttörajat) yhteen konfiguraatiotiedostoon, ei koodiin kovakoodattuna.
+
+## Visio ja kohderyhmä
+
+Palvelu tehdään ensin harrasteprojektina, mutta arkkitehtuuri varautuu myöhempään liiketoimintaan.
+
+| Asia | Päätös |
+|---|---|
+| Kohderyhmät | Aloittelijat, perheet ja päiväretkeilijät, kokeneet vaeltajat |
+| Käyttöliittymän periaate | Kaksi tasoa: aloittelijalle ohjaava perusnäkymä, kokeneelle tiiviit lisätiedot ja lisäsuodattimet |
+| Kieli | Suomi. i18n (esim. next-intl) rakennetaan heti, englanti lisätään vaiheessa 3 |
+| Laitteet | Työpöytä ja mobiili tasapuolisesti: suunnittelu isolla näytöllä, käyttö maastossa puhelimella. Täysin responsiivinen |
+| Alue | Koko Suomi heti, sekä kohteet että reitit |
+| Nimi | Finhike.fi |
+
+Erottautuminen Retkikartasta ja Luontoon.fi:stä: valmiit suodatettavat reittipaketit (”2 yötä, helppo, järven rannalla, yöt laavuilla”), läpinäkyvä pisteytys ja henkilökohtainen varustelista.
+
+## Tekninen pino ja budjetti
+
+Pino on Next.js + Supabase + Vercel + tekoäly-API (OpenAI oletuksena, Anthropic vaihtoehtona), ja kuukausibudjetti alkuvaiheessa on 0–20 €.
+
+| Kerros | Valinta |
+|---|---|
+| Frontend | Next.js (App Router) + TypeScript, Tailwind CSS |
+| Kartta | MapLibre GL JS, MML:n avoin taustakartta (vektori- tai rasteritiilet, ilmainen API-avain), vaihto ilmakuvaan |
+| Tietokanta | Supabase Postgres + PostGIS + pgRouting |
+| Kirjautuminen | Supabase Auth: Google ja Apple (vaihe 2) |
+| Tiedostot | Supabase Storage (kuvat) |
+| Hostaus | Vercel Hobby |
+| Ajastetut työt | GitHub Actions cron (viikoittainen datahaku), ei Vercelin cronia raskaisiin töihin |
+| Tekoäly | Vaihdettava palveluntarjoaja `AI_PROVIDER`-muuttujalla: `openai` (oletus) tai `anthropic`. Halpa nopea malli hakuun, moderointiin ja reittikuvauksiin, parempi malli varustelistaan ja ruokasuunnitelmaan. Mallinimet konfiguraatiossa, ks. *Tekoälytoiminnot* |
+| Sää | Ilmatieteen laitoksen avoin data (WFS) |
+| Korkeus | MML:n korkeusmalli (nousumetrit ja korkeusprofiilit, esilaskettu tuonnissa) |
+| Analytiikka | Google Analytics 4 (suostumuksen takana, ks. juridiikka) |
+
+Ilmaistasojen rajat, jotka koodin pitää huomioida:
+
+- **Supabase Free**: tietokanta 500 Mt, tiedostot 1 Gt, projekti pysähtyy viikon käyttämättömyyden jälkeen. Geometriat yksinkertaistetaan (ST_Simplify) näyttöä varten, ja polkuverkosta tuodaan vain tarvittavat tagit. Seuraa tietokannan kokoa tuontiskriptissä ja varoita 400 Mt:n kohdalla.
+- **Kuvat** pakataan selaimessa WebP-muotoon, pisin sivu enintään 1600 px, ennen latausta.
+- **Vercel Hobby** on vain ei-kaupalliseen käyttöön. Ansainnan alkaessa siirrytään Pro-tasolle tai muualle.
+- **Tekoälykulut**: kova kuukausiraja käytössä olevan palveluntarjoajan konsolissa (OpenAI tai Anthropic), reittikuvaukset generoidaan kerran ja tallennetaan, varustelistat välimuistiin samoilla syötteillä.
+- **Ajoaika**: alkuun linnuntie × kerroin (konfiguroitava, oletus 1,3 ja 70 km/h). Oikea ajoaika vaiheessa 3.
+
+## Datalähteet, tuonti ja päivitys
+
+Lipas on päälähde, OSM täydentää. Kaikki tuodaan omaan tietokantaan viikoittain, eikä käyttäjän selain kutsu lähderajapintoja suoraan.
+
+| Lähde | Mitä | Rajapinta | Lisenssi |
+|---|---|---|---|
+| Lipas (JYU) | Laavut, kodat, tuvat, tulipaikat, ulkoilureitit, luontopolut, näköalapaikat, pysäköinti | REST `https://lipas.fi/rest/` ([dokumentaatio](https://github.com/lipas-liikuntapaikat/lipas-api)), WFS `https://lipas.fi/geoserver/lipas/ows` | CC BY 4.0 |
+| OpenStreetMap | Puuttuvat kohteet, koko polkuverkko reititykseen, vesistöt, WC:t, vesipisteet | Geofabrikin Suomi-extract (.pbf) + osmium-suodatus. Ei Overpassia koko maan hakuun | ODbL |
+| SYKE | Luonnonsuojelualueet ja kansallispuistot (suodatin ja vapaan telttailun rajoitukset) | Avoin paikkatietoaineisto | CC BY 4.0 |
+| MML | Taustakartta, korkeusmalli | Avoimet rajapinnat, ilmainen API-avain | CC BY 4.0 |
+| Ilmatieteen laitos | Sääennuste varustelistaa varten | Avoin WFS | CC BY 4.0 |
+| Wikimedia Commons | Kohteiden ja reittien kuvat | Geosearch API | Kuvakohtainen, tekijä ja lisenssi näytetään |
+
+Tuontiputki (`scripts/import`, ajetaan GitHub Actionsissa kerran viikossa):
+
+1. Hae Lipaksesta kaikki relevantit tyypit. Huom: Lipaksen tyyppiluokitus uudistettiin tammikuussa 2025, joten tyyppikoodit kartoitetaan omiin kategorioihin konfiguraatiotiedostossa (`config/place-types.ts`), ei kovakoodattuna.
+2. Hae OSM-extract ja suodata: `amenity=shelter` (shelter_type lean_to, basic_hut, weather_shelter), `tourism=wilderness_hut`, `tourism=camp_site`, `leisure=firepit`, `amenity=toilets`, `amenity=drinking_water`, `tourism=viewpoint`, `amenity=parking` (vain reittien läheltä) sekä polkuverkko `highway=path|footway|track|bridleway` ja vesistöt.
+3. Yhdistä tuplat: sama kategoria ja alle 50 m väli → yksi kohde, Lipaksen tiedot voittavat, OSM-id talteen `source_refs`-kenttään.
+4. Laske kohteille johdetut tiedot: etäisyys vesistöön, onko suojelualueella, lähin pysäköinti.
+5. Rakenna reititysgraafi (pgRouting) polkuverkosta ja laske jokaiselle kaarelle pituus, nousu ja maastoluokka.
+6. Merkitse kohteet, jotka katosivat lähteestä, tilaan `removed` (ei poisteta heti, koska niihin voi liittyä arvioita).
+7. Kirjaa ajo `import_runs`-tauluun: määrät, muutokset, virheet, tietokannan koko.
+
+Ajo pitää myös ilmaisen Supabase-projektin hereillä.
+
+## Tietomalli
+
+Ydinoliot ovat kohteet, polkuverkko ja reitit. Käyttäjäsisällön taulut tehdään vaiheessa 2, mutta niiden viiteavaimet huomioidaan jo vaiheessa 1. Kaikki geometriat EPSG:4326, laskenta tarvittaessa EPSG:3067 (ETRS-TM35FIN).
+
+| Taulu | Keskeiset kentät | Vaihe |
+|---|---|---|
+| `places` | id, category (lean_to, kota, wilderness_hut, reservable_hut, campfire, camp_site, viewpoint, parking, toilet, water), name, geom, description, source (lipas/osm), source_refs, attributes (jsonb: polttopuut, kapasiteetti, varattava, esteettömyys), near_water_m, in_protected_area, status (active/removed), updated_at | 1 |
+| `path_edges` | id, geom, length_m, ascent_m, descent_m, terrain_class (road/marked_trail/path/rough), source (lipas_route/osm), osm_tags, source_vertex, target_vertex | 1 |
+| `official_routes` | Lipaksen valmiit reitit: id, name, geom, length_m, route_type, lipas_id, description | 1 |
+| `routes` | id, slug, name, kind (official/generated/curated), trust_badge (official/generated/user_verified/editors_pick), geom, length_km, days, ascent_m, difficulty, route_shape (loop/out_and_back/point_to_point), season (summer/winter/both), score_computed, score_subscores (jsonb), score_final, review_count, ai_description, ai_description_hash, params_hash, created_at | 1 |
+| `route_stages` | route_id, day_no, geom, length_km, ascent_m, start_place_id, end_place_id, overnight_type (hut/lean_to/camp_site/wild_camp) | 1 |
+| `route_places` | route_id, place_id, km_from_start | 1 |
+| `gear_lists` | id, route_id, inputs_hash, inputs (jsonb, ei allergioita), result (jsonb), share_token, user_id (null ilman tiliä), created_at | 1 |
+| `gear_items` | id, name, category, typical_weight_g, affiliate_url (null), is_safety | 1 (affiliate käyttöön vaiheessa 3) |
+| `photos` | id, place_id/route_id, user_id, storage_path, source (user/commons/curated), author, license, moderation_status | 1 (Commons) / 2 (käyttäjät) |
+| `profiles` | user_id, display_name, experience_level, owned_gear (jsonb) | 2 |
+| `favorites`, `trip_plans` | user_id, route_id, gear_list_id, planned_date | 2 |
+| `reviews` | id, route_id/place_id, user_id, rating (1–5), walked (bool), walked_at, text, moderation_status | 2 |
+| `condition_reports` | id, place_id, user_id, type (destroyed/no_firewood/closed/other), text, expires_at (oletus +60 pv), confirmations | 2 |
+| `moderation_queue` | id, target_type, target_id, reason, ai_verdict, status | 2 |
+| `rate_limits` | key (ip-hash tai user_id), action, window_start, count | 1 |
+| `import_runs` | id, started_at, finished_at, stats (jsonb), db_size_mb, errors | 1 |
+| `app_config` | key, value (jsonb): painot, vaikeusrajat, käyttörajat | 1 |
+
+Varautuminen ansaintaan: `gear_items.affiliate_url`, `routes.sponsored` ja `places.sponsored` (bool, oletus false) sekä `profiles.is_premium` (vaihe 3). Mitään näistä ei näytetä ennen vaihetta 3.
+
+Row Level Security päälle kaikkiin tauluihin. Julkinen data on luettavissa kaikille, käyttäjädata vain omistajalle ja kirjoitus palvelinpuolen funktioiden kautta.
+
+## Reittien kokoamisalgoritmi
+
+Reitit ovat hybridiä: Lipaksen valmiit reitit (`official`), algoritmin hakuhetkellä kokoamat monipäiväiset ehdotukset (`generated`) ja käsin tehdyt (`curated`). Algoritmi käyttää koko OSM-polkuverkkoa ja laskee reitit lennossa hakuhetkellä. Merkityt reitit ovat painotuksella ensisijaisia.
+
+**Syöte**: aloitusalue (sijainti tai paikkakunta + enimmäisetäisyys), yöt (0–5), vaikeus, sallitut yöpymistavat, reittityyppi, sesonki ja valinnaiset lisäsuodattimet.
+
+**Yöpymispaikat**: autio- ja varaustuvat (varaustupa merkitään ”vaatii varauksen”), laavut ja kodat, telttailu- ja leirintäalueet sekä vapaa telttailu jokamiehenoikeudella. Vapaan telttailun ehdokaspisteet luodaan polun varrelle, ja niiden pitää täyttää nämä ehdot:
+
+- ei kansallispuistossa tai muulla suojelualueella (SYKE-rajaukset), paitsi alueen merkityillä telttapaikoilla
+- vähintään 150 m asuinalueista ja rakennuksista (OSM landuse=residential ja building, etäisyys konfiguroitava)
+- mieluiten alle 200 m vesistöstä
+- reittisivulla aina huomautus: ”Vapaa telttailu – tarkista paikka ja maanomistajan ohjeet paikan päällä”
+
+**Kaarien painot** (konfiguroitava): merkitty reitti 1,0, metsäautotie 1,1, polku 1,3, asfalttitie 1,6, vaikeakulkuinen 2,0. Lyhin reitti ei siis kulje asfaltilla, jos polku on vain vähän pidempi.
+
+**Kulku**:
+
+1. Valitse aloituspisteet: pysäköintipaikat ja reittien alkupisteet hakualueelta, enintään 30 lähintä.
+2. Hae päivämatkaikkuna vaikeustason mukaan (konfiguraatiosta, ks. pisteytys).
+3. Ketjuta päiviä beam-haulla (leveys 5): jokaisesta yöpymispaikasta etsitään pgRoutingilla seuraavat yöpymispaikat, jotka osuvat päivämatkaikkunaan.
+4. Rengasreitillä viimeinen päivä palaa lähtöpisteeseen ja reitti saa käyttää samoja kaaria enintään 20 %. Edestakaisella reitillä käännytään viimeisestä yöpymispaikasta. Päästä päähän -reitillä päätepisteenä on pysäköinti tai julkisen liikenteen pysäkki.
+5. Laske jokaiselle ehdokkaalle pituus, nousu, vaikeus ja pisteet sekä merkitsemättömän polun osuus.
+6. Karsi samankaltaiset: jos kaksi reittiä jakaa yli 70 % geometriasta, säilytä parempi.
+7. Palauta enintään 20 parasta. Tallenna tulokset `routes`-tauluun (`kind=generated`) `params_hash`-avaimella seitsemäksi päiväksi, jotta sama haku ei laske uudelleen ja reitillä on pysyvä linkki.
+
+**Suorituskyky**: haku rajataan enintään 50 km säteelle aloituspisteestä, ja yhden haun aikaraja on 8 s. Jos aika loppuu, palautetaan siihen mennessä löydetyt ja näytetään ”Laajenna hakua”. Laskenta tehdään Postgres-funktiona (Supabase RPC), jotta graafidata ei liiku verkossa.
+
+**Läpinäkyvyys**: reittisivulla näytetään luotettavuusmerkki ja etappikohtaisesti merkitsemättömän polun kilometrit, esimerkiksi ”Sisältää 4,2 km merkitsemätöntä polkua, kunto tuntematon”. Automaattinen ehdotus muuttuu käyttäjien vahvistamaksi, kun vähintään 3 käyttäjää on merkinnyt sen kuljetuksi ja keskiarvo on vähintään 3,5/5 (vaihe 2).
+
+## Pisteytys ja vaikeus
+
+Jokainen reitti saa pisteet 0–100: alussa datasta laskettu laatupiste, johon käyttäjäarviot sekoittuvat arvioiden määrän kasvaessa. Kaikki painot ja rajat ovat `app_config`-taulussa säädettäviä.
+
+**Laskettu laatupiste** = 0,40 × maisema + 0,30 × rauhallisuus + 0,30 × palvelut, jokainen osapiste 0–100:
+
+| Osapiste | Paino | Lasketaan |
+|---|---|---|
+| Maisema ja luonto | 40 % | Reitin osuus alle 200 m vesistöstä, näköalapaikat / 10 km, osuus suojelualueella |
+| Rauhallisuus | 30 % | Osuus muualla kuin teillä, keskietäisyys asutuksesta, tienylitysten määrä / 10 km (käänteinen) |
+| Palvelut | 30 % | Tauko- ja yöpymispaikkojen tiheys, vesipisteet, WC:t, tulipaikat / 10 km |
+
+Osapisteiden raakaluvut normalisoidaan persentiileinä kaikkien reittien jakaumaa vasten (päivitetään viikoittaisessa tuonnissa), jotta 50 tarkoittaa tyypillistä suomalaista reittiä.
+
+**Lopullinen piste** (bayesiläinen sekoitus, k = 5):
+
+```
+pisteet = \frac{k \cdot laskettu + n \cdot 20 \cdot \bar{a}}{k + n}
+```
+
+missä n on arvioiden määrä ja ā käyttäjien tähtiarvioiden keskiarvo (1–5, kerrottuna 20:llä asteikolle 0–100). Reittisivulla piste näytetään lukuna 0–100, ja klikkaamalla aukeaa osapisteiden erittely.
+
+Saavutettavuus (pysäköinti, etäisyys tieltä, julkinen liikenne) ei vaikuta pisteisiin. Se näytetään erillisenä tietona ja suodattimena.
+
+**Vaikeus** lasketaan päiväetappia kohden, ja vaikein yksittäinen kriteeri ratkaisee. Reitin taso on sen vaikeimman etapin taso.
+
+| Taso | Matka / päivä | Nousu / päivä | Maasto |
+|---|---|---|---|
+| Helppo | ≤ 12 km | < 300 m | merkitty polku tai tie |
+| Keskivaativa | 12–20 km | 300–700 m | polku, juurakkoa |
+| Vaativa | > 20 km | > 700 m | merkitsemätön, tunturi tai suo |
+
+Päiväretkellä (0 yötä) samat rajat koskevat koko reittiä. Talvisesongissa matkarajat kerrotaan konfiguroitavalla kertoimella (oletus 0,7).
+
+## Haku ja suodattimet
+
+Etusivun haku on vapaatekstihaku, jonka tekoäly muuttaa suodattimiksi. Suodattimet näkyvät sen jälkeen muokattavina chippeinä, ja niitä voi säätää myös käsin. Suodattimien tila tallentuu URL-parametreihin, jotta hakua voi jakaa ja selaimen takaisin-nappi toimii.
+
+| Suodatin | Arvot | Näkyvyys |
+|---|---|---|
+| Kesto | Päiväretki / 1 yö / 2 yötä / 3+ yötä | Perus |
+| Vaikeus | Helppo / keskivaativa / vaativa | Perus |
+| Yöpymistapa | Teltta / autiotupa / laavu (monivalinta) | Perus |
+| Etäisyys minusta | Selaimen sijainti tai paikkakunta + ajoaika (≤ 30 min / 1 h / 2 h / 3 h / koko Suomi) | Perus |
+| Reittityyppi | Rengas / edestakainen / päästä päähän | Lisä |
+| Sesonki | Kesä / talvi | Lisä |
+| Pisteraja | Vähintään 0–100 (liukusäädin) | Lisä |
+| Julkinen liikenne | Aloituspiste alle 1 km pysäkiltä | Lisä |
+| Vesistön lähellä | Yöpymispaikat alle 200 m vesistöstä | Lisä |
+| Kansallispuisto / suojelualue | Reitti kulkee vähintään osittain suojelualueella | Lisä |
+
+**Tekoälyhaku** (`fast`-malli, rakenteinen tuloste): syöte on käyttäjän teksti, ja tuloste on JSON-skeemaan sidottu suodatinobjekti (esim. `{nights: 2, difficulty: "easy", overnight: ["lean_to"], near: "Tampere", near_water: true}`). Paikannimi geokoodataan erikseen (esim. MML:n tai OSM Nominatimin avoin geokoodaus, välimuistiin). Jos teksti ei ole retkihaku, palautetaan tyhjä suodatin ja ohjeteksti. Käyttöraja: 20 hakua / vrk / IP ilman tiliä.
+
+**Karttanäkymä**: kohteet näytetään klusteroituina pienillä zoomeilla ja kategoriaikoneina lähempänä. Kategoriat voi kytkeä päälle ja pois. Kohteet haetaan näkyvän kartta-alueen mukaan (bbox-kysely, vektoritiilet tai GeoJSON sivutettuna).
+
+## Tekoälytoiminnot
+
+Tekoälyä käytetään neljään asiaan. Jokainen kutsu tehdään palvelimelta (API-avain ei koskaan selaimeen), tuloste on JSON-skeemaan sidottu ja validoidaan (esim. Zod), ja kehotteet ovat omissa tiedostoissaan `lib/ai/prompts/`.
+
+### Palveluntarjoaja ja mallit
+
+Tekoälyn palveluntarjoaja on vaihdettavissa ympäristömuuttujalla `AI_PROVIDER` (`openai` tai `anthropic`, oletus `openai`). Sovelluskoodi ei kutsu kummankaan SDK:ta suoraan, vaan yhteistä rajapintaa (`lib/ai/`), jolla on adapteri kummallekin palveluntarjoajalle. Rajapinta antaa rakenteisen JSON-tulosteen (OpenAI: Structured Outputs, Anthropic: tool use / JSON-skeema). Tuloste validoidaan samalla Zod-skeemalla palveluntarjoajasta riippumatta. Kehotteet ovat palveluntarjoajasta riippumattomia.
+
+Toiminnot käyttävät kahta mallitasoa:
+
+- **`fast`**: halpa ja nopea malli. Käytössä hakulauseen tulkinnassa, moderoinnissa ja reittikuvauksissa.
+- **`smart`**: parempi malli. Käytössä varustelistassa ja ruokasuunnitelmassa.
+
+Mallinimet ovat konfiguraatiossa (`config/ai.ts`, säädettävät arvot samassa paikassa kuin muutkin konfiguraatiot), ei koodissa. Ympäristömuuttujat `AI_MODEL_FAST` ja `AI_MODEL_SMART` voivat ohittaa ne. Oletusmallit (tarkistettu 7.12.2026 palveluntarjoajien mallilistoista):
+
+| Palveluntarjoaja | API-avain | `fast` | `smart` |
+|---|---|---|---|
+| `openai` (oletus) | `OPENAI_API_KEY` | `gpt-6-luna` | `gpt-6.2-sol` |
+| `anthropic` | `ANTHROPIC_API_KEY` | `claude-haiku-5-5` | `claude-sonnet-5-5` |
+
+Mallien nimet ja elinkaaret muuttuvat. Jos konfiguroitu malli on poistumassa käytöstä tai sitä ei löydy, pysähdy ja kysy (ks. Toimintatapa, kohta 3). Kulujen seurannassa (admin) kirjataan palveluntarjoaja ja malli jokaiselle kutsulle.
+
+| Toiminto | Mallitaso | Milloin | Välimuisti |
+|---|---|---|---|
+| Hakulauseen tulkinta | `fast` | Jokainen vapaatekstihaku | Sama teksti 24 h |
+| Reittikuvaus | `fast` | Kun reitti luodaan tai sen data muuttuu | Tallennetaan `routes.ai_description`, uusitaan vain jos `ai_description_hash` muuttuu |
+| Varustelista + ruokasuunnitelma | `smart` | Käyttäjän pyynnöstä | Sama `inputs_hash` 7 vrk |
+| Moderointi | `fast` | Käyttäjän kuva tai teksti (vaihe 2) | Ei |
+
+Välimuistiavaimiin (`ai_description_hash`, `inputs_hash`) sisältyy palveluntarjoaja ja malli, jotta mallin vaihto ei palauta vanhan mallin tuloksia.
+
+### Varustelista
+
+Tekoäly tekee koko listan. Laadun varmistavat pakolliset kategoriat kehotteessa ja automaattinen testisarja.
+
+**Syötteet** (lomake reittisivun ”Tee varustelista” -napin takana):
+
+- reitin tiedot: kesto, etapit, yöpymistavat per yö, maasto, vesipisteet, sesonki, suojelualueen säännöt (esim. tulentekokielto)
+- sää: lähtöpäivä, ja jos se on 10 vrk:n sisällä, Ilmatieteen laitoksen ennuste reitin keskipisteelle. Muuten kuukauden tyypillinen sää (oma taulukko kuukausi × alue: Etelä-, Keski- ja Pohjois-Suomi, Lappi)
+- ryhmä: aikuisten ja lasten määrä, koira
+- kokemustaso: ensikertalainen / jonkin verran / kokenut
+- omat varusteet: kirjautuneelta profiilista (vaihe 2), muuten ei käytössä
+- ruokavalio ja allergiat: kertakäyttöinen tekstikenttä. **Ei tallenneta mihinkään** eikä sisällytetä `inputs_hash`-laskentaan, joten tällaiset listat eivät mene välimuistiin
+
+**Pakolliset kategoriat kehotteessa** (malli käsittelee jokaisen ja perustelee, jos jättää pois): yöpyminen, vaatetus kerroksittain, valaistus, vesi ja sen puhdistus, ruoka ja keittiö, ensiapu, navigointi (kartta, kompassi, offline-kartta), lämpö ja tulenteko, hätäyhteydet (112 Suomi -sovellus, varavirta), hygienia ja jätteet, lasten ja koiran tarpeet.
+
+**Tuloste**:
+
+- tarkistuslista kategorioittain: nimi, määrä, painoarvio (g), perustelu yhdellä rivillä, `essential`-lippu
+- kokonaispaino ja jako ryhmän jäsenille (henkilö 1, 2… kuka kantaa teltan, keittimen jne.)
+- ruokasuunnitelma päivittäin: ateriat, määrät, vedentarve
+- 3–5 reittikohtaista vinkkiä (esim. ”Etappi 2:lla ei vesipistettä 14 km:iin”)
+
+**Käyttöliittymä**: rastit tallentuvat selaimeen (localStorage, try/catch) ja kirjautuneella tietokantaan. PDF-tulostus (tulostettava CSS-näkymä) ja jaettava linkki `share_token`-avaimella. Listan alla aina teksti: ”Tekoälyn ehdotus – tarkista itse sää ja reitin olosuhteet.”
+
+**Käyttöraja**: 5 listaa / vrk / IP ilman tiliä, 20 kirjautuneena (konfiguroitava).
+
+**Testisarja** (`tests/gear-scenarios`): noin 20 skenaariota, esim. ”marraskuu, 2 yötä, laavu, ensikertalainen”, ”heinäkuu, perhe, 2 lasta, päiväretki”, ”maaliskuu, Lappi, autiotupa, hiihto”. Jokaiselle odotetut välttämättömät varusteet (esim. otsalamppu, vedenpuhdistus, lumilapio). Testi ajetaan aina, kun kehotetta muutetaan, ja se epäonnistuu, jos välttämätön varuste puuttuu.
+
+### Reittikuvaus
+
+Kuvaus kirjoitetaan vain reitin omasta datasta: pituus, etapit, yöpymispaikkojen nimet, vesistöt, maasto, suojelualueet. Kehote kieltää keksimästä yksityiskohtia, joita datassa ei ole. Kuvaukseen merkintä ”Tekoälyn kirjoittama kuvaus reitin tiedoista”. Pituus 80–150 sanaa.
+
+## Käyttäjät, moderointi ja admin
+
+Kaikki toimii ilman kirjautumista paitsi tallentaminen ja käyttäjäsisältö. Kirjautuminen Googlella tai Applella tulee vaiheessa 2. Apple vaatii Apple Developer -tilin (noin 99 $/v), joten sen voi lisätä vasta julkaisun lähellä.
+
+| Toiminto | Ilman tiliä | Kirjautuneena |
+|---|---|---|
+| Kartta, haku, reitti- ja kohdesivut | Kyllä | Kyllä |
+| Varustelista | Kyllä, 5 / vrk | Kyllä, 20 / vrk, omat varusteet huomioidaan |
+| Suosikit ja retkisuunnitelmat | Ei | Kyllä |
+| Arviot ja ”Kuljin tämän” | Ei | Kyllä |
+| Kuvien lataus | Ei | Kyllä |
+| Kuntoilmoitukset (laavu purettu, polttopuut loppu, suljettu) | Ei | Kyllä |
+
+**Kuntoilmoitus** näkyy kohteen sivulla ja kartalla varoitusmerkkinä. Se vanhenee 60 päivässä, ellei toinen käyttäjä vahvista sitä.
+
+**Moderointi**: jokainen kuva ja teksti menee ensin tekoälyn esitarkistukseen (`fast`-malli), joka palauttaa `approve` / `reject` / `review`. Hyväksytty julkaistaan heti, epäselvä menee admin-jonoon, ja hylätystä kerrotaan käyttäjälle. Jokaisessa käyttäjäsisällössä on ”Ilmoita”-nappi, ja kolme ilmoitusta piilottaa sisällön automaattisesti jonoon.
+
+**Admin-näkymä** (`/admin`, vain `role=admin`):
+
+- moderointijono: hyväksy / hylkää / poista
+- tuontiajojen tila (`import_runs`) ja tietokannan koko
+- `app_config`-arvojen muokkaus: painot, vaikeusrajat, käyttörajat
+- reitin merkitseminen ”Toimituksen valinnaksi” (`curated`) ja kuvauksen käsin muokkaus
+- tekoälykulujen seuranta: kutsut ja tokenit per toiminto, palveluntarjoaja, malli ja päivä
+
+## Sivut ja ulkoasu
+
+Tyyli on retkeilyhenkinen ja lämmin: maanläheiset sävyt, nuotion oranssi korostuksena, hieman leikkisä mutta selkeä. Etusivu yhdistää ison hakukentän, kartan ja nostot.
+
+**Visuaalinen pohja** (alustavat arvot, design-tokeneina Tailwindin teemaan):
+
+| Token | Arvo | Käyttö |
+|---|---|---|
+| `moss` | #3F5B3A | Pääväri, otsikot, aktiiviset suodattimet |
+| `ember` | #E07A2F | Korostus: CTA-napit, valittu kohde kartalla |
+| `birch` | #F6F1E7 | Tausta |
+| `granite` | #4A4A48 | Leipäteksti |
+| `lake` | #3E7CA6 | Vesistöt, vesipisteet |
+| Otsikkofontti | Fraunces (Google Fonts) | Pyöreähkö, lämmin |
+| Leipäteksti | Inter | Selkeä |
+
+Karttaikonit ovat omia yksinkertaisia SVG-symboleja: laavu, kota, autiotupa, varaustupa, nuotio, teltta, näköalapaikka, P, WC, vesi. Vaikeustasoilla on omat värit (vihreä / keltainen / punainen) sekä teksti, ei pelkkä väri. Saavutettavuus WCAG AA -tasolla.
+
+**Sivut**:
+
+| Sivu | Polku | Sisältö | Vaihe |
+|---|---|---|---|
+| Etusivu | `/` | Iso tekoälyhaku, kartta, nostot: ”Suosituimmat”, ”Helpot ensimmäiset yöretket”, ”Lähellä sinua” | 1 |
+| Karttahaku | `/kartta` | Koko näytön kartta + sivupaneeli (mobiilissa alhaalta nouseva paneeli), suodattimet, tuloslista | 1 |
+| Reittisivu | `/reitit/[slug]` | Kuvagalleria → pisteet ja luotettavuusmerkki → avaintiedot (km, päivät, vaikeus, nousu) → kartta ja korkeusprofiili → päiväetapit yöpymispaikkoineen → kuvaus → kuntoilmoitukset → arviot → iso ”Tee varustelista” -nappi. GPX-lataus | 1 |
+| Kohdesivu | `/kohteet/[id]` | Kuvat, tyyppi, varusteet (polttopuut, WC, kapasiteetti), lähin pysäköinti, reitit jotka kulkevat ohi, kuntoilmoitukset, lähdemaininta | 1 |
+| Varustelista | `/varustelista/[id]` | Rastitettava lista, painot, jako, ruokasuunnitelma, PDF, jakolinkki | 1 |
+| Aloittelijan opas | `/opas` | Jokamiehenoikeudet, tulenteko ja metsäpalovaroitus, autiotupaetiketti, varustelistan perusteet, turvallisuus (112 Suomi) | 1 |
+| Tietoa ja lähteet | `/tietoa` | Palvelun kuvaus, datalähteet ja lisenssit, miten pisteet lasketaan | 1 |
+| Omat retket ja profiili | `/omat` | Suosikit, suunnitelmat, omat varusteet, kokemustaso, tilin poisto | 2 |
+| Admin | `/admin` | Ks. edellinen osio | 2 |
+| Tietosuoja, evästeet, käyttöehdot | `/tietosuoja`, `/kayttoehdot` | Ks. juridiikka | Ennen julkaisua |
+
+SEO: jokaiselle reitille ja kohteelle oma staattisesti generoitava tai ISR-sivu, Open Graph -kuva (karttakuva tai valokuva) ja schema.org-merkinnät.
+
+## Ansainta, juridiikka ja analytiikka
+
+Ansaintaa ei rakenneta näkyviin ennen vaihetta 3, mutta tietomalli varautuu siihen. Juridiikasta tehdään heti vain lähdemaininnat, ja muut pakolliset osat ennen julkista julkaisua.
+
+**Ansaintamallit, joihin varaudutaan**:
+
+- kumppanilinkit varustelistassa (`gear_items.affiliate_url`), merkitään selvästi kaupallisiksi linkeiksi
+- premium-tilaus (`profiles.is_premium`): esim. offline-kartat, rajattomat varustelistat
+- yhteistyökumppanit (`sponsored`-lippu): varaustuvat, opasyritykset, välinevuokraamot, aina merkintä ”Kaupallinen yhteistyö”
+
+**Juridiikka**:
+
+| Osa | Milloin | Toteutus |
+|---|---|---|
+| Lähdemaininnat | Vaihe 1 | Kartan kulmassa (MapLibre attribution): © Maanmittauslaitos, © OpenStreetMap-tekijät, Lipas / Jyväskylän yliopisto. Kohde- ja reittisivulla datan lähde. Kuvissa tekijä ja lisenssi. `/tietoa`-sivulla kaikki lisenssit |
+| Evästesuostumus | Ennen julkaisua | GA4 ladataan vasta suostumuksen jälkeen (Google Consent Mode v2). Banneri: ”Hyväksy” ja ”Hylkää” yhtä näkyvinä |
+| Tietosuojaseloste | Ennen julkaisua | GDPR: mitä kerätään (tilitiedot, arviot, kuvat, analytiikka), miksi, kauanko, oikeudet. Pohjan tekee Claude Code, sisältö tarkistetaan |
+| Käyttöehdot ja vastuuvapaus | Ennen julkaisua | Reitit ja varustelistat ovat suosituksia, automaattiset reitit voivat sisältää virheitä, käyttäjä vastaa omasta turvallisuudestaan, käyttäjäsisällön säännöt |
+| Tilin ja datan poisto | Vaihe 2 | Käyttäjä voi poistaa tilinsä ja sisältönsä itse `/omat`-sivulta |
+
+Allergioita ja ruokavalioita ei tallenneta, joten palvelu ei käsittele terveystietoja. IP-osoitteet tallennetaan käyttörajoja varten vain tiivisteenä (hash + suola), ja ne poistetaan 48 tunnin jälkeen.
+
+**Analytiikka**: Google Analytics 4. Seurattavat tapahtumat: haku (tekoäly / suodatin), reittisivun avaus, varustelistan luonti, GPX-lataus, jakolinkin luonti.
+
+## Vaiheistus ja hyväksymiskriteerit
+
+Toteutus etenee neljässä vaiheessa. Seuraava vaihe alkaa vasta, kun edellisen hyväksymiskriteerit täyttyvät.
+
+**Ydin ensin, yhteisö vasta kun ydin toimii**
+
+<!-- PDF:n kaavio "vaiheistus · 4 vaihetta, 3 porttia" taulukkona. Vaihe 1 on kaaviossa korostettu. -->
+
+| **Vaihe 1: Ydin** | Vaihe 2: Yhteisö | Ennen julkaisua | Vaihe 3: Kasvu |
+|---|---|---|---|
+| Reitityskoe ensin | Google- ja Apple-tili | Evästebanneri | Englanti |
+| Datatuonti viikoittain | Suosikit ja arviot | Tietosuojaseloste | Kumppanilinkit |
+| Kartta, haku, suodatus | Kuvat | Käyttöehdot | Premium ja yhteistyöt |
+| Reitit ja pisteytys | Kuntoilmoitukset | Domain ja tuotanto | Oikea ajoaika |
+| Varustelista | Moderointi ja admin | | |
+
+Portit vaiheiden välissä: Vaihe 1 → **Kriteerit 1 täyttyvät** → Vaihe 2 → **Kriteerit 2 täyttyvät** → Ennen julkaisua → **Julkaistu** → Vaihe 3.
+
+*vaiheistus · 4 vaihetta, 3 porttia*
+
+Vaihe 1 on korostettu, koska siihen kuuluu kaikki, mitä käyttäjä tarvitsee retken löytämiseen ja suunnitteluun ilman tiliä.
+
+### Vaihe 1: Ydin
+
+Toteutusjärjestys:
+
+1. Projektipohja: Next.js, Supabase, i18n, design-tokenit, `app_config`, CI.
+2. **Reitityskoe**: OSM-polkuverkko pgRoutingiin, mittaa tietokannan koko ja yhden 2 yön haun kesto. Raportoi tulokset ennen jatkamista.
+3. Tuontiputki (Lipas + OSM + SYKE + korkeus) ja GitHub Actions -ajastus.
+4. Kartta ja kohdesivut.
+5. Reittien kokoaminen, pisteytys ja vaikeus.
+6. Haku ja suodattimet, tekoälyhaku.
+7. Reittisivu, korkeusprofiili, GPX, tekoälykuvaukset.
+8. Varustelista, testisarja, PDF ja jakolinkki.
+9. Opas ja tietoa-sivu, lähdemaininnat.
+
+Hyväksymiskriteerit:
+
+- [ ] Polkuverkko ja kohteet mahtuvat alle 400 Mt:iin, ja 2 yön haku Tampereen ympäriltä valmistuu alle 8 s:ssa.
+- [ ] Viikoittainen tuonti ajaa GitHub Actionsissa ilman virheitä ja kirjaa tulokset `import_runs`-tauluun.
+- [ ] Kartalla näkyvät kaikki kohdetyypit klustereina, kategoriat voi kytkeä, ja näkymä toimii puhelimella.
+- [ ] Haku ”helppo 2 yön retki järven rannalla lähellä Tamperetta” tuottaa oikeat suodatinchipit ja vähintään 3 reittiä.
+- [ ] Reittisivulla näkyvät etapit, korkeusprofiili, pisteet erittelyineen, luotettavuusmerkki ja merkitsemättömän polun kilometrit. GPX-lataus toimii.
+- [ ] Varustelistan testisarja menee läpi, ja PDF, jakolinkki ja käyttöraja toimivat.
+- [ ] Lähdemaininnat näkyvät kartassa, kohteissa ja kuvissa.
+
+### Vaihe 2: Yhteisö
+
+- [ ] Google-kirjautuminen toimii (Apple, kun kehittäjätili on hankittu).
+- [ ] Arvio muuttaa reitin pisteitä kaavan mukaan, ja 3 ”Kuljin tämän” -merkintää (ka ≥ 3,5) nostaa reitin käyttäjien vahvistamaksi.
+- [ ] Kuvat pakataan selaimessa ja menevät moderointiin. Epäselvät päätyvät admin-jonoon.
+- [ ] Kuntoilmoitus näkyy kartalla ja vanhenee 60 päivässä.
+- [ ] Käyttäjä voi poistaa tilinsä ja sisältönsä.
+
+### Ennen julkaisua
+
+- [ ] GA4 ei lataudu ennen suostumusta (tarkistettu selaimen verkkoliikenteestä).
+- [ ] Tietosuojaseloste ja käyttöehdot julkaistu ja linkitetty alatunnisteeseen.
+- [ ] Domain finhike.fi osoittaa tuotantoon.
+
+### Vaihe 3: Kasvu
+
+Englanninkieliset käännökset, kumppanilinkit varustelistaan, premium-ominaisuudet, yhteistyökumppanien näkyvyys ja oikea ajoaikalaskenta. Kaupallinen käyttö vaatii siirron Vercel Prolle tai muualle.
+
+## Riskit ja avoimet kysymykset
+
+Suurin tekninen riski on lennossa laskettava reititys koko Suomen polkuverkolla ilmaisella tietokantatasolla. Se kannattaa testata vaiheen 1 alussa ennen käyttöliittymätyötä.
+
+| Riski | Vaikutus | Varasuunnitelma |
+|---|---|---|
+| Polkuverkko + kohteet ylittävät Supabasen 500 Mt | Tuonti epäonnistuu | Karsi OSM-tagit ja yksinkertäistä geometria. Jos ei riitä: Supabase Pro (~25 $/kk) tai pieni VPS (Hetzner, noin 5 €/kk) GraphHopperilla tai BRouterilla reititykseen. Pysähdy ja kysy ennen vaihtoa |
+| Reittihaku ylittää 8 s aikarajan | Huono käyttökokemus | Pienempi hakusäde, kevyempi graafi (vain risteyssolmut), välimuisti, tai esilaskenta suosituimmille alueille myöhemmin |
+| Koko OSM-polkuverkko tuottaa reittejä huonokuntoisille poluille | Väärää tietoa, turvallisuus | Merkitsemättömän polun km aina näkyviin, korkeampi kaaripaino, luotettavuusmerkki, käyttäjien vahvistus |
+| Vapaan telttailun paikka on yksityispihalla tai kielletyllä alueella | Juridinen ja maine | Etäisyysrajat, suojelualueiden poissulku, näkyvä huomautus. Avoin kysymys: käytetäänkö myös MML:n rakennusdataa OSM:n lisäksi |
+| Tekoälyn varustelistasta puuttuu tärkeä varuste | Turvallisuus | Pakolliset kategoriat kehotteessa, testisarja, vastuuvapausteksti |
+| Tekoälykulut karkaavat | Budjetti | Käyttörajat, välimuisti, kova kuukausiraja konsolissa, kulujen seuranta adminissa |
+| Lipaksen rajapinta tai tyyppiluokitus muuttuu | Tuonti rikkoutuu | Tyyppikoodit konfiguraatiossa, tuonti kirjaa virheet eikä poista dataa |
+
+**Avoimet kysymykset**:
+
+- [ ] Onko Finhike.fi-domain vapaa? Varaa se.
+- [ ] Talvireitit: käytetäänkö Lipaksen latu- ja lumikenkäreittejä talvisesongissa omana reittiverkkonaan?
+- [ ] Mistä omat kuvat kuratoiduille reiteille?
+- [ ] Kuka moderoi admin-jonoa vaiheessa 2?
