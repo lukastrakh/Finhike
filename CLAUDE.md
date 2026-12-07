@@ -24,6 +24,9 @@ npm run build        # production build
 npm run lint         # ESLint
 npm run typecheck    # next typegen + tsc
 npm run db:migrate   # apply supabase/migrations/*.sql (DATABASE_URL from .env.local); add -- --dry to list pending
+# weekly import (also runs in GitHub Actions, .github/workflows/import.yml); needs osmium-tool and .venv with scripts/import/requirements.txt
+npx tsx --env-file=.env.local scripts/import/print-config.ts > data/import/config.json
+set -a; . ./.env.local; set +a; .venv/bin/python -I scripts/import/run.py --pbf data/osm/finland-latest.osm.pbf [--dry-run]
 ```
 
 ## Layout
@@ -33,7 +36,7 @@ npm run db:migrate   # apply supabase/migrations/*.sql (DATABASE_URL from .env.l
 - `lib/`: server/client helpers. `lib/supabase/{server,browser,admin}.ts`, `lib/config/get-app-config.ts`, `lib/env.ts`.
 - `messages/fi.json`: all user-facing text.
 - `supabase/migrations/`: SQL migrations, timestamp-prefixed, applied in order.
-- `scripts/`: DB, import and experiment scripts (run with `tsx`).
+- `scripts/`: DB scripts and config printer (`tsx`), weekly import (`scripts/import/`, Python), experiments.
 - `data/`: local downloads (OSM extracts). Git-ignored.
 
 ## Code conventions

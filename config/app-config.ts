@@ -50,7 +50,7 @@ export const appConfigSchema = z.object({
     startPointMaxSnapM: z.number().positive(),
     maxStartPoints: z.number().int().positive(),
     beamWidth: z.number().int().positive(),
-    /** Loop routes may reuse at most this share of edges. */
+    /** Loop routes reusing more than this share of edges become partial_out_and_back. */
     loopMaxEdgeReuse: z.number().min(0).max(1),
     /** Two routes sharing more than this share of geometry are duplicates. */
     similarityThreshold: z.number().min(0).max(1),
@@ -96,6 +96,34 @@ export const appConfigSchema = z.object({
     dbSizeWarningMb: z.number().positive(),
     dbSizeLimitMb: z.number().positive(),
     duplicateMergeDistanceM: z.number().positive(),
+    /** Parkings, toilets and water points farther than this from the graph and overnight places are skipped. */
+    serviceMaxDistanceM: z.number().positive(),
+    /** Abort (write nothing) if a source returns fewer than this share of the active rows it had last time. */
+    minSourceRatio: z.number().min(0).max(1),
+    /** Water bodies smaller than this are ignored in water distances (m²). */
+    minWaterAreaM2: z.number().nonnegative(),
+    /** Distances beyond this are stored as null (near_water_m, nearest_parking_m). */
+    maxDerivedDistanceM: z.number().positive(),
+    elevationSampleM: z.number().positive(),
+    /** Ascent/descent hysteresis: smaller ups and downs are noise. */
+    ascentThresholdM: z.number().nonnegative(),
+    simplifyM: z.object({
+      graph: z.number().nonnegative(),
+      officialRoutes: z.number().nonnegative(),
+      protectedAreas: z.number().nonnegative(),
+    }),
+    /** Routing graph build (SPEC step 5). routing.connectorMaxM / startPointMaxSnapM apply too. */
+    graph: z.object({
+      duplicateM: z.number().positive(),
+      gapSnapM: z.number().positive(),
+      minPartM: z.number().nonnegative(),
+      directLinkM: z.number().positive(),
+      straightFallbackM: z.number().nonnegative(),
+      pathStartM: z.number().positive(),
+      pathEndM: z.number().positive(),
+      minComponentM: z.number().nonnegative(),
+      startVertexMinGapM: z.number().nonnegative(),
+    }),
   }),
 
   images: z.object({
@@ -114,9 +142,8 @@ export const defaultAppConfig: AppConfig = {
   },
 
   difficulty: {
-    // SPEC gives only the upper limits of "easy" and the lower limits of
-    // "hard". minKmPerDay of easy and maxKmPerDay of hard are working
-    // defaults for the route builder and need confirmation.
+    // easy.minKmPerDay (5) and hard.maxKmPerDay (30) are the route builder's
+    // day-distance bounds, confirmed by the owner on 2026-12-07.
     easy: { minKmPerDay: 5, maxKmPerDay: 12, maxAscentPerDay: 300 },
     moderate: { minKmPerDay: 12, maxKmPerDay: 20, maxAscentPerDay: 700 },
     hard: { minKmPerDay: 20, maxKmPerDay: 30, maxAscentPerDay: 1500 },
@@ -128,7 +155,7 @@ export const defaultAppConfig: AppConfig = {
       marked_trail: 1.0,
       connector: 1.3,
     },
-    connectorMaxM: 500,
+    connectorMaxM: 1000,
     startPointMaxSnapM: 300,
     maxStartPoints: 30,
     beamWidth: 5,
@@ -174,6 +201,24 @@ export const defaultAppConfig: AppConfig = {
     dbSizeWarningMb: 400,
     dbSizeLimitMb: 500,
     duplicateMergeDistanceM: 50,
+    serviceMaxDistanceM: 500,
+    minSourceRatio: 0.8,
+    minWaterAreaM2: 10000,
+    maxDerivedDistanceM: 5000,
+    elevationSampleM: 25,
+    ascentThresholdM: 3,
+    simplifyM: { graph: 2, officialRoutes: 5, protectedAreas: 10 },
+    graph: {
+      duplicateM: 15,
+      gapSnapM: 25,
+      minPartM: 50,
+      directLinkM: 30,
+      straightFallbackM: 100,
+      pathStartM: 75,
+      pathEndM: 15,
+      minComponentM: 200,
+      startVertexMinGapM: 50,
+    },
   },
 
   images: {

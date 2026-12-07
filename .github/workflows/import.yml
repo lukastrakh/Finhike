@@ -1,0 +1,67 @@
+name: Weekly import
+
+# SPEC.md "Datalähteet, tuonti ja päivitys": Lipas + OSM + SYKE + MML elevation
+# into Supabase once a week. Also keeps the free Supabase project awake.
+# Repository secrets needed: DATABASE_URL (session pooler URL), MML_API_KEY.
+
+on:
+  schedule:
+    - cron: "0 2 * * 1" # Mondays 02:00 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: weekly-import
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      MML_API_KEY: ${{ secrets.MML_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: scripts/import/requirements.txt
+      - run: pip install -r scripts/import/requirements.txt
+
+      - name: Install osmium-tool
+        run: sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
+
+      # Elevation tiles never change: keep them between runs so only new
+      # areas are fetched from MML. A new key per run saves added tiles.
+      - uses: actions/cache@v4
+        with:
+          path: data/dem-cache
+          key: dem-25m-${{ github.run_id }}
+          restore-keys: dem-25m-
+
+      - name: Download OSM extract (Geofabrik)
+        run: |
+          mkdir -p data/osm
+          cd data/osm
+          curl -fsSL -o finland-latest.osm.pbf https://download.geofabrik.de/europe/finland-latest.osm.pbf
+          curl -fsSL -o finland-latest.osm.pbf.md5 https://download.geofabrik.de/europe/finland-latest.osm.pbf.md5
+          md5sum -c finland-latest.osm.pbf.md5
+
+      - name: Effective configuration
+        run: |
+          mkdir -p data/import
+          npx tsx scripts/import/print-config.ts > data/import/config.json
+
+      - name: Import
+        run: python -I scripts/import/run.py --pbf data/osm/finland-latest.osm.pbf

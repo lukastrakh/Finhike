@@ -43,7 +43,7 @@ from shapely import LineString, Point, STRtree
 
 # Experiment parameters. The import pipeline (phase 1, step 3) reads these
 # from config/app-config.ts (routing.connectorMaxM etc.).
-CONNECTOR_MAX_M = 500.0  # max connector length from route to overnight site
+CONNECTOR_MAX_M = float(__import__("os").environ.get("CONNECTOR_MAX_M", "500"))  # max connector length from route to overnight site
 DIRECT_LINK_M = 30.0  # site this close to a route: straight link
 STRAIGHT_FALLBACK_M = 100.0  # no path found: straight link if at most this far
 PATH_START_M = 75.0  # path-network nodes this close to a site can start a connector
