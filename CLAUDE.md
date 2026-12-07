@@ -10,8 +10,8 @@ Finhike.fi is a Finland-wide hiking service: shelters and huts on a map, automat
 
 - Next.js 16 (App Router, Cache Components on) + TypeScript + Tailwind CSS 4. This Next.js version differs from older ones: read `node_modules/next/dist/docs/` before writing Next.js code (e.g. Middleware is now `proxy.ts`).
 - next-intl: Finnish only for now (`messages/fi.json`), no locale routing. English comes in phase 3.
-- Supabase: Postgres + PostGIS for app data, Auth (phase 2), Storage.
-- Routing VPS: separate Postgres + PostGIS + pgRouting holding the path graph (`ROUTING_DATABASE_URL`, server-only). The graph does not fit Supabase Free (see SPEC "Reitityskokeen tulokset").
+- Supabase: Postgres + PostGIS + pgRouting, Auth (phase 2), Storage. Everything lives in this one project; no own servers.
+- Routing graph: marked hiking/outdoor routes only (Lipas routes + OSM route=hiking/foot) plus ≤500 m connector paths to overnight sites (see SPEC "Reitityskokeen tulokset").
 - MapLibre GL JS with the MML background map (phase 1, step 4).
 - AI behind a provider-neutral layer (`lib/ai/`). `AI_PROVIDER=openai` (default) or `anthropic`. Model names live in `config/ai.ts`.
 - Hosting: Vercel Hobby. Scheduled jobs: GitHub Actions (not Vercel cron).

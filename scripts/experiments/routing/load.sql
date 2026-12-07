@@ -1,4 +1,4 @@
--- Load CSVs produced by extract_edges.py. Run from the repo root with:
+-- Load CSVs produced by build_marked_graph.py. Run from the repo root with:
 --   psql "$DATABASE_URL" -v edges=<edges.csv> -v points=<points.csv> -f scripts/experiments/routing/load.sql
 \set ON_ERROR_STOP on
 \timing on
@@ -7,9 +7,8 @@ truncate routing_experiment.edges_staging;
 \set copy_edges '\\copy routing_experiment.edges_staging from ' :'edges' ' with (format csv)'
 :copy_edges
 
-insert into routing_experiment.path_edges (id, osm_way_id, source, target, length_m, terrain_class, paved, osm_tags, geom)
-select id, osm_way_id, source, target, length_m, terrain_class, coalesce((osm_tags ->> 'paved')::boolean, false), osm_tags,
-       extensions.st_geomfromtext(wkt, 4326)
+insert into routing_experiment.path_edges (id, source, target, length_m, terrain_class, geom)
+select id, source, target, length_m, terrain_class, extensions.st_geomfromtext(wkt, 4326)
 from routing_experiment.edges_staging;
 drop table routing_experiment.edges_staging;
 

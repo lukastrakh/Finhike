@@ -9,12 +9,10 @@ revoke all on schema routing_experiment from anon, authenticated;
 drop table if exists routing_experiment.edges_staging;
 create unlogged table routing_experiment.edges_staging (
   id bigint,
-  osm_way_id bigint,
   source bigint,
   target bigint,
   length_m real,
   terrain_class text,
-  osm_tags jsonb,
   wkt text
 );
 
@@ -22,15 +20,13 @@ drop table if exists routing_experiment.path_edges cascade;
 -- Mirrors SPEC's path_edges (ascent/descent come from the elevation model in step 3).
 create table routing_experiment.path_edges (
   id integer primary key,
-  osm_way_id bigint not null,
   source bigint not null,
   target bigint not null,
   length_m real not null,
   ascent_m real,
   descent_m real,
-  terrain_class text not null check (terrain_class in ('road', 'marked_trail', 'path', 'rough')),
-  paved boolean not null default false,
-  osm_tags jsonb,
+  -- Marked routes only (Lipas + OSM route=hiking|foot) plus <=500 m connectors to overnight sites.
+  terrain_class text not null check (terrain_class in ('marked_trail', 'connector')),
   geom extensions.geometry(LineString, 4326) not null
 );
 

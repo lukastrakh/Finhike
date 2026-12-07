@@ -12,7 +12,6 @@ const serverEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.url(),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
   SUPABASE_SECRET_KEY: z.string().min(1),
-  ROUTING_DATABASE_URL: z.string().optional(),
   AI_PROVIDER: z.enum(aiProviders).default(defaultAiProvider),
   AI_MODEL_FAST: z.string().optional(),
   AI_MODEL_SMART: z.string().optional(),

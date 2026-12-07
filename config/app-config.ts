@@ -42,11 +42,12 @@ export const appConfigSchema = z.object({
     /** Edge cost multipliers by terrain class (SPEC "Kaarien painot"). */
     edgeWeights: z.object({
       marked_trail: z.number(),
-      forest_road: z.number(),
-      path: z.number(),
-      asphalt: z.number(),
-      rough: z.number(),
+      connector: z.number(),
     }),
+    /** Max length of a connector path from a marked route to an overnight site. */
+    connectorMaxM: z.number().positive(),
+    /** A start point (parking) this close to a marked route gets a vertex on it. */
+    startPointMaxSnapM: z.number().positive(),
     maxStartPoints: z.number().int().positive(),
     beamWidth: z.number().int().positive(),
     /** Loop routes may reuse at most this share of edges. */
@@ -125,11 +126,10 @@ export const defaultAppConfig: AppConfig = {
   routing: {
     edgeWeights: {
       marked_trail: 1.0,
-      forest_road: 1.1,
-      path: 1.3,
-      asphalt: 1.6,
-      rough: 2.0,
+      connector: 1.3,
     },
+    connectorMaxM: 500,
+    startPointMaxSnapM: 300,
     maxStartPoints: 30,
     beamWidth: 5,
     loopMaxEdgeReuse: 0.2,

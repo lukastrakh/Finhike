@@ -31,14 +31,14 @@ Erottautuminen Retkikartasta ja Luontoon.fi:stä: valmiit suodatettavat reittipa
 
 ## Tekninen pino ja budjetti
 
-Pino on Next.js + Supabase + Vercel + tekoäly-API (OpenAI oletuksena, Anthropic vaihtoehtona) + oma pieni VPS reititykseen, ja kuukausibudjetti alkuvaiheessa on 0–20 €.
+Pino on Next.js + Supabase + Vercel + tekoäly-API (OpenAI oletuksena, Anthropic vaihtoehtona), ja kuukausibudjetti alkuvaiheessa on 0–20 €.
 
 | Kerros | Valinta |
 |---|---|
 | Frontend | Next.js (App Router) + TypeScript, Tailwind CSS |
 | Kartta | MapLibre GL JS, MML:n avoin taustakartta (vektori- tai rasteritiilet, ilmainen API-avain), vaihto ilmakuvaan |
 | Tietokanta | Supabase Postgres + PostGIS: sovelluksen data (kohteet, reitit, käyttäjät, konfiguraatio) |
-| Reititys | Oma VPS (esim. Hetzner, noin 5 €/kk): Postgres + PostGIS + pgRouting. Polkuverkko (`path_edges`), sen solmut ja reitinhaun tarvitsema kopio yöpymis- ja aloituspisteistä. Päätös 7.12.2026 reitityskokeen perusteella, ks. *Reitityskokeen tulokset* |
+| Reititys | Sama Supabase-projekti, pgRouting. Reititysverkko sisältää vain merkityt retkeily- ja ulkoilureitit (Lipas + OSM:n route=hiking/foot) ja enintään 500 m yhdyspolut yöpymispaikoille. Ei omaa palvelinta. Päätös 7.12.2026, ks. *Reitityskokeen tulokset* |
 | Kirjautuminen | Supabase Auth: Google ja Apple (vaihe 2) |
 | Tiedostot | Supabase Storage (kuvat) |
 | Hostaus | Vercel Hobby |
@@ -50,8 +50,7 @@ Pino on Next.js + Supabase + Vercel + tekoäly-API (OpenAI oletuksena, Anthropic
 
 Ilmaistasojen rajat, jotka koodin pitää huomioida:
 
-- **Supabase Free**: tietokanta 500 Mt, tiedostot 1 Gt, projekti pysähtyy viikon käyttämättömyyden jälkeen. Geometriat yksinkertaistetaan (ST_Simplify) näyttöä varten, ja polkuverkosta tuodaan vain tarvittavat tagit. Seuraa tietokannan kokoa tuontiskriptissä ja varoita 400 Mt:n kohdalla. Polkuverkko ei mahdu tähän rajaan, joten se on reititys-VPS:llä.
-- **Reititys-VPS**: noin 5 €/kk. Next.js-palvelin kutsuu sitä vain palvelinpuolelta TLS-yhteydellä rajatuilla oikeuksilla (lukuoikeus ja hakufunktion suoritus). Selain ei koskaan ota yhteyttä suoraan. Palomuuri sallii Postgres-yhteydet vain tarvittavista osoitteista tai tunnelin kautta, ja SSH toimii vain avaimella.
+- **Supabase Free**: tietokanta 500 Mt, tiedostot 1 Gt, projekti pysähtyy viikon käyttämättömyyden jälkeen. Geometriat yksinkertaistetaan (ST_Simplify) näyttöä varten. Seuraa tietokannan kokoa tuontiskriptissä ja varoita 400 Mt:n kohdalla. Koko polku- ja tieverkko ei mahtuisi rajaan, joten reititysverkkoon otetaan vain merkityt reitit (noin 20 Mt koko Suomelle, ks. *Reitityskokeen tulokset*).
 - **Kuvat** pakataan selaimessa WebP-muotoon, pisin sivu enintään 1600 px, ennen latausta.
 - **Vercel Hobby** on vain ei-kaupalliseen käyttöön. Ansainnan alkaessa siirrytään Pro-tasolle tai muualle.
 - **Tekoälykulut**: kova kuukausiraja käytössä olevan palveluntarjoajan konsolissa (OpenAI tai Anthropic), reittikuvaukset generoidaan kerran ja tallennetaan, varustelistat välimuistiin samoilla syötteillä.
@@ -64,7 +63,7 @@ Lipas on päälähde, OSM täydentää. Kaikki tuodaan omaan tietokantaan viikoi
 | Lähde | Mitä | Rajapinta | Lisenssi |
 |---|---|---|---|
 | Lipas (JYU) | Laavut, kodat, tuvat, tulipaikat, ulkoilureitit, luontopolut, näköalapaikat, pysäköinti | REST `https://lipas.fi/rest/` ([dokumentaatio](https://github.com/lipas-liikuntapaikat/lipas-api)), WFS `https://lipas.fi/geoserver/lipas/ows` | CC BY 4.0 |
-| OpenStreetMap | Puuttuvat kohteet, koko polkuverkko reititykseen, vesistöt, WC:t, vesipisteet | Geofabrikin Suomi-extract (.pbf) + osmium-suodatus. Ei Overpassia koko maan hakuun | ODbL |
+| OpenStreetMap | Puuttuvat kohteet, merkityt reitit (route=hiking/foot-relaatiot) reititykseen, polkuverkko vain yhdyspolkujen laskentaan tuonnissa, vesistöt, WC:t, vesipisteet | Geofabrikin Suomi-extract (.pbf) + osmium-suodatus. Ei Overpassia koko maan hakuun | ODbL |
 | SYKE | Luonnonsuojelualueet ja kansallispuistot (suodatin ja vapaan telttailun rajoitukset) | Avoin paikkatietoaineisto | CC BY 4.0 |
 | MML | Taustakartta, korkeusmalli | Avoimet rajapinnat, ilmainen API-avain | CC BY 4.0 |
 | Ilmatieteen laitos | Sääennuste varustelistaa varten | Avoin WFS | CC BY 4.0 |
@@ -73,10 +72,10 @@ Lipas on päälähde, OSM täydentää. Kaikki tuodaan omaan tietokantaan viikoi
 Tuontiputki (`scripts/import`, ajetaan GitHub Actionsissa kerran viikossa):
 
 1. Hae Lipaksesta kaikki relevantit tyypit. Huom: Lipaksen tyyppiluokitus uudistettiin tammikuussa 2025, joten tyyppikoodit kartoitetaan omiin kategorioihin konfiguraatiotiedostossa (`config/place-types.ts`), ei kovakoodattuna.
-2. Hae OSM-extract ja suodata: `amenity=shelter` (shelter_type lean_to, basic_hut, weather_shelter), `tourism=wilderness_hut`, `tourism=camp_site`, `leisure=firepit`, `amenity=toilets`, `amenity=drinking_water`, `tourism=viewpoint`, `amenity=parking` (vain reittien läheltä) sekä polkuverkko `highway=path|footway|track|bridleway` ja vesistöt.
+2. Hae OSM-extract ja suodata: `amenity=shelter` (shelter_type lean_to, basic_hut, weather_shelter), `tourism=wilderness_hut`, `tourism=camp_site`, `leisure=firepit`, `amenity=toilets`, `amenity=drinking_water`, `tourism=viewpoint`, `amenity=parking` (vain reittien läheltä), `route=hiking|foot`-relaatiot jäsenwayineen, polkuverkko `highway=path|footway|track|bridleway` (vain yhdyspolkujen laskentaan, ei tallenneta) ja vesistöt.
 3. Yhdistä tuplat: sama kategoria ja alle 50 m väli → yksi kohde, Lipaksen tiedot voittavat, OSM-id talteen `source_refs`-kenttään.
 4. Laske kohteille johdetut tiedot: etäisyys vesistöön, onko suojelualueella, lähin pysäköinti.
-5. Rakenna reititysgraafi (pgRouting) polkuverkosta ja laske jokaiselle kaarelle pituus, nousu ja maastoluokka.
+5. Rakenna reititysgraafi (pgRouting) vain merkityistä reiteistä: Lipaksen reitit (4405 retkeilyreitti, 4404 luontopolku, 4406 monikäyttöreitti, 4403 kävelyreitti) ja OSM:n route=hiking/foot-relaatioiden jäsenwayt. Poista päällekkäiset osuudet (alle 15 m toisistaan), yhdistä alle 25 m raot, ja lisää jokaiselle yöpymispaikalle enintään 500 m yhdyspolku OSM:n polkuverkkoa pitkin (alle 30 m: suora yhteys; jos polkua ei löydy, suora yhteys enintään 100 m). Lisää reittiviivalle solmu jokaisen enintään 300 m päässä olevan pysäköintipaikan kohdalle. Laske kaarille pituus, nousu ja maastoluokka. Raja-arvot konfiguraatiossa (`routing.connectorMaxM`, `routing.startPointMaxSnapM` ym.).
 6. Merkitse kohteet, jotka katosivat lähteestä, tilaan `removed` (ei poisteta heti, koska niihin voi liittyä arvioita).
 7. Kirjaa ajo `import_runs`-tauluun: määrät, muutokset, virheet, tietokannan koko.
 
@@ -84,12 +83,12 @@ Ajo pitää myös ilmaisen Supabase-projektin hereillä.
 
 ## Tietomalli
 
-Ydinoliot ovat kohteet, polkuverkko ja reitit. Käyttäjäsisällön taulut tehdään vaiheessa 2, mutta niiden viiteavaimet huomioidaan jo vaiheessa 1. Kaikki geometriat EPSG:4326, laskenta tarvittaessa EPSG:3067 (ETRS-TM35FIN).
+Ydinoliot ovat kohteet, reititysverkko ja reitit. Käyttäjäsisällön taulut tehdään vaiheessa 2, mutta niiden viiteavaimet huomioidaan jo vaiheessa 1. Kaikki geometriat EPSG:4326, laskenta tarvittaessa EPSG:3067 (ETRS-TM35FIN).
 
 | Taulu | Keskeiset kentät | Vaihe |
 |---|---|---|
 | `places` | id, category (lean_to, kota, wilderness_hut, reservable_hut, campfire, camp_site, viewpoint, parking, toilet, water), name, geom, description, source (lipas/osm), source_refs, attributes (jsonb: polttopuut, kapasiteetti, varattava, esteettömyys), near_water_m, in_protected_area, status (active/removed), updated_at | 1 |
-| `path_edges` | id, geom, length_m, ascent_m, descent_m, terrain_class (road/marked_trail/path/rough), source (lipas_route/osm), osm_tags, source_vertex, target_vertex | 1 |
+| `path_edges` | id, geom, length_m, ascent_m, descent_m, terrain_class (marked_trail/connector), source (lipas_route/osm/connector), source_vertex, target_vertex | 1 |
 | `official_routes` | Lipaksen valmiit reitit: id, name, geom, length_m, route_type, lipas_id, description | 1 |
 | `routes` | id, slug, name, kind (official/generated/curated), trust_badge (official/generated/user_verified/editors_pick), geom, length_km, days, ascent_m, difficulty, route_shape (loop/out_and_back/point_to_point), season (summer/winter/both), score_computed, score_subscores (jsonb), score_final, review_count, ai_description, ai_description_hash, params_hash, created_at | 1 |
 | `route_stages` | route_id, day_no, geom, length_km, ascent_m, start_place_id, end_place_id, overnight_type (hut/lean_to/camp_site/wild_camp) | 1 |
@@ -112,7 +111,7 @@ Row Level Security päälle kaikkiin tauluihin. Julkinen data on luettavissa kai
 
 ## Reittien kokoamisalgoritmi
 
-Reitit ovat hybridiä: Lipaksen valmiit reitit (`official`), algoritmin hakuhetkellä kokoamat monipäiväiset ehdotukset (`generated`) ja käsin tehdyt (`curated`). Algoritmi käyttää koko OSM-polkuverkkoa ja laskee reitit lennossa hakuhetkellä. Merkityt reitit ovat painotuksella ensisijaisia.
+Reitit ovat hybridiä: Lipaksen valmiit reitit (`official`), algoritmin hakuhetkellä kokoamat monipäiväiset ehdotukset (`generated`) ja käsin tehdyt (`curated`). Algoritmi käyttää vain merkittyjen reittien verkkoa ja yhdyspolkuja yöpymispaikoille, ja laskee reitit lennossa hakuhetkellä. Merkitsemättömiä polkuja ja teitä ei käytetä.
 
 **Syöte**: aloitusalue (sijainti tai paikkakunta + enimmäisetäisyys), yöt (0–5), vaikeus, sallitut yöpymistavat, reittityyppi, sesonki ja valinnaiset lisäsuodattimet.
 
@@ -123,11 +122,11 @@ Reitit ovat hybridiä: Lipaksen valmiit reitit (`official`), algoritmin hakuhetk
 - mieluiten alle 200 m vesistöstä
 - reittisivulla aina huomautus: ”Vapaa telttailu – tarkista paikka ja maanomistajan ohjeet paikan päällä”
 
-**Kaarien painot** (konfiguroitava): merkitty reitti 1,0, metsäautotie 1,1, polku 1,3, asfalttitie 1,6, vaikeakulkuinen 2,0. Lyhin reitti ei siis kulje asfaltilla, jos polku on vain vähän pidempi.
+**Kaarien painot** (konfiguroitava): merkitty reitti 1,0, yhdyspolku 1,3. Yhdyspolkua ei käytetä läpikulkuun, jos merkitty reitti on vain vähän pidempi.
 
 **Kulku**:
 
-1. Valitse aloituspisteet: pysäköintipaikat ja reittien alkupisteet hakualueelta, enintään 30 lähintä.
+1. Valitse aloituspisteet: pysäköintipaikat (enintään 300 m merkitystä reitistä) ja reittien alkupisteet hakualueelta, enintään 30 lähintä, joista verkkoa pitkin pääsee vähintään yhdelle yöpymispaikalle päivämatkan sisällä.
 2. Hae päivämatkaikkuna vaikeustason mukaan (konfiguraatiosta, ks. pisteytys).
 3. Ketjuta päiviä beam-haulla (leveys 5): jokaisesta yöpymispaikasta etsitään pgRoutingilla seuraavat yöpymispaikat, jotka osuvat päivämatkaikkunaan.
 4. Rengasreitillä viimeinen päivä palaa lähtöpisteeseen ja reitti saa käyttää samoja kaaria enintään 20 %. Edestakaisella reitillä käännytään viimeisestä yöpymispaikasta. Päästä päähän -reitillä päätepisteenä on pysäköinti tai julkisen liikenteen pysäkki.
@@ -135,9 +134,9 @@ Reitit ovat hybridiä: Lipaksen valmiit reitit (`official`), algoritmin hakuhetk
 6. Karsi samankaltaiset: jos kaksi reittiä jakaa yli 70 % geometriasta, säilytä parempi.
 7. Palauta enintään 20 parasta. Tallenna tulokset `routes`-tauluun (`kind=generated`) `params_hash`-avaimella seitsemäksi päiväksi, jotta sama haku ei laske uudelleen ja reitillä on pysyvä linkki.
 
-**Suorituskyky**: haku rajataan enintään 50 km säteelle aloituspisteestä, ja yhden haun aikaraja on 8 s. Jos aika loppuu, palautetaan siihen mennessä löydetyt ja näytetään ”Laajenna hakua”. Laskenta tehdään Postgres-funktiona reititys-VPS:n tietokannassa, jotta graafidata ei liiku verkossa. Next.js-palvelin kutsuu funktiota ja tallentaa tulokset Supabasen `routes`-tauluun.
+**Suorituskyky**: haku rajataan enintään 50 km säteelle aloituspisteestä, ja yhden haun aikaraja on 8 s. Jos aika loppuu, palautetaan siihen mennessä löydetyt ja näytetään ”Laajenna hakua”. Laskenta tehdään Postgres-funktiona Supabasessa, jotta graafidata ei liiku verkossa. Next.js-palvelin kutsuu funktiota palvelinpuolelta ja tallentaa tulokset `routes`-tauluun.
 
-**Läpinäkyvyys**: reittisivulla näytetään luotettavuusmerkki ja etappikohtaisesti merkitsemättömän polun kilometrit, esimerkiksi ”Sisältää 4,2 km merkitsemätöntä polkua, kunto tuntematon”. Automaattinen ehdotus muuttuu käyttäjien vahvistamaksi, kun vähintään 3 käyttäjää on merkinnyt sen kuljetuksi ja keskiarvo on vähintään 3,5/5 (vaihe 2).
+**Läpinäkyvyys**: reittisivulla näytetään luotettavuusmerkki ja etappikohtaisesti yhdyspolkujen kilometrit, esimerkiksi ”Sisältää 0,8 km merkitsemätöntä yhdyspolkua, kunto tuntematon”. Automaattinen ehdotus muuttuu käyttäjien vahvistamaksi, kun vähintään 3 käyttäjää on merkinnyt sen kuljetuksi ja keskiarvo on vähintään 3,5/5 (vaihe 2).
 
 ## Pisteytys ja vaikeus
 
@@ -368,7 +367,7 @@ Vaihe 1 on korostettu, koska siihen kuuluu kaikki, mitä käyttäjä tarvitsee r
 Toteutusjärjestys:
 
 1. Projektipohja: Next.js, Supabase, i18n, design-tokenit, `app_config`, CI.
-2. **Reitityskoe**: OSM-polkuverkko pgRoutingiin, mittaa tietokannan koko ja yhden 2 yön haun kesto. Raportoi tulokset ennen jatkamista.
+2. **Reitityskoe**: merkittyjen reittien verkko pgRoutingiin, mittaa tietokannan koko ja yhden 2 yön haun kesto. Raportoi tulokset ennen jatkamista.
 3. Tuontiputki (Lipas + OSM + SYKE + korkeus) ja GitHub Actions -ajastus.
 4. Kartta ja kohdesivut.
 5. Reittien kokoaminen, pisteytys ja vaikeus.
@@ -379,7 +378,7 @@ Toteutusjärjestys:
 
 Hyväksymiskriteerit:
 
-- [ ] Supabasen data mahtuu alle 400 Mt:iin, polkuverkko on reititys-VPS:llä, ja 2 yön haku Tampereen ympäriltä valmistuu alle 8 s:ssa.
+- [ ] Supabasen data reititysverkko mukaan lukien mahtuu alle 400 Mt:iin, ja 2 yön haku Tampereen ympäriltä valmistuu alle 8 s:ssa.
 - [ ] Viikoittainen tuonti ajaa GitHub Actionsissa ilman virheitä ja kirjaa tulokset `import_runs`-tauluun.
 - [ ] Kartalla näkyvät kaikki kohdetyypit klustereina, kategoriat voi kytkeä, ja näkymä toimii puhelimella.
 - [ ] Haku ”helppo 2 yön retki järven rannalla lähellä Tamperetta” tuottaa oikeat suodatinchipit ja vähintään 3 reittiä.
@@ -389,11 +388,19 @@ Hyväksymiskriteerit:
 
 #### Reitityskokeen tulokset (7.12.2026)
 
-Mitattu Tampereen ympäristön alueelta (noin 10 % Suomesta) ja laajennettu koko maahan:
+**Ensimmäinen koe (hylätty):** koko OSM-polkuverkko ei riitä yksinään (noin 30 000 irrallista palaa), ja teiden kanssa verkko vie koko Suomesta noin 450–570 Mt tiivistettynä. Se ei mahdu Supabase Freen 500 Mt:iin. Oman palvelimen vaihtoehto hylättiin.
 
-- Pelkkä polkuverkko (path, footway, track, bridleway) hajoaa noin 30 000 irralliseen palaan, joten reittejä ei voi koota. Verkkoon tarvitaan myös tiet (asfalttitie, kaaripaino 1,6), jolloin noin 91 % alueen verkosta on yhtenäistä. Koko Suomessa kaaria on noin 3,0 miljoonaa.
-- Koko arvio koko Suomelle: kaikki tiedot noin 1,25 Gt, tiivis muoto noin 570 Mt, tiivis muoto + umpikujien karsinta noin 450 Mt. Ei mahdu Supabase Freen 500 Mt:n rajaan, joten verkko on reititys-VPS:llä.
-- 2 yön rengasreittihaku Tampereen läheltä: helppo 3,6–4,2 s, keskivaativa 7,5 s (Supabase Free). Hitaimmat vaiheet ovat etäisyystaulukko ja samankaltaisten karsinta.
+**Päätös:** reititysverkkoon vain merkityt retkeily- ja ulkoilureitit sekä enintään 500 m yhdyspolut yöpymispaikoille. Kaikki pysyy Supabasessa.
+
+Mitattu koko Suomesta:
+
+- Lähteet: OSM:n route=hiking/foot-relaatioissa noin 27 000 wayta. Lipaksesta 4405 retkeilyreitti 9 900 km, 4404 luontopolku 3 000 km, 4406 monikäyttöreitti 700 km ja 4403 kävelyreitti 2 500 km. Lipaksen reiteistä noin 38 % on päällekkäisiä OSM:n tai toisen Lipas-tason kanssa ja poistetaan.
+- Verkko: noin 19 700 km, 43 700 kaarta, 33 000 solmua ja 2 100 erillistä osaa. Suurimmat yhtenäiset osat ovat 1 240, 580 ja 550 km.
+- Yöpymispaikat: 6 800 kohdetta (OSM + Lipas). Verkkoon liitettiin 2 400 (36 %), joista 580 polkua pitkin, 1 720 suoraan (alle 30 m) ja 110 suoralla varayhteydellä (alle 100 m). Yhdyspolkuja on yhteensä noin 106 km. 4 000 kohdetta on yli 500 m päässä merkitystä reitistä, ja niitä ei voi käyttää generoiduissa reiteissä.
+- Koko Supabasessa: kaaret 15 Mt ja solmut 5 Mt, eli verkko noin 20 Mt. Koko tietokanta kokeen aikana oli 62 Mt, josta 23 Mt oli kokeen pistetaulu (kaikki 45 000 pysäköintipaikkaa).
+- 2 yön haku (Supabase Free, toisen ajon aika): Tampere 0,2–0,3 s kaikilla vaikeustasoilla, Nuuksio 0,25 s, Koli 0,2 s, Saariselkä 0,2 s. Aikaraja 8 s ei ole ongelma.
+- Tulokset: Tampereen ympäriltä löytyy 24–50 ehdokasta, mutta yksikään 2 yön rengasreitti ei täytä 20 %:n uudelleenkäyttörajaa (ehdokkaissa 41–48 % samoja kaaria, koska verkko on harva). Nuuksiosta löytyi 2 ja Kolilta 1 rengasreitti. Saariselän ympäristön verkko on lähteissä harva (noin 100 km 50 km säteellä).
+- Avoimet kohdat: edestakaiset ja päästä päähän -reitit sekä uudelleenkäyttörajan arvo vaiheessa 5. Mahdollinen lisälähde Lapin reiteille selvitetään tuontiputken yhteydessä.
 - Prototyyppi ja skriptit: `scripts/experiments/routing/`.
 
 ### Vaihe 2: Yhteisö
@@ -416,14 +423,14 @@ Englanninkieliset käännökset, kumppanilinkit varustelistaan, premium-ominaisu
 
 ## Riskit ja avoimet kysymykset
 
-Suurin tekninen riski on lennossa laskettava reititys koko Suomen polkuverkolla ilmaisella tietokantatasolla. Se kannattaa testata vaiheen 1 alussa ennen käyttöliittymätyötä.
+Suurin tekninen riski on lennossa laskettava reititys ilmaisella tietokantatasolla ja merkittyjen reittien verkon harvuus. Se kannattaa testata vaiheen 1 alussa ennen käyttöliittymätyötä.
 
 | Riski | Vaikutus | Varasuunnitelma |
 |---|---|---|
-| Polkuverkko + kohteet ylittävät Supabasen 500 Mt | Tuonti epäonnistuu | Toteutunut reitityskokeessa. Päätös: polkuverkko omalle VPS:lle (Postgres + pgRouting), Supabase pitää sovelluksen datan |
-| Reititys-VPS kaatuu tai on tavoittamaton | Reittihaku ei toimi | Tallennetut reitit (`routes`) näkyvät Supabasesta. Uusi haku näyttää virheilmoituksen. Varmuuskopio ja tuonnin uudelleenajo palauttavat graafin |
+| Reititysverkko + kohteet ylittävät Supabasen 500 Mt | Tuonti epäonnistuu | Koko polku- ja tieverkko ei mahtunut (noin 450 Mt). Päätös: vain merkityt reitit + yhdyspolut, noin 20 Mt |
+| Merkittyjen reittien verkko on harva | Monilta alueilta ei löydy monipäiväisiä rengasreittejä | Edestakaiset ja päästä päähän -reitit, rengasreitin uudelleenkäyttörajan tarkistus (koe: Tampereen ehdokkaissa 41–48 % samoja kaaria), puuttuvien reittien lisäys `curated`-reitteinä |
 | Reittihaku ylittää 8 s aikarajan | Huono käyttökokemus | Pienempi hakusäde, kevyempi graafi (vain risteyssolmut), välimuisti, tai esilaskenta suosituimmille alueille myöhemmin |
-| Koko OSM-polkuverkko tuottaa reittejä huonokuntoisille poluille | Väärää tietoa, turvallisuus | Merkitsemättömän polun km aina näkyviin, korkeampi kaaripaino, luotettavuusmerkki, käyttäjien vahvistus |
+| Yhdyspolku tai OSM-reittirelaatio on huonokuntoinen tai vanhentunut | Väärää tietoa, turvallisuus | Yhdyspolkujen km aina näkyviin, korkeampi kaaripaino, luotettavuusmerkki, käyttäjien vahvistus |
 | Vapaan telttailun paikka on yksityispihalla tai kielletyllä alueella | Juridinen ja maine | Etäisyysrajat, suojelualueiden poissulku, näkyvä huomautus. Avoin kysymys: käytetäänkö myös MML:n rakennusdataa OSM:n lisäksi |
 | Tekoälyn varustelistasta puuttuu tärkeä varuste | Turvallisuus | Pakolliset kategoriat kehotteessa, testisarja, vastuuvapausteksti |
 | Tekoälykulut karkaavat | Budjetti | Käyttörajat, välimuisti, kova kuukausiraja konsolissa, kulujen seuranta adminissa |

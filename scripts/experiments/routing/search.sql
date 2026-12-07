@@ -17,16 +17,15 @@ create or replace function routing_experiment.search_routes(
   p_max_km real default 12,         -- config: difficulty.easy.maxKmPerDay
   p_radius_km real default 50,      -- config: routing.maxSearchRadiusKm
   p_max_starts int default 30,      -- config: routing.maxStartPoints
+  p_start_candidates int default 150, -- parkings considered before the graph-reachability filter
   p_beam int default 5,             -- config: routing.beamWidth
   p_max_results int default 20,     -- config: routing.maxResults
   p_max_reuse real default 0.2,     -- config: routing.loopMaxEdgeReuse
   p_similarity real default 0.7,    -- config: routing.similarityThreshold
   p_w_marked real default 1.0,      -- config: routing.edgeWeights.*
-  p_w_forest_road real default 1.1,
   p_w_path real default 1.3,
-  p_w_asphalt real default 1.6,
-  p_w_rough real default 2.0,
-  p_max_snap_m real default 300
+  p_max_snap_m real default 300,     -- start points: parking -> start vertex on a route
+  p_site_snap_m real default 1       -- sites: only those joined to the graph by a connector
 )
 returns table (
   route_no int,
@@ -58,10 +57,7 @@ begin
   select e.id, e.source, e.target, e.length_m, e.terrain_class,
          e.length_m * case
            when e.terrain_class = 'marked_trail' then p_w_marked
-           when e.terrain_class = 'rough' then p_w_rough
-           when e.terrain_class = 'path' then p_w_path
-           when e.paved then p_w_asphalt
-           else p_w_forest_road end as cost
+           else p_w_path end as cost  -- connector
   from path_edges e
   where e.geom && st_makeenvelope(p_lon - dlon, p_lat - dlat, p_lon + dlon, p_lat + dlat, 4326);
   get diagnostics n = row_count;
@@ -74,7 +70,7 @@ begin
          case p.kind when 'wilderness_hut' then 1.0 when 'basic_hut' then 0.9
                      when 'lean_to' then 0.8 else 0.6 end as quality
   from points p
-  where p.kind <> 'parking' and p.snap_distance_m <= p_max_snap_m
+  where p.kind <> 'parking' and p.snap_distance_m <= p_site_snap_m
     and p.geom && st_makeenvelope(p_lon - dlon, p_lat - dlat, p_lon + dlon, p_lat + dlat, 4326);
 
   -- 2. Start points: the nearest parkings within the radius that have an
@@ -92,17 +88,7 @@ begin
         and not st_dwithin(s.geom::geography, p.geom::geography, minc * 0.5)
     )
   order by p.geom <-> center
-  limit p_max_starts;
-
-  -- Partial routes: start, list of site ids/vertices, effort per day.
-  drop table if exists _partial;
-  create temp table _partial on commit drop as
-  select s.id as start_id, s.vertex_id as start_v, s.vertex_id as last_v,
-         array[]::text[] as sites, array[]::bigint[] as site_vs,
-         array[]::double precision[] as day_cost, 0.0::double precision as quality
-  from _starts s;
-  raise notice 'starts: %, sites: %, % ms', (select count(*) from _starts), (select count(*) from _sites),
-    round(extract(epoch from clock_timestamp() - t) * 1000); t := clock_timestamp();
+  limit p_start_candidates;
 
   -- 3. Leg matrix: effort distance between all start/site pairs that are
   --    within one day's distance as the crow flies. One pgRouting call;
@@ -127,9 +113,28 @@ begin
     where c.agg_cost between minc and maxc
   )
   select a, b, agg_cost from c union all select b, a, agg_cost from c;
-  create index on _mat (a);
   get diagnostics n = row_count;
+  create index on _mat (a);
   raise notice 'leg matrix: % pairs in day window, % ms', n,
+    round(extract(epoch from clock_timestamp() - t) * 1000); t := clock_timestamp();
+
+  -- Keep the nearest p_max_starts start points that reach at least one site
+  -- through the graph within one day (marked routes are sparse: many
+  -- parkings sit on isolated urban walking routes).
+  delete from _starts s where s.id not in (
+    select s2.id from _starts s2 join points p on p.id = s2.id
+    where exists (select 1 from _mat m join _sites t on t.vertex_id = m.b where m.a = s2.vertex_id)
+    order by p.geom <-> center
+    limit p_max_starts);
+
+  -- Partial routes: start, list of site ids/vertices, effort per day.
+  drop table if exists _partial;
+  create temp table _partial on commit drop as
+  select s.id as start_id, s.vertex_id as start_v, s.vertex_id as last_v,
+         array[]::text[] as sites, array[]::bigint[] as site_vs,
+         array[]::double precision[] as day_cost, 0.0::double precision as quality
+  from _starts s;
+  raise notice 'starts: %, sites: %, % ms', (select count(*) from _starts), (select count(*) from _sites),
     round(extract(epoch from clock_timestamp() - t) * 1000); t := clock_timestamp();
 
   -- 4. Chain days with beam search (width p_beam per start). On the last
@@ -189,8 +194,8 @@ begin
     'select distinct a as source, b as target from _legs',
     directed => false) d
   where d.edge > 0;
-  create index on _paths (a, b);
   get diagnostics n = row_count;
+  create index on _paths (a, b);
 
   drop table if exists _cand_edges;
   create temp table _cand_edges on commit drop as
