@@ -239,7 +239,7 @@ export function MapExplorer({ config }: { config: MapClientConfig }) {
       {/* Side panel (desktop) / bottom sheet (mobile) */}
       <aside
         aria-label={t("layers")}
-        className="order-2 flex max-h-[70dvh] flex-col border-t border-line bg-forest md:order-1 md:max-h-none md:w-[340px] md:shrink-0 md:border-t-0 md:border-r"
+        className="order-2 flex max-h-[70dvh] flex-col border-t border-line bg-forest aurora-glow-panel md:order-1 md:max-h-none md:w-[340px] md:shrink-0 md:border-t-0 md:border-r"
       >
         <div className="flex items-center justify-between gap-3 px-5 py-3 md:py-5">
           <h1 className="font-heading text-lg font-extrabold uppercase tracking-wide md:text-xl">{t("title")}</h1>

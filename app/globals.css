@@ -53,6 +53,30 @@
   font-stretch: 125%;
 }
 
+/*
+ * Aurora glow from the front-page hero: green with a hint of lake blue,
+ * fading into the surface. Used on the hero, the header and the map panel.
+ */
+@utility aurora-glow {
+  background-image:
+    radial-gradient(ellipse at 50% 10%, rgba(63, 214, 168, 0.18), transparent 60%),
+    radial-gradient(ellipse at 75% 5%, rgba(91, 168, 232, 0.12), transparent 45%);
+}
+
+/* Header strip: the same glow flattened to a thin band. */
+@utility aurora-glow-band {
+  background-image:
+    radial-gradient(ellipse 55% 260% at 50% 0%, rgba(63, 214, 168, 0.14), transparent 70%),
+    radial-gradient(ellipse 30% 220% at 75% 0%, rgba(91, 168, 232, 0.1), transparent 70%);
+}
+
+/* Map side panel: glow rising from the top of a tall, narrow column. */
+@utility aurora-glow-panel {
+  background-image:
+    radial-gradient(ellipse 140% 45% at 30% 0%, rgba(63, 214, 168, 0.16), transparent 70%),
+    radial-gradient(ellipse 90% 30% at 90% 0%, rgba(91, 168, 232, 0.1), transparent 70%);
+}
+
 @utility eyebrow {
   font-size: 0.75rem;
   font-weight: 600;

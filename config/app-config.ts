@@ -30,6 +30,20 @@ export const appConfigSchema = z.object({
     bayesK: z.number().positive(),
     /** Distance to water that counts as "near water" (m). */
     nearWaterM: z.number().positive(),
+    /** A path sample this close to a road counts as "on a road" (m). */
+    onRoadM: z.number().positive(),
+    /** Distance from buildings / residential areas is capped here (m): farther is "far enough". */
+    settlementCapM: z.number().positive(),
+    /** Road crossings closer than this to each other are one crossing (junctions) (m). */
+    crossingMergeM: z.number().positive(),
+    /** Viewpoints this close to a route count for the scenery subscore (m). */
+    viewpointWithinM: z.number().positive(),
+    /** Break/overnight places, water points, toilets and campfires this close to a route count as services (m). */
+    servicesWithinM: z.number().positive(),
+    /** Official (Lipas) routes are matched to graph edges whose midpoint is this close (m), for the score distribution. */
+    officialRouteEdgeMatchM: z.number().positive(),
+    /** Official routes shorter than this are left out of the score distribution (km). */
+    distributionMinRouteKm: z.number().nonnegative(),
   }),
 
   difficulty: z.object({
@@ -38,6 +52,14 @@ export const appConfigSchema = z.object({
     hard: difficultyLevel,
     /** Distance limits are multiplied by this in winter season. */
     winterDistanceMultiplier: z.number().positive(),
+    /**
+     * Terrain criterion per day stage: share of unmarked connector path above
+     * which the stage is moderate / hard (marked trails count as easy terrain).
+     */
+    terrain: z.object({
+      moderateUnmarkedShare: z.number().min(0).max(1),
+      hardUnmarkedShare: z.number().min(0).max(1),
+    }),
   }),
 
   routing: z.object({
@@ -52,20 +74,50 @@ export const appConfigSchema = z.object({
     startPointMaxSnapM: z.number().positive(),
     maxStartPoints: z.number().int().positive(),
     beamWidth: z.number().int().positive(),
-    /** Loop routes reusing more than this share of edges become partial_out_and_back. */
+    /**
+     * Edge reuse = share of the walked length on edges walked more than once.
+     * Loops above this become partial_out_and_back (decision 7.12.2026).
+     */
     loopMaxEdgeReuse: z.number().min(0).max(1),
+    /** Routes back at their start with at least this reuse are out_and_back. */
+    outAndBackMinReuse: z.number().min(0).max(1),
+    /** Loop closing leg: edges already walked cost this many times more, so the way back avoids them. */
+    loopReusePenalty: z.number().min(1),
     /** Two routes sharing more than this share of geometry are duplicates. */
     similarityThreshold: z.number().min(0).max(1),
     maxResults: z.number().int().positive(),
     generatedRouteCacheDays: z.number().int().positive(),
     maxSearchRadiusKm: z.number().positive(),
     searchTimeoutMs: z.number().int().positive(),
+    /** Part of searchTimeoutMs kept for scoring and storing: candidate search stops this much earlier. */
+    searchFinishReserveMs: z.number().int().nonnegative(),
     maxNights: z.number().int().nonnegative(),
+    /** Parkings considered (nearest first) before the graph reachability check keeps maxStartPoints. */
+    startCandidates: z.number().int().positive(),
+    /** Point-to-point routes must end at a parking at least this far (straight line) from the start (km). */
+    pointToPointMinGapKm: z.number().nonnegative(),
+    /** Shortest leg between waypoints of a day loop (0 nights) (km). */
+    dayLoopMinLegKm: z.number().nonnegative(),
+    /** Beam ranking: preference of overnight types (0–1), higher first. */
+    overnightPreference: z.object({
+      hut: z.number().min(0).max(1),
+      lean_to: z.number().min(0).max(1),
+      camp_site: z.number().min(0).max(1),
+      wild_camp: z.number().min(0).max(1),
+    }),
   }),
 
   wildCamping: z.object({
     minDistanceFromResidentialM: z.number().nonnegative(),
     preferredMaxDistanceToWaterM: z.number().positive(),
+    /** Candidate spots along marked routes are at least this far apart (m). */
+    candidateSpacingM: z.number().positive(),
+    /** Routes are sampled this often when looking for candidate spots (m). */
+    sampleStepM: z.number().positive(),
+    /** No candidate this close to a shelter, hut or camp site (sleep there instead) (m). */
+    minDistanceFromSitesM: z.number().nonnegative(),
+    /** Water farther than this is not looked up for candidates (m). */
+    waterSearchM: z.number().positive(),
   }),
 
   driving: z.object({
@@ -183,6 +235,13 @@ export const defaultAppConfig: AppConfig = {
     weights: { scenery: 0.4, tranquility: 0.3, services: 0.3 },
     bayesK: 5,
     nearWaterM: 200,
+    onRoadM: 10,
+    settlementCapM: 1000,
+    crossingMergeM: 30,
+    viewpointWithinM: 300,
+    servicesWithinM: 300,
+    officialRouteEdgeMatchM: 20,
+    distributionMinRouteKm: 2,
   },
 
   difficulty: {
@@ -192,6 +251,7 @@ export const defaultAppConfig: AppConfig = {
     moderate: { minKmPerDay: 12, maxKmPerDay: 20, maxAscentPerDay: 700 },
     hard: { minKmPerDay: 20, maxKmPerDay: 30, maxAscentPerDay: 1500 },
     winterDistanceMultiplier: 0.7,
+    terrain: { moderateUnmarkedShare: 0.1, hardUnmarkedShare: 0.3 },
   },
 
   routing: {
@@ -204,17 +264,28 @@ export const defaultAppConfig: AppConfig = {
     maxStartPoints: 30,
     beamWidth: 5,
     loopMaxEdgeReuse: 0.2,
+    outAndBackMinReuse: 0.9,
+    loopReusePenalty: 4,
     similarityThreshold: 0.7,
     maxResults: 20,
     generatedRouteCacheDays: 7,
     maxSearchRadiusKm: 50,
     searchTimeoutMs: 8000,
+    searchFinishReserveMs: 2000,
     maxNights: 5,
+    startCandidates: 150,
+    pointToPointMinGapKm: 2,
+    dayLoopMinLegKm: 1,
+    overnightPreference: { hut: 1, lean_to: 0.8, camp_site: 0.7, wild_camp: 0.4 },
   },
 
   wildCamping: {
     minDistanceFromResidentialM: 150,
     preferredMaxDistanceToWaterM: 200,
+    candidateSpacingM: 1500,
+    sampleStepM: 100,
+    minDistanceFromSitesM: 500,
+    waterSearchM: 1000,
   },
 
   driving: {

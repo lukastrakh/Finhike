@@ -238,11 +238,14 @@ def drop_small_components(merged: list, min_m: float) -> tuple[list, list]:
 
 
 def build(osm_lines_ll: list, lipas_routes: list, route_type_order: list[str], sites_ll: list, parkings_ll: list,
-          paths, cfg) -> dict:
+          paths, cfg, extra_pts_3067: list | None = None) -> dict:
     """
     osm_lines_ll: arrays of lon/lat; lipas_routes: records from lipas.routes();
-    sites_ll / parkings_ll: (lon, lat) lists. Returns edges and vertex assignments.
+    sites_ll / parkings_ll: (lon, lat) lists; extra_pts_3067: more points that
+    get a vertex on the nearest route (wild-camp candidates). Returns edges and
+    vertex assignments.
     """
+    extra_pts_3067 = extra_pts_3067 or []
     g = cfg["app"]["import"]["graph"]
     routing = cfg["app"]["routing"]
     osm_lines = list(proj(np.array([LineString(c) for c in osm_lines_ll]), TO_3067))
@@ -267,6 +270,7 @@ def build(osm_lines_ll: list, lipas_routes: list, route_type_order: list[str], s
     merged = node_and_merge(osm_lines, lipas_lines, connectors)
     on_route_pts = [site_pts[i] for i, how in joined.items() if how == "on_route"]
     merged = split_at_points(merged, on_route_pts + park_pts, routing["startPointMaxSnapM"], g["startVertexMinGapM"])
+    merged = split_at_points(merged, extra_pts_3067, g["startVertexMinGapM"], g["startVertexMinGapM"])
     merged, comp_len = drop_small_components(merged, g["minComponentM"])
 
     node_id: dict = {}
@@ -291,13 +295,15 @@ def build(osm_lines_ll: list, lipas_routes: list, route_type_order: list[str], s
 
     site_vertices = assign(site_pts, g["startVertexMinGapM"], set(joined.keys()))
     park_vertices = assign(park_pts, routing["startPointMaxSnapM"])
+    extra_vertices = assign(extra_pts_3067, g["startVertexMinGapM"])
     stats = {
         "edges": len(edges), "vertices": len(node_id),
         "km": round(sum(LineString(e["coords"]).length for e in edges) / 1000),
         "connector_km": round(sum(LineString(e["coords"]).length for e in edges if e["terrain_class"] == "connector") / 1000),
         "components_largest_km": [round(x / 1000) for x in comp_len[:5]],
         "connectors": conn_stats, "sites_joined": len(site_vertices), "parkings_with_start_vertex": len(park_vertices),
+        "extra_points_with_vertex": len(extra_vertices),
     }
     log(f"graph: {stats}")
     return {"edges": edges, "vertices": {v: k for k, v in node_id.items()}, "site_vertices": site_vertices,
-            "park_vertices": park_vertices, "stats": stats, "lines_3067": routes}
+            "park_vertices": park_vertices, "extra_vertices": extra_vertices, "stats": stats, "lines_3067": routes}

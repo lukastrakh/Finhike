@@ -72,10 +72,10 @@ Lipas on päälähde, OSM täydentää. Kaikki tuodaan omaan tietokantaan viikoi
 Tuontiputki (`scripts/import`, Python: pyosmium, shapely, networkx; ajetaan GitHub Actionsissa kerran viikossa, `.github/workflows/import.yml`). Raja-arvot tulevat `app_config`-asetuksista ja tyyppikartoitukset `config/place-types.ts`:stä (`scripts/import/print-config.ts`). Kaikki kirjoitetaan yhdessä transaktiossa, joten epäonnistunut ajo ei jätä puolikasta dataa:
 
 1. Hae Lipaksesta kaikki relevantit tyypit. Huom: Lipaksen tyyppiluokitus uudistettiin tammikuussa 2025, joten tyyppikoodit kartoitetaan omiin kategorioihin konfiguraatiotiedostossa (`config/place-types.ts`), ei kovakoodattuna.
-2. Hae OSM-extract ja suodata: `amenity=shelter` (shelter_type lean_to, basic_hut, weather_shelter), `tourism=wilderness_hut`, `tourism=camp_site`, `leisure=firepit`, `amenity=toilets`, `amenity=drinking_water`, `tourism=viewpoint`, `amenity=parking` (vain reittien läheltä), `route=hiking|foot`-relaatiot jäsenwayineen, polkuverkko `highway=path|footway|track|bridleway` (vain yhdyspolkujen laskentaan, ei tallenneta) ja vesistöt.
+2. Hae OSM-extract ja suodata: `amenity=shelter` (shelter_type lean_to, basic_hut, weather_shelter), `tourism=wilderness_hut`, `tourism=camp_site`, `leisure=firepit`, `amenity=toilets`, `amenity=drinking_water`, `tourism=viewpoint`, `amenity=parking` (vain reittien läheltä), `route=hiking|foot`-relaatiot jäsenwayineen, polkuverkko `highway=path|footway|track|bridleway` (vain yhdyspolkujen laskentaan, ei tallenneta) ja vesistöt. Merkittyjen reittien läheltä luetaan lisäksi autotiet (`config/place-types.ts` → `osmRoadHighways`), rakennukset ja `landuse=residential`-alueet. Niitä ei tallenneta, vaan niistä lasketaan kaarikohtaiset rauhallisuusluvut ja vapaan telttailun ehdokaspaikat (lisätty 8.12.2026, vaihe 1 kohta 5).
 3. Yhdistä tuplat: sama kategoria ja alle 50 m väli → yksi kohde, Lipaksen tiedot voittavat, OSM-id talteen `source_refs`-kenttään.
 4. Laske kohteille johdetut tiedot: etäisyys vesistöön, onko suojelualueella, lähin pysäköinti.
-5. Rakenna reititysgraafi (pgRouting) vain merkityistä reiteistä: Lipaksen reitit (4405 retkeilyreitti, 4404 luontopolku, 4406 monikäyttöreitti, 4403 kävelyreitti) ja OSM:n route=hiking/foot-relaatioiden jäsenwayt. Poista päällekkäiset osuudet (alle 15 m toisistaan), yhdistä alle 25 m raot, ja lisää jokaiselle yöpymispaikalle enintään 1000 m yhdyspolku OSM:n polkuverkkoa pitkin (alle 30 m: suora yhteys; jos polkua ei löydy, suora yhteys enintään 100 m). Lisää reittiviivalle solmu jokaisen enintään 300 m päässä olevan pysäköintipaikan kohdalle. Laske kaarille pituus, nousu ja maastoluokka. Raja-arvot konfiguraatiossa (`routing.connectorMaxM`, `routing.startPointMaxSnapM` ym.).
+5. Rakenna reititysgraafi (pgRouting) vain merkityistä reiteistä: Lipaksen reitit (4405 retkeilyreitti, 4404 luontopolku, 4406 monikäyttöreitti, 4403 kävelyreitti) ja OSM:n route=hiking/foot-relaatioiden jäsenwayt. Poista päällekkäiset osuudet (alle 15 m toisistaan), yhdistä alle 25 m raot, ja lisää jokaiselle yöpymispaikalle enintään 1000 m yhdyspolku OSM:n polkuverkkoa pitkin (alle 30 m: suora yhteys; jos polkua ei löydy, suora yhteys enintään 100 m). Lisää reittiviivalle solmu jokaisen enintään 300 m päässä olevan pysäköintipaikan kohdalle. Laske kaarille pituus, nousu ja maastoluokka sekä rauhallisuusluvut: tienpäällinen osuus (alle `scoring.onRoadM`), keskietäisyys rakennuksista ja asuinalueista (katto `scoring.settlementCapM`) ja tienylitykset. Vapaan telttailun ehdokaspaikat valitaan merkittyjen reittien varrelta (`wildCamping.*`): ei suojelualueella, vähintään 150 m rakennuksista ja asuinalueista, vähintään 500 m muista yöpymispaikoista ja vähintään 1,5 km toisistaan; lähellä vettä olevat voittavat. Paikat saavat graafiin oman solmun ja tallennetaan `wild_camp_spots`-tauluun. Raja-arvot konfiguraatiossa (`routing.connectorMaxM`, `routing.startPointMaxSnapM` ym.).
 6. Merkitse kohteet, jotka katosivat lähteestä, tilaan `removed` (ei poisteta heti, koska niihin voi liittyä arvioita). Kohde tunnistetaan ajosta toiseen `source_refs`-tunnisteiden perusteella, joten sen id säilyy. Jos jokin lähde palauttaa alle 80 % edellisen ajon määrästä (`import.minSourceRatio`), ajo keskeytyy eikä kirjoita mitään.
 6b. Korkeus: MML:n korkeusmalli 2 m (WCS `korkeusmalli_2m`) haetaan 10 km ruutuina 25 m resoluutioon skaalattuna. Kaarille lasketaan nousu ja lasku (3 m:n kynnys) sekä korkeusprofiili 25 m välein. Muuttumattomien kaarien arvot käytetään uudelleen (`geom_hash`), ja ruudut ovat Actionsin välimuistissa.
 7. Kirjaa ajo `import_runs`-tauluun: määrät, muutokset, virheet, tietokannan koko.
@@ -89,12 +89,15 @@ Ydinoliot ovat kohteet, reititysverkko ja reitit. Käyttäjäsisällön taulut t
 | Taulu | Keskeiset kentät | Vaihe |
 |---|---|---|
 | `places` | id, category (lean_to, kota, wilderness_hut, reservable_hut, campfire, camp_site, viewpoint, parking, toilet, water), name, geom, description, source (lipas/osm), source_refs, attributes (jsonb: polttopuut, kapasiteetti, varattava, esteettömyys), near_water_m, in_protected_area, nearest_parking_id, nearest_parking_m, vertex_id (reititysverkon solmu), status (active/removed), updated_at | 1 |
-| `path_edges` | id, geom, length_m, ascent_m, descent_m, elevation_m (profiili), terrain_class (marked_trail/connector), source (lipas_route/osm/connector), source_vertex, target_vertex, near_water_share, protected_share, geom_hash | 1 |
+| `path_edges` | id, geom, length_m, ascent_m, descent_m, elevation_m (profiili), terrain_class (marked_trail/connector), source (lipas_route/osm/connector), source_vertex, target_vertex, near_water_share, protected_share, road_share, settlement_m, road_crossings, geom_hash | 1 |
+| `wild_camp_spots` | vertex_id, geom, near_water_m (vapaan telttailun ehdokkaat, tuonti korvaa joka viikko) | 1 |
 | `path_vertices` | id, geom (reititysverkon solmut) | 1 |
 | `protected_areas` | source_key, name, kind (national_park/strict_reserve/nature_reserve), type_code, type_name, geom (SYKE, yksinkertaistettu) | 1 |
 | `official_routes` | Lipaksen valmiit reitit: id, name, geom, length_m, route_type, lipas_id, description | 1 |
-| `routes` | id, slug, name, kind (official/generated/curated), trust_badge (official/generated/user_verified/editors_pick), geom, length_km, days, ascent_m, difficulty, route_shape (loop/partial_out_and_back/out_and_back/point_to_point), season (summer/winter/both), score_computed, score_subscores (jsonb), score_final, review_count, ai_description, ai_description_hash, params_hash, created_at | 1 |
-| `route_stages` | route_id, day_no, geom, length_km, ascent_m, start_place_id, end_place_id, overnight_type (hut/lean_to/camp_site/wild_camp) | 1 |
+| `routes` | id, slug, name, kind (official/generated/curated), trust_badge (official/generated/user_verified/editors_pick), geom, length_km, days, ascent_m, descent_m, connector_km, difficulty, route_shape (loop/partial_out_and_back/out_and_back/point_to_point), season (summer/winter/both), edge_reuse, score_computed, score_subscores (jsonb), score_final, review_count, ai_description, ai_description_hash, params_hash, start_place_id, end_place_id, expires_at, created_at | 1 |
+| `route_stages` | route_id, day_no, geom, length_km, ascent_m, descent_m, connector_km, difficulty, start_place_id, end_place_id, end_point, overnight_type (hut/lean_to/camp_site/wild_camp) | 1 |
+| `route_searches` | params_hash, params, route_ids (järjestyksessä), timed_out, stats, expires_at (hakuvälimuisti, myös tyhjät tulokset) | 1 |
+| `route_score_distribution` | metric, breakpoints (persentiilit 0–100), sample_size (pisteytyksen viitejakauma) | 1 |
 | `route_places` | route_id, place_id, km_from_start | 1 |
 | `gear_lists` | id, route_id, inputs_hash, inputs (jsonb, ei allergioita), result (jsonb), share_token, user_id (null ilman tiliä), created_at | 1 |
 | `gear_items` | id, name, category, typical_weight_g, affiliate_url (null), is_safety | 1 (affiliate käyttöön vaiheessa 3) |
@@ -137,6 +140,17 @@ Reitit ovat hybridiä: Lipaksen valmiit reitit (`official`), algoritmin hakuhetk
 6. Karsi samankaltaiset: jos kaksi reittiä jakaa yli 70 % geometriasta, säilytä parempi.
 7. Palauta enintään 20 parasta. Tallenna tulokset `routes`-tauluun (`kind=generated`) `params_hash`-avaimella seitsemäksi päiväksi, jotta sama haku ei laske uudelleen ja reitillä on pysyvä linkki.
 
+**Toteutuksen tarkennukset (vaihe 1 kohta 5, 8.12.2026)**: funktio `public.search_routes` (Postgres, kutsutaan palvelimelta `lib/routes/search.ts`, välimuisti `route_searches`).
+
+- Päivämatkaikkuna koskee rasitusmatkaa (pituus × kaaripaino), samoin kuin etappien valinnassa.
+- Aloituspisteinä ovat pysäköintipaikat. Reittien alkupisteitä ilman pysäköintiä ei käytetä, koska niille ei ole tietoa saavutettavuudesta.
+- Rengasreitin paluuosuus lasketaan uudelleen niin, että jo kuljetut kaaret maksavat `routing.loopReusePenalty` (oletus 4) kertaa enemmän. Ilman tätä lyhin paluu kulkee lähes aina samaa polkua.
+- Toisto (`edge_reuse`) = se osuus kuljetusta matkasta, joka on kaarilla, joilla kuljetaan useammin kuin kerran. Lähtöön palaava reitti on rengasreitti, kun toisto on enintään 20 %, edestakainen vähintään 90 %:lla (`routing.outAndBackMinReuse`) ja muuten osittain edestakainen.
+- Edestakainen reitti peilaa menomatkan yöpymispaikat. Parillisella yömäärällä kaksi paluupäivää yhdistetään, jos ne mahtuvat yhteen päivään.
+- Päästä päähän -reitti päättyy toiseen pysäköintiin vähintään 2 km päähän lähdöstä. Jos reitti toistaa itseään yli 20 %, se hylätään, koska se on käytännössä edestakainen. Julkisen liikenteen pysäkit puuttuvat vielä (ks. avoimet kysymykset).
+- Päiväretket (0 yötä): lähtö → laavu tai tupa → lähtö, lähtö → kaksi kohdetta → lähtö, ja lähtö → toinen pysäköinti.
+- Reitti näytetään vain, jos sen laskettu vaikeus on haettu taso.
+
 **Suorituskyky**: haku rajataan enintään 50 km säteelle aloituspisteestä, ja yhden haun aikaraja on 8 s. Jos aika loppuu, palautetaan siihen mennessä löydetyt ja näytetään ”Laajenna hakua”. Laskenta tehdään Postgres-funktiona Supabasessa, jotta graafidata ei liiku verkossa. Next.js-palvelin kutsuu funktiota palvelinpuolelta ja tallentaa tulokset `routes`-tauluun.
 
 **Läpinäkyvyys**: reittisivulla näytetään luotettavuusmerkki ja etappikohtaisesti yhdyspolkujen kilometrit, esimerkiksi ”Sisältää 0,8 km merkitsemätöntä yhdyspolkua, kunto tuntematon”. Automaattinen ehdotus muuttuu käyttäjien vahvistamaksi, kun vähintään 3 käyttäjää on merkinnyt sen kuljetuksi ja keskiarvo on vähintään 3,5/5 (vaihe 2).
@@ -153,7 +167,9 @@ Jokainen reitti saa pisteet 0–100: alussa datasta laskettu laatupiste, johon k
 | Rauhallisuus | 30 % | Osuus muualla kuin teillä, keskietäisyys asutuksesta, tienylitysten määrä / 10 km (käänteinen) |
 | Palvelut | 30 % | Tauko- ja yöpymispaikkojen tiheys, vesipisteet, WC:t, tulipaikat / 10 km |
 
-Osapisteiden raakaluvut normalisoidaan persentiileinä kaikkien reittien jakaumaa vasten (päivitetään viikoittaisessa tuonnissa), jotta 50 tarkoittaa tyypillistä suomalaista reittiä.
+Osapisteiden raakaluvut normalisoidaan persentiileinä kaikkien reittien jakaumaa vasten (päivitetään viikoittaisessa tuonnissa), jotta 50 tarkoittaa tyypillistä suomalaista reittiä. Viitejakauma lasketaan Lipaksen valmiista reiteistä: ne sovitetaan reititysgraafin kaariin, ja raakaluvut lasketaan samalla tavalla kuin generoiduille reiteille (`refresh_score_distribution`, tuonnin lopussa).
+
+Raakaluvut (toteutus 8.12.2026): maisema = osuus alle 200 m vedestä, näköalapaikat alle 300 m reitistä / 10 km, osuus suojelualueella. Rauhallisuus = osuus yli 10 m autotiestä, keskietäisyys rakennuksista ja asuinalueista (katto 1 km), tienylitykset / 10 km (käänteinen). Palvelut = yöpymispaikat, tulipaikat, vesipisteet ja WC:t alle 300 m reitistä / 10 km. Osapiste on sen raakalukujen persentiilien keskiarvo.
 
 **Lopullinen piste** (bayesiläinen sekoitus, k = 5):
 
@@ -172,6 +188,8 @@ Saavutettavuus (pysäköinti, etäisyys tieltä, julkinen liikenne) ei vaikuta p
 | Helppo | ≤ 12 km | < 300 m | merkitty polku tai tie |
 | Keskivaativa | 12–20 km | 300–700 m | polku, juurakkoa |
 | Vaativa | > 20 km | > 700 m | merkitsemätön, tunturi tai suo |
+
+Maastokriteeri toteutetaan merkitsemättömän yhdyspolun osuutena etapista: yli 10 % → keskivaativa, yli 30 % → vaativa (`difficulty.terrain`). Tunturi- ja suomaastosta ei ole vielä dataa.
 
 Reittien kokoamisessa päivämatkan alaraja on helpolla 5 km ja yläraja vaativalla 30 km (vahvistettu 7.12.2026, konfiguroitava). Päiväretkellä (0 yötä) samat rajat koskevat koko reittiä. Talvisesongissa matkarajat kerrotaan konfiguroitavalla kertoimella (oletus 0,7).
 
@@ -385,9 +403,9 @@ Toteutusjärjestys:
 
 Hyväksymiskriteerit:
 
-- [ ] Supabasen data reititysverkko mukaan lukien mahtuu alle 400 Mt:iin, ja 2 yön haku Tampereen ympäriltä valmistuu alle 8 s:ssa.
-- [ ] Viikoittainen tuonti ajaa GitHub Actionsissa ilman virheitä ja kirjaa tulokset `import_runs`-tauluun.
-- [ ] Kartalla näkyvät kaikki kohdetyypit klustereina, kategoriat voi kytkeä, ja näkymä toimii puhelimella.
+- [x] Supabasen data reititysverkko mukaan lukien mahtuu alle 400 Mt:iin, ja 2 yön haku Tampereen ympäriltä valmistuu alle 8 s:ssa (8.12.2026: 103 Mt, haku 1,1–2,3 s).
+- [x] Viikoittainen tuonti ajaa GitHub Actionsissa ilman virheitä ja kirjaa tulokset `import_runs`-tauluun.
+- [x] Kartalla näkyvät kaikki kohdetyypit klustereina, kategoriat voi kytkeä, ja näkymä toimii puhelimella.
 - [ ] Haku ”helppo 2 yön retki järven rannalla lähellä Tamperetta” tuottaa oikeat suodatinchipit ja vähintään 3 reittiä.
 - [ ] Reittisivulla näkyvät etapit, korkeusprofiili, pisteet erittelyineen, luotettavuusmerkki ja merkitsemättömän polun kilometrit. GPX-lataus toimii.
 - [ ] Varustelistan testisarja menee läpi, ja PDF, jakolinkki ja käyttöraja toimivat.
@@ -411,6 +429,27 @@ Mitattu koko Suomesta:
 - Prototyyppi ja skriptit: `scripts/experiments/routing/`.
 
 **Ensimmäinen tuonti (7.12.2026):** 30 600 kohdetta (laavut 4 300, kodat 900, autiotuvat 690, varaustuvat 140, leiripaikat 750, tulipaikat 3 200, näköalapaikat 2 200, pysäköinnit 15 300, WC:t 2 800, vesipisteet 310), 2 370 Lipaksen reittiä, 18 200 suojelualuetta (kansallispuistoja 42). Reititysverkossa on 19 800 km ja 43 700 kaarta. Verkkoon liittyy 2 620 yöpymispaikkaa 6 810:stä (1000 m:n yhdyspolut). Tietokanta on noin 90 Mt. Ajo kestää noin 5 min, ja toistoajo ilman muutoksia noin 3,5 min.
+
+#### Reittien kokoamisen testi (8.12.2026)
+
+`scripts/routes/test-search.ts`: säde 50 km, kaikki yöpymistavat (myös vapaa telttailu), reittityyppi mikä tahansa. Luku on tallennettujen reittien määrä samankaltaisten karsinnan jälkeen (enintään 20). Suluissa haun kesto.
+
+| Alue | Yöt | Helppo | Keskivaativa | Vaativa |
+|---|---|---|---|---|
+| Tampere | 0 | 8 (2,2 s) | 8 (1,9 s) | 5 (2,4 s) |
+| Tampere | 1 | 8 (2,7 s) | 3 (3,0 s) | 2 (3,3 s) |
+| Tampere | 2 | 3 (1,1 s) | 1 (2,3 s) | 1 (1,6 s) |
+| Nuuksio | 0 | 20 (3,6 s) | 20 (4,1 s) | 17 (5,3 s) |
+| Nuuksio | 1 | 20 (4,6 s) | 16 (5,6 s) | 14 (6,1 s) |
+| Nuuksio | 2 | 12 (2,4 s) | 5 (2,5 s) | 3 (3,3 s) |
+| Koli | 0 | 17 (1,1 s) | 20 (1,3 s) | 19 (1,6 s) |
+| Koli | 1 | 20 (1,8 s) | 20 (3,1 s) | 20 (3,7 s) |
+| Koli | 2 | 7 (0,7 s) | 6 (1,0 s) | 5 (1,3 s) |
+
+- Suurin osa on edestakaisia tai osittain edestakaisia. Aitoja rengasreittejä (toisto ≤ 20 %) löytyi vain muutama: Nuuksiosta 6 ja Kolilta 4 eri hauista, Tampereelta ei yhtään. Verkko on harva, kuten reitityskokeessa.
+- Tampereen 2 yön reitit ovat kaikki osittain edestakaisia. Helppo 2 yön haku antaa 3 reittiä, eli vaiheen 1 hakukriteerin vähimmäismäärän.
+- Vapaan telttailun yöpymisiä on mukana etenkin Kolilla ja Nuuksiossa.
+- Tuonti kestää nyt noin 8 min: rauhallisuusluvut ja telttapaikat lisäävät noin 1 min ja pisteytyksen viitejakauma noin 3,5 min.
 
 ### Vaihe 2: Yhteisö
 
@@ -451,3 +490,6 @@ Suurin tekninen riski on lennossa laskettava reititys ilmaisella tietokantatasol
 - [ ] Talvireitit: käytetäänkö Lipaksen latu- ja lumikenkäreittejä talvisesongissa omana reittiverkkonaan?
 - [ ] Mistä omat kuvat kuratoiduille reiteille?
 - [ ] Kuka moderoi admin-jonoa vaiheessa 2?
+- [ ] Päästä päähän -reittien päätepisteiksi julkisen liikenteen pysäkit: tarvitaan lähde (esim. Digitransit tai GTFS-aineistot). Nyt vain pysäköinti.
+- [ ] Vaikeuden maastokriteeri: tunturi- ja suomaasto puuttuvat datasta (esim. MML:n maastotietokannan suot ja korkeusraja).
+- [ ] Tyyppikartoitus: osa kodista näkyy autiotupina (esim. Pohjankota, Karhukota, Haavepalo kota). Syy: OSM:n `shelter_type=basic_hut` (ja osin `tourism=wilderness_hut`) kartoitetaan autiotuvaksi, vaikka nimi tai muut tagit kertovat kodasta. Korjataan tuonnin tyyppikartoituksessa myöhemmin, ei vaiheessa 1 (kirjattu 8.12.2026). Reitityksessä molemmat ovat yöpymispaikkoja, joten reittien kokoamiseen tällä ei ole vaikutusta, vain yöpymistavan nimeen.

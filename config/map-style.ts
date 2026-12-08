@@ -34,15 +34,23 @@ export const darkMapping = {
   text: { minL: 0.55, rangeL: 0.3, saturation: 0.45 },
 } as const;
 
+/**
+ * Subtle green cast so the map matches the aurora glow of the page chrome.
+ * Near-grey fill and line colours (saturation below `greyBelow` after the
+ * dark mapping) take the aurora hue at `saturation`; coloured features
+ * (water, roads) keep their hue. Labels are not tinted, for legibility.
+ */
+export const greenTint = { hue: 158, saturation: 0.22, greyBelow: 0.2 } as const;
+
 /** Text halo colour for all labels (page background). */
-export const labelHaloColor = "#0a0f0d";
+export const labelHaloColor = "#0c1712";
 
 /** Exact colours for key layers, by MML layer id and paint property. */
 export const layerColorOverrides: Record<string, Record<string, string>> = {
-  background: { "background-color": "#0f1512" },
+  background: { "background-color": "#0c1712" },
   vesisto_alue: { "fill-color": "#11304a" },
   vesisto_alue_reuna: { "line-color": "#21485d" },
   vesisto_viiva: { "line-color": "#21485d" },
-  korkeus_viiva: { "line-color": "#18221d" },
-  rakennus: { "fill-color": "#1d2722" },
+  korkeus_viiva: { "line-color": "#15261e" },
+  rakennus: { "fill-color": "#1a2a23" },
 };

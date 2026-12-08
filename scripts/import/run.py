@@ -7,10 +7,14 @@ Environment: DATABASE_URL, MML_API_KEY. Steps:
  1. Lipas places and marked routes, SYKE protected areas (downloaded fresh).
  2. OSM extract: places, route=hiking|foot ways, path network, water.
  3. Guard: abort if a source shrank suspiciously (import.minSourceRatio).
- 4. Merge duplicate places (Lipas wins), build the routing graph,
-    filter services to those near routes, derive water/protection/parking.
- 5. Elevation (MML) and per-edge shares; write everything in one transaction.
- 6. Log the run to import_runs (also on failure).
+ 4. Merge duplicate places (Lipas wins), read roads/buildings/residential
+    areas near the routes, pick wild-camp candidates, build the routing
+    graph, filter services to those near routes, derive water/protection/parking.
+ 5. Elevation (MML), per-edge shares and tranquility numbers; write
+    everything in one transaction.
+ 6. Refresh the route score distribution (official routes) and drop expired
+    generated routes.
+ 7. Log the run to import_runs (also on failure).
 """
 
 import argparse
@@ -28,6 +32,7 @@ import numpy as np  # noqa: E402
 import shapely  # noqa: E402
 from shapely import STRtree  # noqa: E402
 
+import context  # noqa: E402
 import db  # noqa: E402
 import elevation  # noqa: E402
 import graph  # noqa: E402
@@ -104,8 +109,20 @@ def main() -> int:
         sites = [p for p in merged if p["category"] in overnight]
         parkings = [p for p in merged if p["category"] == "parking"]
         route_order = [r["routeType"] for r in pt["lipasRouteTypes"]]
+        water = places_mod.water_chunks(o.water_wkb, o.coast, imp["minWaterAreaM2"], imp["simplifyM"]["protectedAreas"])
+        protected_3067 = [a["geom"] for a in areas]
+
+        # Surroundings of the marked routes: tranquility and wild camping.
+        wc = app["wildCamping"]
+        route_lines_ll = list(o.route_lines) + [np.asarray(c) for r in lipas_routes for c in r["lines"]]
+        ctx = context.read(args.pbf, args.work, route_lines_ll, pt["osmRoadHighways"],
+                           max(app["scoring"]["settlementCapM"], wc["minDistanceFromResidentialM"]))
+        route_lines_3067 = list(proj(np.array([shapely.LineString(c) for c in route_lines_ll]), TO_3067))
+        wild = context.wild_camp_candidates(route_lines_3067, ctx, water, protected_3067,
+                                            list(places_mod.points_3067(sites)), wc)
+
         gr = graph.build(o.route_lines, lipas_routes, route_order, [(p["lon"], p["lat"]) for p in sites],
-                         [(p["lon"], p["lat"]) for p in parkings], o.paths, cfg)
+                         [(p["lon"], p["lat"]) for p in parkings], o.paths, cfg, [c["pt"] for c in wild])
         stats["graph"] = gr["stats"]
         for k, (v, d) in gr["site_vertices"].items():
             sites[k]["vertex_id"], sites[k]["vertex_distance_m"] = v, round(d, 1)
@@ -115,8 +132,6 @@ def main() -> int:
         anchors = gr["lines_3067"] + list(places_mod.points_3067(sites))
         merged = places_mod.filter_near(merged, set(pt["nearRouteOnlyCategories"]), anchors,
                                         imp["serviceMaxDistanceM"])
-        water = places_mod.water_chunks(o.water_wkb, o.coast, imp["minWaterAreaM2"], imp["simplifyM"]["protectedAreas"])
-        protected_3067 = [a["geom"] for a in areas]
         places_mod.derive(merged, water, protected_3067, cfg)
         cats: dict = {}
         for p in merged:
@@ -150,13 +165,26 @@ def main() -> int:
         w_share = np.bincount(owner, weights=near_w, minlength=len(edges)) / np.maximum(counts, 1)
         p_share = np.bincount(owner, weights=in_p, minlength=len(edges)) / np.maximum(counts, 1)
 
+        stats["context"] = context.edge_metrics(edges, ctx, app["scoring"]["onRoadM"], app["scoring"]["settlementCapM"],
+                                                app["scoring"]["crossingMergeM"])
+
+        wild_rows, seen_v = [], set()
+        for k, (v, _d) in gr["extra_vertices"].items():
+            if v in seen_v:
+                continue
+            seen_v.add(v)
+            lon, lat = TO_4326.transform(*gr["vertices"][v])
+            wild_rows.append((v, f"SRID=4326;POINT({lon:.7f} {lat:.7f})", wild[k]["near_water_m"]))
+        stats["wild_camp_spots"] = len(wild_rows)
+
         vertex_rows = []
         for vid, (x, y) in gr["vertices"].items():
             lon, lat = TO_4326.transform(x, y)
             vertex_rows.append((vid, f"SRID=4326;POINT({lon:.7f} {lat:.7f})"))
         edge_rows = [(i + 1, e["source_vertex"], e["target_vertex"], e["wkt"], e["length_m"], e["ascent_m"],
                       e["descent_m"], e["elevation_m"], e["terrain_class"], e["source"],
-                      round(float(w_share[i]), 3), round(float(p_share[i]), 3), e["geom_hash"])
+                      round(float(w_share[i]), 3), round(float(p_share[i]), 3), e["road_share"], e["settlement_m"],
+                      e["road_crossings"], e["geom_hash"])
                      for i, e in enumerate(edges)]
 
         for r in lipas_routes:
@@ -182,8 +210,10 @@ def main() -> int:
         if args.dry_run:
             log(f"dry run, nothing written: {json.dumps(stats, ensure_ascii=False)}")
             return 0
-        stats["changes"] = db.write_all(conn, merged, lipas_routes, prot_rows, vertex_rows, edge_rows)
+        stats["changes"] = db.write_all(conn, merged, lipas_routes, prot_rows, vertex_rows, edge_rows, wild_rows)
         conn.close()
+        stats["scores"] = db.refresh_scores(url, app)
+        log(f"scores: {stats['scores']}")
 
         size = db.db_size_mb(url)
         status = "succeeded"

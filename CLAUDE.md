@@ -11,7 +11,7 @@ Finhike.fi is a Finland-wide hiking service: shelters and huts on a map, automat
 - Next.js 16 (App Router, Cache Components on) + TypeScript + Tailwind CSS 4. This Next.js version differs from older ones: read `node_modules/next/dist/docs/` before writing Next.js code (e.g. Middleware is now `proxy.ts`).
 - next-intl: Finnish only for now (`messages/fi.json`), no locale routing. English comes in phase 3.
 - Supabase: Postgres + PostGIS + pgRouting, Auth (phase 2), Storage. Everything lives in this one project; no own servers.
-- Routing graph: marked hiking/outdoor routes only (Lipas routes + OSM route=hiking/foot) plus ≤500 m connector paths to overnight sites (see SPEC "Reitityskokeen tulokset").
+- Routing graph: marked hiking/outdoor routes only (Lipas routes + OSM route=hiking/foot) plus ≤1000 m connector paths to overnight sites and wild-camp vertices (see SPEC "Reitityskokeen tulokset"). Route builder, difficulty and scoring are Postgres functions (`supabase/migrations/*_route_builder.sql`) fed the app config as jsonb.
 - MapLibre GL JS 6 with the MML background map recoloured dark server-side (`app/api/map/style`). Tiles: own route handlers under `app/api/map/` (MML proxy, PostGIS MVT). The MapLibre worker is copied to `public/maplibre/` on `npm install` (postinstall) because the bundler does not emit it.
 - AI behind a provider-neutral layer (`lib/ai/`). `AI_PROVIDER=openai` (default) or `anthropic`. Model names live in `config/ai.ts`.
 - Hosting: Vercel Hobby. Scheduled jobs: GitHub Actions (not Vercel cron).
@@ -27,6 +27,8 @@ npm run db:migrate   # apply supabase/migrations/*.sql (DATABASE_URL from .env.l
 # weekly import (also runs in GitHub Actions, .github/workflows/import.yml); needs osmium-tool and .venv with scripts/import/requirements.txt
 npx tsx --env-file=.env.local scripts/import/print-config.ts > data/import/config.json
 set -a; . ./.env.local; set +a; .venv/bin/python -I scripts/import/run.py --pbf data/osm/finland-latest.osm.pbf [--dry-run]
+# route builder test searches (Tampere, Nuuksio, Koli; 0–2 nights × difficulty); stores results like real searches
+npx tsx --env-file=.env.local scripts/routes/test-search.ts [tampere|nuuksio|koli]
 ```
 
 ## Layout
@@ -34,7 +36,7 @@ set -a; . ./.env.local; set +a; .venv/bin/python -I scripts/import/run.py --pbf 
 - `app/`: routes (Finnish URL paths per SPEC: `/kartta`, `/kohteet/[id]`, `/reitit/[slug]`, …); `app/api/map/` map tiles, style and glyphs
 - `components/`: shared UI (site header/footer, category icon) and `components/map/` (MapLibre client components)
 - `config/`: all tunable values. `app-config.ts` (defaults + Zod schema, overridable per section via the `app_config` table), `ai.ts` (provider/models), `place-types.ts` (categories, source type codes), `map-style.ts` (MML endpoints, dark recolouring).
-- `lib/`: server/client helpers. `lib/supabase/{server,browser,admin,public}.ts` (`public` = anon without cookies, for `use cache`), `lib/config/{get-app-config,cached-app-config}.ts`, `lib/env.ts`, `lib/map/` (MapLibre setup, dark style, tiles), `lib/places/` (place page data).
+- `lib/`: server/client helpers. `lib/supabase/{server,browser,admin,public}.ts` (`public` = anon without cookies, for `use cache`), `lib/config/{get-app-config,cached-app-config}.ts`, `lib/env.ts`, `lib/map/` (MapLibre setup, dark style, tiles), `lib/places/` (place page data), `lib/routes/` (route search params, cache key, `searchRoutes()` → `public.search_routes`).
 - `messages/fi.json`: all user-facing text.
 - `supabase/migrations/`: SQL migrations, timestamp-prefixed, applied in order.
 - `scripts/`: DB scripts and config printer (`tsx`), weekly import (`scripts/import/`, Python), experiments.

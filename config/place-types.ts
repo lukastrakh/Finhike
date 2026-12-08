@@ -131,6 +131,27 @@ export const osmAttributeTags = [
   "toilets",
 ];
 
+/**
+ * OSM highway values that count as roads for the tranquility subscore (share
+ * on roads, road crossings). Forest tracks, paths and service roads
+ * (driveways, parking aisles) are not roads here.
+ */
+export const osmRoadHighways = [
+  "motorway",
+  "motorway_link",
+  "trunk",
+  "trunk_link",
+  "primary",
+  "primary_link",
+  "secondary",
+  "secondary_link",
+  "tertiary",
+  "tertiary_link",
+  "unclassified",
+  "residential",
+  "living_street",
+];
+
 /** SYKE protection area type abbreviation → kind (others: nature_reserve). */
 export const protectedAreaKinds: Record<string, "national_park" | "strict_reserve"> = {
   KPU: "national_park",

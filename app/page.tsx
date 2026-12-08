@@ -11,7 +11,7 @@ export default async function HomePage() {
       <main id="sisalto" className="relative flex flex-1 flex-col overflow-hidden">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_10%,rgba(63,214,168,0.18),transparent_60%),radial-gradient(ellipse_at_75%_5%,rgba(91,168,232,0.12),transparent_45%)]"
+          className="aurora-glow pointer-events-none absolute inset-0"
         />
         <div className="relative mx-auto flex w-full max-w-[980px] flex-1 flex-col items-center justify-center px-6 py-24 text-center">
           <p className="eyebrow mb-7 text-aurora">{t("eyebrow")}</p>

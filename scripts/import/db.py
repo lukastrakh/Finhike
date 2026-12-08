@@ -24,6 +24,13 @@ def finish_run(url: str, run_id: int, status: str, stats: dict, errors: list, db
         )
 
 
+def refresh_scores(url: str, app_cfg: dict) -> dict:
+    """Score distribution over official routes + cleanup of expired generated routes (SQL function)."""
+    with psycopg.connect(url, autocommit=True) as c:
+        c.execute("set statement_timeout = 0")
+        return c.execute("select public.refresh_score_distribution(%s)", (Jsonb(app_cfg),)).fetchone()[0]
+
+
 def db_size_mb(url: str) -> float:
     with psycopg.connect(url, autocommit=True) as c:
         return round(c.execute("select pg_database_size(current_database()) / 1e6").fetchone()[0], 1)
@@ -60,17 +67,20 @@ def _copy(cur, sql: str, rows) -> int:
     return n
 
 
-def write_all(conn, places: list[dict], routes: list[dict], protected: list[dict], vertices: list, edges: list) -> dict:
+def write_all(conn, places: list[dict], routes: list[dict], protected: list[dict], vertices: list, edges: list,
+              wild_spots: list) -> dict:
     stats: dict = {}
     with conn.transaction(), conn.cursor() as cur:
         cur.execute("set local statement_timeout = 0")
 
         # Routing graph: replaced as a whole.
-        cur.execute("truncate public.path_edges, public.path_vertices")
+        cur.execute("truncate public.wild_camp_spots, public.path_edges, public.path_vertices")
         _copy(cur, "copy public.path_vertices (id, geom) from stdin", vertices)
         _copy(cur, """copy public.path_edges (id, source_vertex, target_vertex, geom, length_m, ascent_m, descent_m,
-                      elevation_m, terrain_class, source, near_water_share, protected_share, geom_hash) from stdin""",
+                      elevation_m, terrain_class, source, near_water_share, protected_share, road_share,
+                      settlement_m, road_crossings, geom_hash) from stdin""",
               edges)
+        _copy(cur, "copy public.wild_camp_spots (vertex_id, geom, near_water_m) from stdin", wild_spots)
 
         # Protected areas: replaced as a whole.
         cur.execute("truncate public.protected_areas")
@@ -148,6 +158,7 @@ def write_all(conn, places: list[dict], routes: list[dict], protected: list[dict
             where status = 'active' and id not in (select place_id from stage_places)""")
         stats["places_removed"] = cur.rowcount
         cur.execute("analyze public.places; analyze public.path_edges; analyze public.path_vertices;"
+                    " analyze public.wild_camp_spots;"
                     " analyze public.official_routes; analyze public.protected_areas")
     log(f"db: {stats}")
     return stats

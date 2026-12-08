@@ -2,6 +2,7 @@ import {
   backgroundSourceId,
   ORIGIN_PLACEHOLDER,
   darkMapping,
+  greenTint,
   labelHaloColor,
   layerColorOverrides,
 } from "@/config/map-style";
@@ -62,7 +63,11 @@ type MappingKind = keyof typeof darkMapping;
 
 function darken(color: Hsla, kind: MappingKind): Hsla {
   const m = darkMapping[kind];
-  return { h: color.h, s: color.s * m.saturation, l: m.minL + (1 - color.l) * m.rangeL, a: color.a };
+  const dark = { h: color.h, s: color.s * m.saturation, l: m.minL + (1 - color.l) * m.rangeL, a: color.a };
+  if (kind !== "text" && dark.s < greenTint.greyBelow) {
+    return { ...dark, h: greenTint.hue, s: Math.max(dark.s, greenTint.saturation) };
+  }
+  return dark;
 }
 
 /** Walks a paint value (plain colour or expression) and maps every colour string. */
