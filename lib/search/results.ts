@@ -1,0 +1,99 @@
+import "server-only";
+
+import type { AppConfig } from "@/config/app-config";
+import type { OvernightType } from "@/lib/routes/params";
+import { searchRoutes } from "@/lib/routes/search";
+import type { SearchFilters } from "@/lib/search/filters";
+import { geocode } from "@/lib/search/geocode";
+import type { RouteResult, SearchResponse } from "@/lib/search/types";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+
+export type { RouteResult, SearchResponse };
+
+const overnightTypes: Record<string, OvernightType[]> = {
+  tent: ["camp_site", "wild_camp"],
+  hut: ["hut"],
+  lean_to: ["lean_to"],
+};
+const allOvernight: OvernightType[] = ["hut", "lean_to", "camp_site", "wild_camp"];
+
+/**
+ * Results for a search: routes built for it around the centre (one builder
+ * run; without a difficulty one run over the widest day window) plus official routes
+ * within the drive-time radius, filtered and ordered by score in Postgres.
+ */
+export async function searchResults(f: SearchFilters, config: AppConfig): Promise<SearchResponse> {
+  let centre: SearchResponse["centre"] = null;
+  if (f.lat !== undefined && f.lon !== undefined) centre = { label: f.place ?? null, lat: f.lat, lon: f.lon };
+  else if (f.place) {
+    const g = await geocode(f.place, config);
+    if (g) centre = { label: g.label, lat: g.lat, lon: g.lon };
+  }
+
+  const minutes = f.driveTime === "all" ? null : (f.driveTime ?? (centre ? config.search.defaultDriveTimeMin : null));
+  const radiusKm =
+    minutes === null || !centre
+      ? null
+      : Math.round((((minutes / 60) * config.driving.averageSpeedKmh) / config.driving.straightLineFactor) * 10) / 10;
+
+  const overnight = f.overnight?.length ? [...new Set(f.overnight.flatMap((o) => overnightTypes[o]))] : allOvernight;
+  const singleShape =
+    f.shapes?.length === 1 && f.shapes[0] !== "partial_out_and_back" ? f.shapes[0] : ("any" as const);
+
+  let ids: string[] = [];
+  let timedOut = false;
+  const built = Boolean(centre && f.nights !== undefined);
+  if (centre && f.nights !== undefined) {
+    const nights = f.nights === 3 ? config.search.multiNightBuildNights : f.nights;
+    // No difficulty chosen: one builder run over the widest day window (classified per route).
+    const difficulties = [f.difficulty ?? ("any" as const)];
+    const runs = await Promise.allSettled(
+      difficulties.map((difficulty) =>
+        searchRoutes(
+          {
+            lon: centre.lon,
+            lat: centre.lat,
+            radiusKm: Math.min(radiusKm ?? config.routing.maxSearchRadiusKm, config.routing.maxSearchRadiusKm),
+            nights,
+            difficulty,
+            overnightTypes: overnight,
+            shape: singleShape,
+            season: f.season ?? "summer",
+            nearWater: Boolean(f.nearWater),
+          },
+          config,
+        ),
+      ),
+    );
+    for (const r of runs) {
+      if (r.status === "fulfilled") {
+        ids = ids.concat(r.value.routeIds);
+        timedOut ||= r.value.timedOut;
+      } else {
+        console.error("route builder failed:", r.reason instanceof Error ? r.reason.message : r.reason);
+        timedOut = true;
+      }
+    }
+  }
+
+  const { data, error } = await createSupabaseAdminClient().rpc("search_route_results", {
+    p_filters: {
+      lon: centre?.lon ?? null,
+      lat: centre?.lat ?? null,
+      radiusKm,
+      nights: f.nights ?? null,
+      nightsAtLeast: f.nights === 3,
+      difficulty: f.difficulty ?? null,
+      overnight: f.overnight?.length ? overnight : null,
+      shapes: f.shapes?.length ? f.shapes : null,
+      season: f.season ?? "summer",
+      minScore: f.minScore ?? 0,
+      nearWater: Boolean(f.nearWater),
+      protectedArea: Boolean(f.protectedArea),
+    },
+    p_generated: ids,
+    p_cfg: config,
+  });
+  if (error) throw new Error(`search_route_results: ${error.message}`);
+  return { routes: (data ?? []) as RouteResult[], centre, radiusKm, built, timedOut };
+}

@@ -27,10 +27,12 @@ export function routeSearchSchema(config: AppConfig) {
     lat: z.number().min(south).max(north),
     radiusKm: z.number().positive().max(config.routing.maxSearchRadiusKm),
     nights: z.number().int().min(0).max(config.routing.maxNights),
-    difficulty: z.enum(difficulties),
+    /** "any": one run over the widest day window, each route classified afterwards. */
+    difficulty: z.enum([...difficulties, "any"]),
     overnightTypes: z.array(z.enum(overnightTypes)).min(1),
     shape: z.enum(routeShapes).default("any"),
     season: z.enum(seasons).default("summer"),
+    nearWater: z.boolean().default(false),
   });
 }
 

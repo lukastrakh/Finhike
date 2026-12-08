@@ -44,6 +44,8 @@ export const appConfigSchema = z.object({
     officialRouteEdgeMatchM: z.number().positive(),
     /** Official routes shorter than this are left out of the score distribution (km). */
     distributionMinRouteKm: z.number().nonnegative(),
+    /** Official routes whose matched graph length is below this share of their own length are left out. */
+    officialRouteMinMatchShare: z.number().min(0).max(1),
   }),
 
   difficulty: z.object({
@@ -83,6 +85,8 @@ export const appConfigSchema = z.object({
     outAndBackMinReuse: z.number().min(0).max(1),
     /** Loop closing leg: edges already walked cost this many times more, so the way back avoids them. */
     loopReusePenalty: z.number().min(1),
+    /** An official route whose ends are this close to each other is a loop (m). */
+    officialLoopEndpointM: z.number().positive(),
     /** Two routes sharing more than this share of geometry are duplicates. */
     similarityThreshold: z.number().min(0).max(1),
     maxResults: z.number().int().positive(),
@@ -209,6 +213,10 @@ export const appConfigSchema = z.object({
     backgroundMaxZoom: z.number().int().positive(),
     /** Zoom used when the map is opened on a single place. */
     placeZoom: z.number(),
+    /** Padding when fitting search results on the map (px). */
+    fitPaddingPx: z.number().int().nonnegative(),
+    /** Highest zoom when fitting search results. */
+    fitMaxZoom: z.number().positive(),
     /** Categories visible before the visitor changes anything. */
     defaultCategories: z.array(z.enum(placeCategories)),
     /** CDN / browser cache lifetimes of tiles, style and glyphs (s). */
@@ -217,6 +225,32 @@ export const appConfigSchema = z.object({
       cdnMaxAgeS: z.number().int().nonnegative(),
       staleWhileRevalidateS: z.number().int().nonnegative(),
     }),
+  }),
+
+  /** Trip search on the home and map pages (SPEC "Haku ja suodattimet"). */
+  search: z.object({
+    /** "Distance from me" options: drive time in minutes (radius = time × driving.averageSpeedKmh / driving.straightLineFactor). */
+    driveTimesMin: z.array(z.number().int().positive()).min(1),
+    /** Drive time used when a place is given without one. */
+    defaultDriveTimeMin: z.number().int().positive(),
+    /** "3+ nights" builds routes with this many nights. */
+    multiNightBuildNights: z.number().int().positive(),
+    resultsLimit: z.number().int().positive(),
+    /** Result geometries sent to the browser are simplified to this tolerance (m). */
+    resultGeometrySimplifyM: z.number().nonnegative(),
+    /** "Near water" for day trips: share of the route within scoring.nearWaterM of water. */
+    dayTripNearWaterShare: z.number().min(0).max(1),
+    /** Longest free-text query sent to the AI (characters). */
+    queryMaxChars: z.number().int().positive(),
+    geocodeCacheDays: z.number().int().positive(),
+    /** Geocoder candidates fetched per place name. */
+    geocodeCandidates: z.number().int().positive(),
+    /** A geocoder candidate this close to the AI's approximate coordinates wins (km). */
+    geocodeMatchKm: z.number().positive(),
+    /** Step of the minimum-score slider. */
+    minScoreStep: z.number().int().positive(),
+    /** Browser geolocation request timeout (ms). */
+    geolocationTimeoutMs: z.number().int().positive(),
   }),
 
   /** Place page (/kohteet/[id]). */
@@ -242,6 +276,7 @@ export const defaultAppConfig: AppConfig = {
     servicesWithinM: 300,
     officialRouteEdgeMatchM: 20,
     distributionMinRouteKm: 2,
+    officialRouteMinMatchShare: 0.5,
   },
 
   difficulty: {
@@ -266,6 +301,7 @@ export const defaultAppConfig: AppConfig = {
     loopMaxEdgeReuse: 0.2,
     outAndBackMinReuse: 0.9,
     loopReusePenalty: 4,
+    officialLoopEndpointM: 200,
     similarityThreshold: 0.7,
     maxResults: 20,
     generatedRouteCacheDays: 7,
@@ -354,6 +390,8 @@ export const defaultAppConfig: AppConfig = {
     clusterZoomStep: 2,
     backgroundMaxZoom: 14,
     placeZoom: 13,
+    fitPaddingPx: 48,
+    fitMaxZoom: 13,
     defaultCategories: [
       "lean_to",
       "kota",
@@ -368,6 +406,21 @@ export const defaultAppConfig: AppConfig = {
       cdnMaxAgeS: 86400,
       staleWhileRevalidateS: 604800,
     },
+  },
+
+  search: {
+    driveTimesMin: [30, 60, 120, 180],
+    defaultDriveTimeMin: 60,
+    multiNightBuildNights: 3,
+    resultsLimit: 30,
+    resultGeometrySimplifyM: 15,
+    dayTripNearWaterShare: 0.5,
+    queryMaxChars: 300,
+    geocodeCacheDays: 30,
+    geocodeCandidates: 20,
+    geocodeMatchKm: 30,
+    minScoreStep: 5,
+    geolocationTimeoutMs: 10000,
   },
 
   places: {

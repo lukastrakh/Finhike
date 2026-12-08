@@ -212,6 +212,17 @@ Etusivun haku on vapaatekstihaku, jonka tekoäly muuttaa suodattimiksi. Suodatti
 
 **Tekoälyhaku** (`fast`-malli, rakenteinen tuloste): syöte on käyttäjän teksti, ja tuloste on JSON-skeemaan sidottu suodatinobjekti (esim. `{nights: 2, difficulty: "easy", overnight: ["lean_to"], near: "Tampere", near_water: true}`). Paikannimi geokoodataan erikseen (esim. MML:n tai OSM Nominatimin avoin geokoodaus, välimuistiin). Jos teksti ei ole retkihaku, palautetaan tyhjä suodatin ja ohjeteksti. Käyttöraja: 20 hakua / vrk / IP ilman tiliä.
 
+**Toteutuksen tarkennukset (vaihe 1 kohta 6, 8.12.2026)**:
+
+- **Käyttöliittymä**: sama haku on etusivulla (tulokset kortteina heron alla) ja karttasivulla (sivupaneelissa, tulosreitit kartalla aurora-värillä, valittu reitti valkoisena). Tekoälyhaun tulos näytetään poistettavina chippeinä, ja kaikki suodattimet voi muokata käsin suodatinpaneelissa. Lisäsuodattimet ovat avattavan osion takana.
+- **URL-parametrit** ovat suomeksi: `q`, `kesto` (0–3, 3 = 3+), `vaikeus`, `yopyminen`, `paikka` + `lat`/`lon`, `ajoaika` (30/60/120/180/kaikki), `tyyppi`, `sesonki`, `pisteet`, `vesi=1`, `suojelu=1` ja `reitti` (valittu tulos). Etusivun tulos avautuu karttasivulle samoilla parametreilla, ja reitti on valittuna. Reittisivu `/reitit/[slug]` tulee kohdassa 7.
+- **Tekoälyhaku**: `POST /api/haku/tulkitse`. Malli palauttaa myös paikan likimääräiset koordinaatit. Sama teksti tulee `ai_cache`-taulusta 24 h, ja välimuistin avaimessa on palveluntarjoaja ja malli. Käyttöraja (`rate_limits`, avaimena IP:n HMAC) laskee vain oikeat tekoälykutsut. Jokainen kutsu kirjataan `ai_calls`-tauluun. ”Lähellä minua” pyytää selaimen sijainnin. Kansallispuisto/suojelualue asetetaan vain, kun teksti mainitsee sen suoraan.
+- **Geokoodaus**: MML:n geokoodauspalvelu (`geographic-names`), välimuisti `geocode_cache` (`search.geocodeCacheDays`). Ehdokkaista valitaan ensin tekoälyn koordinaatteja lähin (`search.geocodeMatchKm`), muuten nimen täsmäävyys ja paikkatyyppi (kunta, kansallispuisto, kylä…).
+- **Ajoaika → säde**: aika × `driving.averageSpeedKmh` / `driving.straightLineFactor` (1 h ≈ 54 km). Jos paikka on annettu ilman ajoaikaa, käytetään `search.defaultDriveTimeMin`. Uusia reittejä kootaan vain, kun haussa on paikka ja kesto. Jos vaikeutta ei ole valittu, kokoaja ajetaan kerran laajimmalla päivämatkaikkunalla (helpon minimi … vaativan maksimi), ja jokaisen reitin vaikeus luokitellaan jälkikäteen sen vaativimman etapin mukaan. Tulosraja `routing.maxResults` koskee tällöin jokaista vaikeutta erikseen. Säde on enintään `routing.maxSearchRadiusKm`. Mittaus 8.12.2026 ilman vaikeutta ja ilman välimuistia: Koli 1 yö 5,3 s (aiemmin kolme rinnakkaista ajoa noin 15 s), Koli 3+ yötä 7,8 s, Tampere 2 yötä 3,7 s ja Nuuksio päiväretki 7,0 s. Lisäksi mukaan tulevat viralliset reitit säteen sisältä.
+- **Viralliset reitit hauissa**: pisteytyksen jakauman päivitys (`refresh_score_distribution`, ajetaan tuonnin lopuksi) tallentaa Lipaksen reitit `routes`-tauluun (`kind = official`). Haussa niiden päivät ja vaikeus lasketaan haetun keston mukaan: päivämatkan pitää mahtua vaikeuden päivämatkaikkunaan. Monipäiväisellä reitillä pitää olla hyväksytyn tyyppinen yöpymispaikka.
+- **Vesistön lähellä**: monipäiväisissä reiteissä jokaisen yöpymispaikan pitää olla `scoring.nearWaterM` (200 m) päässä vesistöstä. Ehto viedään myös reittien kokoajaan (`nearWater`). Päiväretkillä vähintään `search.dayTripNearWaterShare` reitistä kulkee vesistön lähellä.
+- **Julkinen liikenne** -suodatin on piilotettu, kunnes pysäkkiaineisto on tuotu (ks. avoimet kysymykset).
+
 **Karttanäkymä**: kohteet näytetään klusteroituina pienillä zoomeilla ja kategoriaikoneina lähempänä. Kategoriat voi kytkeä päälle ja pois. Kohteet haetaan näkyvän kartta-alueen mukaan (bbox-kysely, vektoritiilet tai GeoJSON sivutettuna). Toteutus (vaihe 1, kohta 4): kohteet ja Lipaksen reitit ovat vektoritiiliä (MVT), jotka PostGIS tuottaa funktioilla `places_tile` ja `routes_tile`. Klusterointi tehdään tiilessä palvelimella zoomiin `map.clusterMaxZoom` asti, ja kategoriasuodatus kuuluu tiilen osoitteeseen. MML:n taustakartan tyyli muutetaan palvelimella tummaksi. Tiilet ja fontit haetaan omien reittien kautta, joten API-avain ei näy selaimelle. Kaikki karttaresurssit ovat CDN-välimuistissa vuorokauden.
 
 ## Tekoälytoiminnot
@@ -406,7 +417,7 @@ Hyväksymiskriteerit:
 - [x] Supabasen data reititysverkko mukaan lukien mahtuu alle 400 Mt:iin, ja 2 yön haku Tampereen ympäriltä valmistuu alle 8 s:ssa (8.12.2026: 103 Mt, haku 1,1–2,3 s).
 - [x] Viikoittainen tuonti ajaa GitHub Actionsissa ilman virheitä ja kirjaa tulokset `import_runs`-tauluun.
 - [x] Kartalla näkyvät kaikki kohdetyypit klustereina, kategoriat voi kytkeä, ja näkymä toimii puhelimella.
-- [ ] Haku ”helppo 2 yön retki järven rannalla lähellä Tamperetta” tuottaa oikeat suodatinchipit ja vähintään 3 reittiä.
+- [x] Haku ”helppo 2 yön retki järven rannalla lähellä Tamperetta” tuottaa oikeat suodatinchipit ja vähintään 3 reittiä (8.12.2026: chipit 2 yötä, Helppo, Tampere, Vesistön lähellä; 5 reittiä, joista 1 koottu ja 4 virallista).
 - [ ] Reittisivulla näkyvät etapit, korkeusprofiili, pisteet erittelyineen, luotettavuusmerkki ja merkitsemättömän polun kilometrit. GPX-lataus toimii.
 - [ ] Varustelistan testisarja menee läpi, ja PDF, jakolinkki ja käyttöraja toimivat.
 - [ ] Lähdemaininnat näkyvät kartassa, kohteissa ja kuvissa.
@@ -490,6 +501,6 @@ Suurin tekninen riski on lennossa laskettava reititys ilmaisella tietokantatasol
 - [ ] Talvireitit: käytetäänkö Lipaksen latu- ja lumikenkäreittejä talvisesongissa omana reittiverkkonaan?
 - [ ] Mistä omat kuvat kuratoiduille reiteille?
 - [ ] Kuka moderoi admin-jonoa vaiheessa 2?
-- [ ] Päästä päähän -reittien päätepisteiksi julkisen liikenteen pysäkit: tarvitaan lähde (esim. Digitransit tai GTFS-aineistot). Nyt vain pysäköinti.
+- [ ] Päästä päähän -reittien päätepisteiksi julkisen liikenteen pysäkit: tarvitaan lähde (esim. Digitransit tai GTFS-aineistot). Nyt vain pysäköinti. Hakusuodatin ”Julkinen liikenne” on piilotettu, kunnes aineisto on tuotu.
 - [ ] Vaikeuden maastokriteeri: tunturi- ja suomaasto puuttuvat datasta (esim. MML:n maastotietokannan suot ja korkeusraja).
 - [ ] Tyyppikartoitus: osa kodista näkyy autiotupina (esim. Pohjankota, Karhukota, Haavepalo kota). Syy: OSM:n `shelter_type=basic_hut` (ja osin `tourism=wilderness_hut`) kartoitetaan autiotuvaksi, vaikka nimi tai muut tagit kertovat kodasta. Korjataan tuonnin tyyppikartoituksessa myöhemmin, ei vaiheessa 1 (kirjattu 8.12.2026). Reitityksessä molemmat ovat yöpymispaikkoja, joten reittien kokoamiseen tällä ei ole vaikutusta, vain yöpymistavan nimeen.

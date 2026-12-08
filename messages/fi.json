@@ -18,7 +18,7 @@
   "home": {
     "eyebrow": "Koko Suomen retket",
     "title": "Löydä seuraava retkesi",
-    "lead": "Laavut, kodat, tuvat ja tulipaikat koko Suomesta yhdellä kartalla. Reittihaku ja varustelista ovat tulossa.",
+    "lead": "Kerro, millaista retkeä etsit, niin kokoamme reitit laavuineen ja tupineen koko Suomesta.",
     "openMap": "Avaa kartta →"
   },
   "difficulty": {
@@ -138,5 +138,108 @@
   "units": {
     "m": "{value} m",
     "km": "{value} km"
+  },
+  "search": {
+    "label": "Retkihaku",
+    "inputLabel": "Kuvaile retki",
+    "placeholder": "Esim. kahden yön helppo vaellus Tampereen lähellä, laavuja järven rannalla",
+    "submit": "Hae",
+    "submitting": "Tulkitaan…",
+    "notTrip": "Tämä ei näytä retkihaulta. Kerro esimerkiksi kesto, paikka tai vaikeus, tai valitse suodattimet käsin.",
+    "rateLimited": "Päivän tekoälyhaut ovat tältä osoitteelta käytetty. Voit silti hakea suodattimilla.",
+    "aiError": "Hakua ei saatu tulkittua. Yritä uudelleen tai valitse suodattimet käsin.",
+    "filters": "Suodattimet",
+    "activeFilters": "Valitut suodattimet",
+    "removeFilter": "Poista suodatin: {label}",
+    "clearAll": "Tyhjennä kaikki",
+    "moreFilters": "Lisäsuodattimet",
+    "any": "Kaikki",
+    "duration": "Kesto",
+    "nights": {
+      "0": "Päiväretki",
+      "1": "1 yö",
+      "2": "2 yötä",
+      "3": "3+ yötä"
+    },
+    "difficulty": "Vaikeus",
+    "overnight": "Yöpymistapa",
+    "overnightOptions": {
+      "tent": "Teltta",
+      "hut": "Autiotupa",
+      "lean_to": "Laavu"
+    },
+    "distance": "Etäisyys",
+    "placeLabel": "Paikkakunta tai paikka",
+    "placePlaceholder": "Esim. Tampere",
+    "placeSubmit": "Aseta",
+    "placeNotFound": "Paikkaa ”{place}” ei löytynyt.",
+    "placeError": "Paikan haku epäonnistui. Yritä uudelleen.",
+    "useMyLocation": "Käytä sijaintiani",
+    "locating": "Haetaan sijaintia…",
+    "myLocation": "Oma sijainti",
+    "locationDenied": "Sijaintia ei saatu. Kirjoita paikkakunta.",
+    "needsLocation": "Haku koskee sijaintiasi. Salli sijainti tai kirjoita paikkakunta.",
+    "driveTime": "Ajoaika",
+    "driveTimeHours": "≤ {hours} h",
+    "driveTimeMinutes": "≤ {minutes} min",
+    "wholeFinland": "Koko Suomi",
+    "near": "{place}, {drive}",
+    "shape": "Reittityyppi",
+    "shapes": {
+      "loop": "Rengas",
+      "partial_out_and_back": "Osittain edestakainen",
+      "out_and_back": "Edestakainen",
+      "point_to_point": "Päästä päähän"
+    },
+    "season": "Sesonki",
+    "seasons": {
+      "summer": "Kesä",
+      "winter": "Talvi"
+    },
+    "minScore": "Pisteraja",
+    "minScoreValue": "Vähintään {score}",
+    "minScoreAny": "Ei rajaa",
+    "nearWater": "Yöpymispaikat vesistön lähellä",
+    "nearWaterChip": "Vesistön lähellä",
+    "protectedArea": "Kulkee suojelualueella",
+    "protectedAreaChip": "Suojelualue",
+    "results": "Hakutulokset",
+    "resultsCount": "{count, plural, =0 {Ei reittejä} one {# reitti} other {# reittiä}}",
+    "resultsNear": "{place} · säde {km} km",
+    "loading": "Kootaan reittejä…",
+    "loadingHint": "Uusien reittien kokoaminen voi kestää muutaman sekunnin.",
+    "error": "Hakutuloksia ei saatu. Yritä hetken päästä uudelleen.",
+    "noResults": "Näillä suodattimilla ei löytynyt reittejä. Kokeile pidempää ajoaikaa, eri vaikeutta tai poista jokin suodatin.",
+    "timedOut": "Kaikkia reittejä ei ehditty koota. Tuloksia voi olla enemmän.",
+    "noCentreBuild": "Valitse paikka ja kesto, niin kokoamme myös uusia monipäiväisiä reittejä.",
+    "start": "Kirjoita, millaista retkeä etsit, tai valitse suodattimet.",
+    "badge": {
+      "official": "Virallinen reitti",
+      "generated": "Koottu reitti",
+      "user_verified": "Käyttäjien vahvistama",
+      "editors_pick": "Toimituksen valinta"
+    },
+    "unnamedRoute": "Koottu reitti, {km} km",
+    "routeVia": "{from} – {to}",
+    "days": "{count, plural, one {# päivä} other {# päivää}}",
+    "ascent": "Nousua {value} m",
+    "score": "Pisteet {score}",
+    "scoreLabel": "Pisteet",
+    "distanceAway": "{km} km päässä",
+    "connector": "Merkitsemätöntä {km} km",
+    "overnights": "Yöpymiset",
+    "along": "Varrella",
+    "overnightTypes": {
+      "hut": "Tupa",
+      "lean_to": "Laavu",
+      "camp_site": "Leiripaikka",
+      "wild_camp": "Telttapaikka"
+    },
+    "showOnMap": "Näytä kartalla →",
+    "selectedRoute": "Valittu reitti",
+    "closeRoute": "Sulje reitti",
+    "routePageComing": "Reittisivu tulee seuraavaksi.",
+    "panelOpen": "Näytä haku",
+    "panelClose": "Piilota haku"
   }
 }
