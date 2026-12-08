@@ -189,35 +189,98 @@ export function BottomNav() {
   return <WithPathname render={(pathname) => <BottomNavView pathname={pathname} />} />;
 }
 
+const tabClass = (active: boolean) =>
+  `flex h-full w-full flex-col items-center justify-center gap-1 text-[0.6875rem] font-medium ${
+    active ? "text-ember" : "text-mist hover:text-snow"
+  }`;
+
 function BottomNavView({ pathname }: { pathname: string | null }) {
   const t = useTranslations("site.nav");
   const isActive = activeMatcher(pathname);
-  const items = [
+  const [guidesOpen, setGuidesOpen] = useState(false);
+  const [lastPath, setLastPath] = useState(pathname);
+  if (pathname !== lastPath) {
+    setLastPath(pathname);
+    setGuidesOpen(false);
+  }
+  const navRef = useRef<HTMLElement>(null);
+  const panelId = useId();
+
+  useEffect(() => {
+    if (!guidesOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!navRef.current?.contains(e.target as Node)) setGuidesOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setGuidesOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [guidesOpen]);
+
+  const links = [
     { href: TRIPS_HREF, label: t("trips"), icon: TripsIcon, active: isActive("/") || isActive("/reitit") },
     { href: "/kartta", label: t("map"), icon: MapIcon, active: isActive("/kartta") },
-    { href: "/opas", label: t("guides"), icon: GuidesIcon, active: isActive("/opas") },
-    { href: "/omat", label: t("ownShort"), icon: OwnIcon, active: isActive("/omat") },
   ];
+  const close = () => setGuidesOpen(false);
   return (
     <nav
+      ref={navRef}
       aria-label={t("label")}
       className="fixed inset-x-0 bottom-0 z-40 h-[var(--bottom-nav-h)] border-t border-line bg-night/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden print:hidden"
     >
+      {/* Oppaat tab: list with sections Oppaat and Lajit, above the bar. */}
+      <div
+        id={panelId}
+        hidden={!guidesOpen}
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest("a")) close();
+        }}
+        className="absolute inset-x-0 bottom-full max-h-[70dvh] overflow-y-auto border-t border-line-strong bg-forest pb-2 pt-4 shadow-[0_-16px_40px_rgba(0,0,0,0.5)]"
+      >
+        <h2 className="px-4 text-sm font-semibold text-aurora">{t("guides")}</h2>
+        <div className="mt-1">
+          <GuideLinks />
+        </div>
+        <Link href="/opas" className="flex min-h-11 items-center px-4 text-sm font-medium text-ember hover:text-snow">
+          {t("allGuides")}
+        </Link>
+        <h2 className="mt-4 px-4 text-sm font-semibold text-aurora">{t("sports")}</h2>
+        <div className="mt-1">
+          <SportLinks />
+        </div>
+      </div>
       <ul className="grid h-full grid-cols-4">
-        {items.map(({ href, label, icon: Icon, active }) => (
+        {links.map(({ href, label, icon: Icon, active }) => (
           <li key={href}>
-            <Link
-              href={href}
-              aria-current={active ? "page" : undefined}
-              className={`flex h-full flex-col items-center justify-center gap-1 text-[0.6875rem] font-medium ${
-                active ? "text-ember" : "text-mist hover:text-snow"
-              }`}
-            >
+            <Link href={href} aria-current={active ? "page" : undefined} className={tabClass(active && !guidesOpen)}>
               <Icon />
               {label}
             </Link>
           </li>
         ))}
+        <li>
+          <button
+            type="button"
+            aria-expanded={guidesOpen}
+            aria-controls={panelId}
+            onClick={() => setGuidesOpen((v) => !v)}
+            className={tabClass(guidesOpen || isActive("/opas"))}
+          >
+            <GuidesIcon />
+            {t("guides")}
+          </button>
+        </li>
+        <li>
+          <Link href="/omat" aria-current={isActive("/omat") ? "page" : undefined} className={tabClass(isActive("/omat") && !guidesOpen)}>
+            <OwnIcon />
+            {t("ownShort")}
+          </Link>
+        </li>
       </ul>
     </nav>
   );

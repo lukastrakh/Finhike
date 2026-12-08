@@ -315,6 +315,26 @@ export const appConfigSchema = z.object({
     /** Typical-weather regions by latitude of the route centre: at or above → central, north, Lapland. */
     regionMinLat: z.object({ central: z.number(), north: z.number(), lapland: z.number() }),
   }),
+  home: z.object({
+    /** featured_examples.key of the example route and gear list (scripts/home/pick-example.ts). */
+    exampleKey: z.string().min(1),
+    /** "Miten se toimii": rows of the example gear list shown by item_key (in this order, if present). */
+    gearExcerptKeys: z.array(z.string()).min(1),
+    /** "Automaattinen varustelista": categories of the example list shown in full. */
+    gearExcerptCategories: z.array(z.string()).min(1),
+    /** Example rows shown when a category is cut short. */
+    gearCategoryMaxRows: z.number().int().positive(),
+    /** Shared items named in the "yhteiset varusteet kerran" line. */
+    sharedItemsShown: z.number().int().positive(),
+    /** Typing speed of the example query (ms per character). */
+    typingMsPerChar: z.number().int().positive(),
+  }),
+  seo: z.object({
+    /** Place categories left out of sitemap.xml (all places are listed by default). */
+    sitemapExcludeCategories: z.array(z.string()),
+    /** Rows per request when listing places for the sitemap (PostgREST max rows). */
+    sitemapPageSize: z.number().int().positive(),
+  }),
 });
 
 export type AppConfig = z.infer<typeof appConfigSchema>;
@@ -515,5 +535,19 @@ export const defaultAppConfig: AppConfig = {
     childCarryMaxItemG: 300,
     reasoningEffort: "low",
     regionMinLat: { central: 61.8, north: 63.8, lapland: 65.8 },
+  },
+
+  home: {
+    exampleKey: "home",
+    gearExcerptKeys: ["sleeping_bag", "headlamp", "water_treatment", "rain_jacket", "insect_repellent"],
+    gearExcerptCategories: ["sleeping", "kitchen", "first_aid"],
+    gearCategoryMaxRows: 5,
+    sharedItemsShown: 3,
+    typingMsPerChar: 55,
+  },
+
+  seo: {
+    sitemapExcludeCategories: ["parking"],
+    sitemapPageSize: 1000,
   },
 };

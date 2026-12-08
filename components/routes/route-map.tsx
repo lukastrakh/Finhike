@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
+import { useInView } from "@/components/use-in-view";
 import { placeCategories } from "@/config/place-types";
 import { mapColors } from "@/lib/map/category-icons";
 import {
@@ -37,8 +38,11 @@ export function RouteMap({
   const router = useRouter();
   const containerRef = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
+  // On phones the map is below the fold: load MapLibre only when it nears the viewport.
+  const { ref: wrapRef, inView } = useInView<HTMLDivElement>("300px");
 
   useEffect(() => {
+    if (!inView) return;
     let cancelled = false;
     let map: MapLibreMap | null = null;
     (async () => {
@@ -107,10 +111,10 @@ export function RouteMap({
       cancelled = true;
       map?.remove();
     };
-  }, [config, geometry, bbox, router, t]);
+  }, [inView, config, geometry, bbox, router, t]);
 
   return (
-    <div className="relative h-[360px] border border-line bg-forest md:h-[460px]">
+    <div ref={wrapRef} className="relative h-[360px] border border-line bg-forest md:h-[460px]">
       <div ref={containerRef} className="h-full w-full" role="region" aria-label={label} />
       {failed && (
         <p role="status" className="absolute inset-0 flex items-center justify-center text-sm text-mist">

@@ -8,6 +8,8 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useInView } from "@/components/use-in-view";
+
 import {
   addDataLayers,
   addIcons,
@@ -32,6 +34,8 @@ export function NearbyMap({ config }: { config: MapClientConfig }) {
   const tm = useTranslations("map");
   const router = useRouter();
   const containerRef = useRef<HTMLDivElement>(null);
+  // MapLibre is large: load it only when the map nears the viewport.
+  const { ref: wrapRef, inView } = useInView<HTMLDivElement>("400px");
   const mapRef = useRef<MapLibreMap | null>(null);
   const [failed, setFailed] = useState(false);
   const [locate, setLocate] = useState<LocateState>("idle");
@@ -53,6 +57,7 @@ export function NearbyMap({ config }: { config: MapClientConfig }) {
   }, [config.nearbyZoom]);
 
   useEffect(() => {
+    if (!inView) return;
     let cancelled = false;
     let map: MapLibreMap | null = null;
     (async () => {
@@ -115,7 +120,7 @@ export function NearbyMap({ config }: { config: MapClientConfig }) {
       mapRef.current = null;
       map?.remove();
     };
-  }, [config, router, tm, flyToVisitor]);
+  }, [inView, config, router, tm, flyToVisitor]);
 
   const status =
     locate === "locating" ? t("nearLocating") : locate === "located" ? t("nearLocated") : locate === "denied" ? t("nearDenied") : "";
@@ -142,7 +147,7 @@ export function NearbyMap({ config }: { config: MapClientConfig }) {
           {t("nearOpenMap")}
         </Link>
       </div>
-      <div className="relative h-[420px] border border-line bg-forest md:h-[520px]">
+      <div ref={wrapRef} className="relative h-[420px] border border-line bg-forest md:h-[520px]">
         <div ref={containerRef} className="h-full w-full" role="region" aria-label={t("nearMapLabel")} />
         {failed && (
           <p role="status" className="absolute inset-0 flex items-center justify-center text-sm text-mist">

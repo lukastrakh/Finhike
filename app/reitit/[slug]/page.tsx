@@ -8,13 +8,16 @@ import { CategoryIcon } from "@/components/category-icon";
 import { GearListSection } from "@/components/gear/gear-list-section";
 import { ElevationProfile } from "@/components/routes/elevation-profile";
 import { RouteMap } from "@/components/routes/route-map";
+import { JsonLd } from "@/components/seo/json-ld";
 import { SiteFooter } from "@/components/site-footer";
 import type { AppConfig } from "@/config/app-config";
+import { absoluteUrl } from "@/config/site";
 import { getCachedAppConfig } from "@/lib/config/cached-app-config";
 import { descriptionRequest, getRouteDescription } from "@/lib/routes/description";
 import { getRouteDetails, type RouteDetails } from "@/lib/routes/details";
 import { routeTitle } from "@/lib/routes/title";
 import { hasFilters, parseSearchParams, toSearchParams } from "@/lib/search/filters";
+import { pageMetadata } from "@/lib/seo/metadata";
 
 /*
  * Route page (SPEC "Reittisivu"). Like the place page: static shell, the
@@ -55,17 +58,20 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const length = format.number(route.lengthKm, { maximumFractionDigits: 1 });
   const days = route.days === 1 ? t("dayTrip") : ts("days", { count: route.days });
   const name = routeTitle(route, ts);
-  return {
-    title: t("metaTitle", { name, length, days }),
+  return pageMetadata({
+    title: t("metaTitle", { name, length, place: route.municipality ?? "none" }),
     description: t("metaDescription", {
-      difficulty: td(route.difficulty),
+      name,
+      difficulty: td(route.difficulty).toLowerCase(),
       shape: ts(`shapes.${route.shape}`).toLowerCase(),
       length,
-      days,
+      days: days.toLowerCase(),
     }),
+    // Canonical without the search parameters (they only set the pace).
+    path: `/reitit/${route.slug}`,
     // Generated routes expire; only official (and later curated) routes are indexed.
-    robots: route.kind === "generated" ? { index: false } : undefined,
-  };
+    noindex: route.kind === "generated",
+  });
 }
 
 export default function RoutePage(props: Props) {
@@ -83,7 +89,8 @@ export default function RoutePage(props: Props) {
 
 function RouteSkeleton() {
   return (
-    <div className="page-wrap py-12" aria-hidden="true">
+    // Tall enough that the footer stays below the fold until the content streams in (no layout shift).
+    <div className="page-wrap min-h-[100svh] py-12" aria-hidden="true">
       <div className="h-4 w-48 bg-canopy" />
       <div className="mt-6 h-14 w-2/3 bg-canopy" />
       <div className="mt-10 grid grid-cols-2 gap-px md:grid-cols-5">
@@ -123,19 +130,37 @@ async function RouteContent({ params, searchParams }: Pick<Props, "params" | "se
     return acc;
   }, []);
 
+  const itinerary = [
+    ...route.stages.flatMap((st) => (st.to && st.overnightType ? [st.to] : [])),
+    ...(route.stages.length ? [] : route.placesAlong.filter((p) => OVERNIGHT_CATEGORIES.has(p.category))),
+  ];
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "TouristTrip",
     name,
+    url: absoluteUrl(`/reitit/${route.slug}`),
     touristType: "Hiking",
+    ...(route.aiDescription ? { description: route.aiDescription } : {}),
     ...(route.municipality
       ? { contentLocation: { "@type": "Place", address: { "@type": "PostalAddress", addressLocality: route.municipality, addressCountry: "FI" } } }
+      : {}),
+    ...(itinerary.length
+      ? {
+          itinerary: {
+            "@type": "ItemList",
+            itemListElement: itinerary.map((p, i) => ({
+              "@type": "ListItem",
+              position: i + 1,
+              item: { "@type": "Place", name: p.name ?? tc(p.category), url: absoluteUrl(`/kohteet/${p.id}`) },
+            })),
+          },
+        }
       : {}),
   };
 
   return (
     <article>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <JsonLd data={jsonLd} />
 
       {/* Header with the aurora glow of the home hero */}
       <header className="relative overflow-hidden border-b border-line">

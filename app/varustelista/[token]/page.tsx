@@ -23,6 +23,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return {
     title: list ? t("metaTitle", { route: list.inputs.route.title }) : t("notFoundTitle"),
     robots: { index: false, follow: false },
+    alternates: { canonical: `/varustelista/${token}` },
   };
 }
 

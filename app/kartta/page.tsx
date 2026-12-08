@@ -6,10 +6,11 @@ import { Suspense } from "react";
 import { MapExplorer } from "@/components/map/map-explorer";
 import { getCachedAppConfig } from "@/lib/config/cached-app-config";
 import { pickSearchClientConfig } from "@/lib/search/client-config";
+import { pageMetadata } from "@/lib/seo/metadata";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("map");
-  return { title: t("metaTitle"), description: t("metaDescription") };
+  return pageMetadata({ title: t("metaTitle"), description: t("metaDescription"), path: "/kartta" });
 }
 
 async function MapWithConfig() {

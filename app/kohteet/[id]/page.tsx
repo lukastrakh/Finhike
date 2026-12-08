@@ -6,10 +6,13 @@ import { Suspense } from "react";
 
 import { CategoryIcon } from "@/components/category-icon";
 import { PlaceMap } from "@/components/map/place-map";
+import { JsonLd } from "@/components/seo/json-ld";
 import { SiteFooter } from "@/components/site-footer";
+import { absoluteUrl } from "@/config/site";
 import { getCachedAppConfig } from "@/lib/config/cached-app-config";
 import { facilitiesFrom, sourceLinks, websiteFrom, type Facility } from "@/lib/places/attributes";
 import { getPlaceDetails, type PlaceDetails } from "@/lib/places/details";
+import { pageMetadata } from "@/lib/seo/metadata";
 
 /*
  * Place page (SPEC "Kohdesivu"). No generateStaticParams: with Cache
@@ -23,13 +26,15 @@ export async function generateMetadata(props: PageProps<"/kohteet/[id]">): Promi
   const place = await getPlaceDetails(id);
   if (!place) return {};
   const tc = await getTranslations("categories");
-  const t = await getTranslations("map");
-  const name = place.name ?? t("unnamed", { category: tc(place.category).toLowerCase() });
-  const municipality = typeof place.attributes.municipality === "string" ? place.attributes.municipality : null;
-  return {
-    title: `${name} – ${tc(place.category)}${municipality ? `, ${municipality}` : ""} – Finhike.fi`,
-    description: [tc(place.category), municipality].filter(Boolean).join(", "),
-  };
+  const tm = await getTranslations("map");
+  const t = await getTranslations("place");
+  const name = place.name ?? tm("unnamed", { category: tc(place.category).toLowerCase() });
+  const municipality = typeof place.attributes.municipality === "string" ? place.attributes.municipality : "none";
+  return pageMetadata({
+    title: t("metaTitle", { name, municipality }),
+    description: t("metaDescription", { category: tc(place.category), name: place.name ? place.name : "", municipality }).replace(/\s+/g, " "),
+    path: `/kohteet/${place.id}`,
+  });
 }
 
 export default function PlacePage(props: PageProps<"/kohteet/[id]">) {
@@ -47,7 +52,8 @@ export default function PlacePage(props: PageProps<"/kohteet/[id]">) {
 
 function PlaceSkeleton() {
   return (
-    <div className="page-wrap py-12" aria-hidden="true">
+    // Tall enough that the footer stays below the fold until the content streams in (no layout shift).
+    <div className="page-wrap min-h-[100svh] py-12" aria-hidden="true">
       <div className="h-4 w-40 bg-canopy" />
       <div className="mt-6 h-12 w-2/3 bg-canopy" />
       <div className="mt-10 h-72 bg-forest" />
@@ -81,16 +87,21 @@ async function PlaceContent({ params }: Pick<PageProps<"/kohteet/[id]">, "params
 
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "TouristAttraction",
+    "@type": "Place",
+    additionalType: "https://schema.org/TouristAttraction",
     name,
+    url: absoluteUrl(`/kohteet/${place.id}`),
+    ...(place.description ? { description: place.description } : {}),
     geo: { "@type": "GeoCoordinates", latitude: place.lat, longitude: place.lon },
+    hasMap: absoluteUrl(`/kartta${mapHash}`),
     ...(municipality ? { address: { "@type": "PostalAddress", addressLocality: municipality, addressCountry: "FI" } } : {}),
-    ...(website ? { url: website } : {}),
+    ...(place.protected_area?.name ? { containedInPlace: { "@type": "Place", name: place.protected_area.name } } : {}),
+    ...(website ? { sameAs: website } : {}),
   };
 
   return (
     <article className="page-wrap pb-20 pt-8 md:pt-12">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <JsonLd data={jsonLd} />
 
       <Link href={`/kartta${mapHash}`} className="inline-flex min-h-11 items-center text-sm text-mist hover:text-ember">
         {t("backToMap")}

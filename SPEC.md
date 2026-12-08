@@ -340,7 +340,7 @@ Karttaikonit ovat omia yksinkertaisia, kulmikkaita SVG-symboleja neliön muotois
 
 | Sivu | Polku | Sisältö | Vaihe |
 |---|---|---|---|
-| Etusivu | `/` | Iso tekoälyhaku, kartta, nostot: ”Suosituimmat”, ”Helpot ensimmäiset yöretket”, ”Lähellä sinua” | 1 |
+| Etusivu | `/` | Iso tekoälyhaku, reittien määrä, ”Miten se toimii” oikealla esimerkkireitillä, automaattinen varustelista, ”Lähelläsi nyt” -kartta. Nostot (”Suosituimmat”, ”Helpot ensimmäiset yöretket”) myöhemmin | 1 |
 | Karttahaku | `/kartta` | Koko näytön kartta + sivupaneeli (mobiilissa alhaalta nouseva paneeli), suodattimet, tuloslista | 1 |
 | Reittisivu | `/reitit/[slug]` | Kuvagalleria → pisteet ja luotettavuusmerkki → avaintiedot (km, päivät, vaikeus, nousu) → kartta ja korkeusprofiili → päiväetapit yöpymispaikkoineen → kuvaus → kuntoilmoitukset → arviot → iso ”Tee varustelista” -nappi. GPX-lataus | 1 |
 | Kohdesivu | `/kohteet/[id]` | Kuvat, tyyppi, varusteet (polttopuut, WC, kapasiteetti), lähin pysäköinti, reitit jotka kulkevat ohi, kuntoilmoitukset, lähdemaininta | 1 |
@@ -351,7 +351,7 @@ Karttaikonit ovat omia yksinkertaisia, kulmikkaita SVG-symboleja neliön muotois
 | Admin | `/admin` | Ks. edellinen osio | 2 |
 | Tietosuoja, evästeet, käyttöehdot | `/tietosuoja`, `/kayttoehdot` | Ks. juridiikka | Ennen julkaisua |
 
-SEO: jokaiselle reitille ja kohteelle oma staattisesti generoitava tai ISR-sivu, Open Graph -kuva (karttakuva tai valokuva) ja schema.org-merkinnät.
+SEO: jokaiselle reitille ja kohteelle oma sivu, otsikko ja kuvaus datasta, Open Graph -kuva ja schema.org-merkinnät. Toteutus: ks. ”Viesti ja hakukoneoptimointi” alla. Reittikohtainen karttakuva jakokuvaksi tulee myöhemmin; nyt kaikilla sivuilla on sama jakokuva.
 
 **Reittisivun toteutus (vaihe 1 kohta 7, 8.12.2026)**:
 
@@ -378,12 +378,38 @@ SEO: jokaiselle reitille ja kohteelle oma staattisesti generoitava tai ISR-sivu,
 **Navigaatio, oppaat ja tietoa-sivu (vaihe 1 kohta 9, 8.12.2026)**:
 
 - **Leveys**: kaikki sivut käyttävät `page-wrap`-apuluokkaa (`app/globals.css`): reunaväli 20 px puhelimella, 32 px tabletilla ja 48 px leveillä näytöillä, sisältö enintään 1 792 px. Logo on vasemmassa reunassa ja valikko oikealla.
-- **Valikko** (`components/nav/main-nav.tsx`): työpöydällä logo, Retket, Kartta, Oppaat ▾, Lajit ▾ ja oikealla Omat retket ja Kirjaudu. Puhelimella (alle 1024 px) yläreunassa logo ja Kirjaudu, alapalkissa Retket, Kartta, Oppaat ja Omat (kulmikkaat SVG-kuvakkeet). Alapalkin Oppaat vie `/opas`-sivulle, jossa ovat osiot Oppaat ja Lajit. Valikon aiheet ja lajit ovat tiedostossa `config/navigation.ts`. Lajin lisääminen on yksi rivi `sports`-taulukkoon, ja siihen asti Lajit-valikossa lukee ”Uusia lajeja tulossa pian”.
+- **Valikko** (`components/nav/main-nav.tsx`): työpöydällä logo, Retket, Kartta, Oppaat ▾, Lajit ▾ ja oikealla Omat retket ja Kirjaudu. Puhelimella (alle 1024 px) yläreunassa logo ja Kirjaudu, alapalkissa Retket, Kartta, Oppaat ja Omat (kulmikkaat SVG-kuvakkeet). Alapalkin Oppaat-välilehti avaa alapalkin yläpuolelle listan, jossa ovat osiot Oppaat (aiheet linkkeinä `/opas`-sivun osioihin) ja Lajit. Lista sulkeutuu linkistä, Escapesta ja muualle napauttamalla. `/opas`-sivun yläosan sisällysluettelo poistettiin 8.12.2026: navigointi hoituu valikosta. Valikon aiheet ja lajit ovat tiedostossa `config/navigation.ts`. Lajin lisääminen on yksi rivi `sports`-taulukkoon, ja siihen asti Lajit-valikossa lukee ”Uusia lajeja tulossa pian”.
 - **Tulossa pian**: `/omat`, `/kirjaudu`, `/yhteistyo`, `/tietosuoja` ja `/kayttoehdot` näyttävät yhteisen ”Tulossa pian” -sivun (`components/pages/coming-soon.tsx`, ei indeksoida).
 - **Alatunniste**: Tietoa palvelusta, Miten pisteet lasketaan, Lähteet ja lisenssit, Yhteistyö, Tietosuoja, Käyttöehdot. Datalähteiden maininnat säilyvät.
 - **Opas** `/opas`: viisi aihetta ja turvallisuus (112 Suomi, reitti-ilmoitus, sää- ja metsäpalovaroitukset) omina osioinaan. Lähteet ovat virallisia tahoja (Metsähallitus/luontoon.fi, ympäristöministeriö, Hätäkeskuslaitos, Ilmatieteen laitos, Finlex), ja linkit tarkistettiin 8.12.2026 (`guideCheckedDate`).
 - **Tietoa** `/tietoa`: palvelun kuvaus, datalähteet ja lisenssit taulukkona sekä selkokielinen selitys pisteistä ja vaikeudesta. Painot ja raja-arvot luetaan asetuksista (`getCachedAppConfig`), joten teksti pysyy oikeana, kun asetuksia muutetaan.
-- **Etusivu** hakukentän alla: virallisten reittien määrä tietokannasta (`lib/routes/count.ts`, välimuisti tunteja; koottuja reittejä ei lasketa, koska ne vanhenevat), ”Miten se toimii” kolmena askeleena ja ”Lähelläsi nyt” -kartta (`components/map/nearby-map.tsx`). Kartta näyttää laavut, kodat, autio- ja varaustuvat sekä reitit. Aluksi näkyy koko Suomi (`map.finlandBounds`). ”Näytä lähelläni” -napista tai valmiiksi annetulla sijaintiluvalla kartta siirtyy käyttäjän kohdalle (`map.nearbyZoom`). Linkki vie täyteen karttaan.
+- **Etusivu** hakukentän alla: virallisten reittien määrä tietokannasta (`lib/routes/count.ts`, välimuisti tunteja; koottuja reittejä ei lasketa, koska ne vanhenevat), ”Miten se toimii” ja ”Automaattinen varustelista” (ks. alla) sekä ”Lähelläsi nyt” -kartta (`components/map/nearby-map.tsx`, MapLibre latautuu vasta, kun kartta on lähellä näkyvää aluetta). Kartta näyttää laavut, kodat, autio- ja varaustuvat sekä reitit. Aluksi näkyy koko Suomi (`map.finlandBounds`). ”Näytä lähelläni” -napista tai valmiiksi annetulla sijaintiluvalla kartta siirtyy käyttäjän kohdalle (`map.nearbyZoom`). Linkki vie täyteen karttaan.
+
+**Viesti ja hakukoneoptimointi (8.12.2026)**:
+
+- **Viesti**: sivusto kertoo, että Finhike suunnittelee reitin ja kokoaa varustelistan automaattisesti. Etusivun pääotsikko ”Retki, joka on tehty sinulle.” ja luku ”1 553 reittiä juuri sinulle” (tietokannasta). Kootut reitit ovat hakutuloksissa ja reittisivulla ”Automaattisesti suunniteltu reitti”, hakutulosten alla lukee, että reitit suunniteltiin automaattisesti, ja reittisivun painike on ”Kokoa varustelista automaattisesti”.
+- **Esimerkki**: etusivu näyttää oikeita paloja palvelusta, ei ikonilaatikoita. `scripts/home/pick-example.ts <slug> <lähtöpäivä>` tallentaa reitin kopion tauluun `featured_examples` (kootut reitit vanhenevat) ja tekee sille oikean varustelistan sovelluksen omalla rajapinnalla. Nyt esimerkkinä on Kolin 2 yön rengasreitti (Ryläys kota – Metsäpirtti vuokratupa, 52 km, keskivaativa, 66 pistettä, lähtö 9.7.2027, 2 aikuista). Näytettävät rivit ja kategoriat ovat asetuksissa (`home`).
+- **”Miten se toimii”** (`components/home/how-it-works.tsx`): oranssi katkoviiva ja kolme pistettä (lähtö, yöpaikka, maali), puhelimella pystysuunnassa. Lähtö: hakukenttä, johon esimerkkilause kirjoittuu itsestään, ja linkki samaan hakuun. Yöpaikka: pieni kartta esimerkkireitistä, yöt, km, vaikeus, pisteet ja yöpaikat linkkeinä. Maali: viisi riviä saman reitin varustelistasta tärkeyksineen.
+- **”Automaattinen varustelista”** (`components/home/auto-gear-list.tsx`): mitä lista huomioi (sää, vuodenaika, kesto, yöpyminen, porukka, yhteiset varusteet kerran), jokaisen kohdalla esimerkkiretken arvo, ja vieressä kolme kategoriaa oikeasta listasta. Linkit hakuun ja koko listaan.
+- **Ulkoasu**: uusissa osioissa ei reunaviivoja korteissa, isot kirjaimet vain pääotsikoissa, taustalla himmeät korkeuskäyrät (`public/textures/contours.svg`). Kun osio tulee näkyviin, viiva piirtyy ja pisteet ilmestyvät (`components/home/reveal.tsx`). Animaatioita ei ole, jos käyttäjä on valinnut prefers-reduced-motion, eikä sisältö ole piilossa ilman JavaScriptiä.
+- **Otsikot ja kuvaukset**: jokaisella sivulla on oma suomenkielinen otsikko (muoto ”… | Finhike”) ja kuvaus. Kohde- ja reittisivuilla ne tulevat datasta, esim. ”Valkealan laavu, Kouvola – kartta ja reitit | Finhike” ja ”Keisarinkierros, Utajärvi – retkireitti 20,7 km | Finhike”. Pääsanat: retkireitit, vaellusreitit, laavut, kodat, autiotuvat, retkeily Suomessa, reittisuunnittelu, varustelista.
+- **Osoitteet**: sivuston perusosoite tulee muuttujasta `NEXT_PUBLIC_SITE_URL` (`config/site.ts`), joten siirto finhike.fi-domainiin on yksi muutos. Ilman muuttujaa käytetään Vercelin tuotanto-osoitetta. Canonical-osoite on sivun polku ilman hakuparametreja.
+- **Indeksointi**: kootuilla reiteillä, ”Tulossa pian” -sivuilla ja jaetuilla varustelistoilla on noindex. `robots.txt` estää `/api/` ja `/varustelista/`. `sitemap.xml` sisältää etusivun, kartan, oppaan, tietoa-sivun, kaikki viralliset reitit ja aktiiviset kohteet pysäköintipaikkoja lukuun ottamatta (`seo.sitemapExcludeCategories` = parking: nimettömät pysäköintipaikat olisivat ohuita sivuja). 8.12.2026: 16 850 osoitetta. Sitemap päivittyy vuorokauden välein.
+- **Jakokortit**: Open Graph- ja Twitter-kortti (`app/opengraph-image.tsx`, `app/twitter-image.tsx`: tumma pohja, logo ja etusivun otsikko), favicon `app/icon.svg`.
+- **Hakulause osoitteessa** (`/?q=…`, myös hakukoneiden hakutoiminto): selain tulkitsee pelkän hakulauseen kerran samalla rajapinnalla kuin muut tekoälyhaut (`/api/haku/tulkitse`). Sama lause tulee välimuistista (`ai_cache`, `aiCache.searchHours`) ilman tekoälykutsua, ja oikeat kutsut kuluttavat samaa IP-kohtaista päivärajaa (`rateLimits.aiSearchPerDayAnonymous`). Tunnetut botit, linkkien esikatselijat ja automaatiotyökalut (`lib/bots.ts`) eivät käynnistä tulkintaa: selain ohittaa sen, ja rajapinta palauttaa niille 403 ilman tekoälykutsua. Ne saavat tavallisen etusivun. `/?q=…`- ja `/kartta?q=…`-vastauksissa on `X-Robots-Tag: noindex, follow` (`proxy.ts`). Tarkistettu 8.12.2026: kaksi samaa lausetta = 1 tekoälykutsu, Googlebot-, facebookexternalhit-, bingbot- ja tyhjä user agent = 403 ja 0 kutsua.
+- **Rakenteinen data**: etusivulla WebSite ja hakutoiminto (`/?q=…`), kohteilla Place, reiteillä TouristTrip ja yöpaikat reittisuunnitelmana (ItemList).
+- **Yksi h1 jokaisella sivulla** ja `html lang="fi"`. Kuvilla on alt-tekstit: kumppanituotteen kuvassa tuotteen nimi.
+- **Suorituskyky**: MapLibre latautuu etusivulla ja reittisivulla vasta, kun kartta on lähellä näkyvää aluetta. Fonteista esiladataan vain latin-osajoukko (ä, ö, å kuuluvat siihen). Reitti- ja kohdesivun latausvaiheen paikkamerkki on näytön korkuinen, joten alatunniste ei hyppää.
+- **Lighthouse** (tuotantokäännös paikallisesti, 8.12.2026; Performance / Accessibility / Best Practices / SEO):
+
+  | Sivu | Ennen | Jälkeen |
+  |---|---|---|
+  | Etusivu, puhelin | 34 / 100 / 96 / 100 | 93 / 100 / 100 / 100 |
+  | Etusivu, työpöytä | 99 / 100 / 96 / 100 | 100 / 100 / 100 / 100 |
+  | Reittisivu, puhelin | 56 / 100 / 96 / 90 | 93 / 100 / 100 / 91 |
+  | Reittisivu, työpöytä | 93 / 100 / 96 / 90 | 100 / 100 / 100 / 91 |
+
+  Reittisivun SEO 91: Next.js striimaa kohde- ja reittisivujen metatiedot `<body>`-osaan, koska ne riippuvat datasta. Lighthouse etsii kuvausta vain `<head>`-osasta. Googlebot lukee koko DOMin, ja somebottien (esim. facebookexternalhit) vastauksessa tiedot ovat `<head>`-osassa (tarkistettu).
 
 ## Ansainta, juridiikka ja analytiikka
 

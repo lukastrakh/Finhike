@@ -5,6 +5,7 @@ import { Suspense, type ReactNode } from "react";
 import { ScrollToHash } from "@/components/scroll-to-hash";
 import { SiteFooter } from "@/components/site-footer";
 import { getCachedAppConfig } from "@/lib/config/cached-app-config";
+import { pageMetadata } from "@/lib/seo/metadata";
 
 /*
  * About and sources (SPEC "Tietoa ja lähteet" /tietoa): what the service
@@ -18,7 +19,7 @@ const DIFFICULTY_BG = { easy: "bg-difficulty-easy", moderate: "bg-difficulty-mod
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("about");
-  return { title: t("metaTitle"), description: t("metaDescription") };
+  return pageMetadata({ title: t("metaTitle"), description: t("metaDescription"), path: "/tietoa" });
 }
 
 export default async function AboutPage() {

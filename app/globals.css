@@ -153,3 +153,57 @@ summary:focus-visible {
     text-decoration: none;
   }
 }
+
+/* Faint contour lines behind the home sections (public/textures/contours.svg). */
+@utility contours {
+  background-image: url("/textures/contours.svg");
+  background-size: 1600px auto;
+  background-position: center top;
+}
+
+/*
+ * Reveal on scroll (components/home/reveal.tsx): the trail line draws, the
+ * points and pieces appear. Content is hidden only once the script has
+ * marked a section pending, and never with prefers-reduced-motion.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .trail-line {
+    transform-origin: top;
+    transition: transform 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  [data-reveal="pending"] .trail-line {
+    transform: scaleY(0);
+  }
+  @media (width >= 64rem) {
+    .trail-line {
+      transform-origin: left;
+    }
+    [data-reveal="pending"] .trail-line {
+      transform: scaleX(0);
+    }
+  }
+  .trail-dot,
+  .reveal-up {
+    transition:
+      opacity 0.5s ease-out,
+      transform 0.5s ease-out;
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+  [data-reveal="pending"] .trail-dot {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  [data-reveal="pending"] .reveal-up {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  .typing-caret {
+    animation: caret-blink 1s steps(1) infinite;
+  }
+}
+
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}

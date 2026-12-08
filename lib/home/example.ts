@@ -1,0 +1,66 @@
+import "server-only";
+
+import { cacheLife, cacheTag } from "next/cache";
+import { z } from "zod";
+
+import { getGearList } from "@/lib/gear/service";
+import type { GearList } from "@/lib/gear/types";
+import { createSupabasePublicClient } from "@/lib/supabase/public";
+
+const lonLat = z.tuple([z.number(), z.number()]);
+
+/** Snapshot written by scripts/home/pick-example.ts (featured_examples.route). */
+const exampleRouteSchema = z.object({
+  slug: z.string(),
+  name: z.string().nullable(),
+  days: z.number().int(),
+  nights: z.number().int(),
+  lengthKm: z.number(),
+  ascentM: z.number().nullable(),
+  difficulty: z.enum(["easy", "moderate", "hard"]).nullable(),
+  shape: z.string(),
+  score: z.number().nullable(),
+  startDate: z.string(),
+  overnights: z.array(
+    z.object({
+      id: z.string().nullable(),
+      name: z.string().nullable(),
+      type: z.string(),
+      category: z.string().nullable(),
+      day: z.number().int(),
+      km: z.number(),
+      point: lonLat,
+    }),
+  ),
+  line: z.array(lonLat).min(2),
+  bbox: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+});
+
+export type ExampleRoute = z.infer<typeof exampleRouteSchema>;
+export type HomeExample = { route: ExampleRoute; gear: GearList };
+
+/**
+ * The home page example: a real route and the real gear list made for it.
+ * Null when missing or invalid (the sections that need it are then hidden).
+ */
+export async function getHomeExample(key: string): Promise<HomeExample | null> {
+  "use cache";
+  cacheLife("days");
+  cacheTag("featured-examples");
+  const { data, error } = await createSupabasePublicClient()
+    .from("featured_examples")
+    .select("route, gear_list_token")
+    .eq("key", key)
+    .maybeSingle();
+  if (error || !data) {
+    if (error) console.error("featured example:", error.message);
+    return null;
+  }
+  const route = exampleRouteSchema.safeParse(data.route);
+  if (!route.success) {
+    console.error("featured example: invalid route snapshot");
+    return null;
+  }
+  const gear = await getGearList(data.gear_list_token);
+  return gear ? { route: route.data, gear } : null;
+}

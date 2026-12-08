@@ -1,8 +1,9 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { isKnownBot } from "@/lib/bots";
 import { hasFilters, parseSearchParams, resultsKey, toSearchParams, type SearchFilters } from "@/lib/search/filters";
 import type { SearchClientConfig } from "@/lib/search/client-config";
 import type { SearchResponse } from "@/lib/search/types";
@@ -85,7 +86,7 @@ export function useTripSearch(config: SearchClientConfig) {
   const [notice, setNotice] = useState<SearchNotice | null>(null);
 
   const submitQuery = useCallback(
-    async (text: string) => {
+    async (text: string, opts?: { replace?: boolean }) => {
       const q = text.trim().slice(0, config.queryMaxChars);
       if (!q) return;
       setPending(true);
@@ -107,7 +108,7 @@ export function useTripSearch(config: SearchClientConfig) {
           if (pos) next = { ...next, lat: pos.lat, lon: pos.lon, place: undefined };
           else setNotice("needsLocation");
         }
-        setFilters(next);
+        setFilters(next, { replace: opts?.replace });
       } catch (err) {
         console.error(err);
         setNotice("aiError");
@@ -117,6 +118,21 @@ export function useTripSearch(config: SearchClientConfig) {
     },
     [config.queryMaxChars, config.geolocationTimeoutMs, setFilters],
   );
+
+  // A bare ?q=… (shared link, search engines' site search) is interpreted once,
+  // through the same cached and rate-limited endpoint. Bots never trigger it.
+  const interpretedQ = useRef<string | null>(null);
+  useEffect(() => {
+    if (!filters.q || active || interpretedQ.current === filters.q) return;
+    if (navigator.webdriver || isKnownBot(navigator.userAgent)) return;
+    const q = filters.q;
+    // Deferred: the effect only syncs the URL to the search, state changes happen in the callback.
+    const id = window.setTimeout(() => {
+      interpretedQ.current = q;
+      void submitQuery(q, { replace: true });
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [filters.q, active, submitQuery]);
 
   return {
     filters,

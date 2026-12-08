@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import { SiteFooter } from "@/components/site-footer";
-import { guideCheckedDate, guideSafetyId, guideTopics, sports } from "@/config/navigation";
+import { guideCheckedDate, guideSafetyId, guideTopics } from "@/config/navigation";
+import { pageMetadata } from "@/lib/seo/metadata";
 
 /*
  * Beginner's guide (SPEC "Aloittelijan opas" /opas): the menu topics as
- * sections with official sources, plus safety (112 Suomi). The index at the
- * top doubles as the mobile "Oppaat" tab: sections Oppaat and Lajit.
+ * sections with official sources, plus safety (112 Suomi). Navigation to
+ * the sections is in the site menu (Oppaat dropdown).
  */
 
 type Source = { label: string; url: string };
@@ -17,14 +17,12 @@ type Section = { title: string; lead: string; points: string[]; sources: Source[
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("guide");
-  return { title: t("metaTitle"), description: t("metaDescription") };
+  return pageMetadata({ title: t("metaTitle"), description: t("metaDescription"), path: "/opas" });
 }
 
 export default async function GuidePage() {
   const t = await getTranslations("guide");
-  const tn = await getTranslations("site.nav");
   const format = await getFormatter();
-  const locale = (await getLocale()) as "fi" | "en";
   const sections: { id: string; data: Section }[] = [
     ...guideTopics.map((id) => ({ id, data: t.raw(`topics.${id}`) as Section })),
     { id: guideSafetyId, data: t.raw("safety") as Section },
@@ -40,38 +38,6 @@ export default async function GuidePage() {
             <p className="eyebrow text-aurora">{t("eyebrow")}</p>
             <h1 className="mt-4 max-w-[900px] font-heading text-[clamp(2rem,5vw,4rem)] font-extrabold uppercase leading-[1.02]">{t("title")}</h1>
             <p className="mt-6 max-w-[680px] text-lg leading-relaxed text-mist">{t("lead")}</p>
-
-            <div className="mt-10 grid gap-px border border-line bg-line md:grid-cols-[2fr_1fr]">
-              <nav aria-labelledby="opas-oppaat" className="bg-forest p-5 md:p-6">
-                <h2 id="opas-oppaat" className="eyebrow text-[0.6875rem] text-stone">{t("guidesTitle")}</h2>
-                <ul className="mt-3 grid gap-x-8 sm:grid-cols-2">
-                  {sections.map(({ id, data }) => (
-                    <li key={id}>
-                      <a href={`#${id}`} className="flex min-h-11 items-center justify-between gap-3 border-b border-line text-snow hover:text-ember">
-                        {data.title}
-                        <span aria-hidden="true" className="text-stone">↓</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-              <section aria-labelledby="opas-lajit" className="bg-forest p-5 md:p-6">
-                <h2 id="opas-lajit" className="eyebrow text-[0.6875rem] text-stone">{t("sportsTitle")}</h2>
-                {sports.length ? (
-                  <ul className="mt-3">
-                    {sports.map((s) => (
-                      <li key={s.slug}>
-                        <Link href={s.href} className="flex min-h-11 items-center border-b border-line text-snow hover:text-ember">
-                          {s.name[locale] ?? s.name.fi}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mt-3 text-sm text-mist">{tn("sportsComingSoon")}</p>
-                )}
-              </section>
-            </div>
           </div>
         </header>
 

@@ -4,10 +4,16 @@ import { getTranslations } from "next-intl/server";
 
 import { SiteFooter } from "@/components/site-footer";
 import type { ComingSoonPage } from "@/config/navigation";
+import { pageMetadata } from "@/lib/seo/metadata";
 
 export async function comingSoonMetadata(page: ComingSoonPage): Promise<Metadata> {
   const t = await getTranslations("comingSoon");
-  return { title: t("metaTitle", { page: t(`pages.${page}.title`) }), robots: { index: false, follow: true } };
+  return pageMetadata({
+    title: t("metaTitle", { page: t(`pages.${page}.title`) }),
+    description: t(`pages.${page}.text`),
+    path: `/${page}`,
+    noindex: true,
+  });
 }
 
 /** Placeholder for pages that come later (accounts in phase 2, legal pages before launch). */

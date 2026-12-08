@@ -319,7 +319,7 @@ function PartnerCard({ product, t, format }: { product: PartnerProduct; t: T; fo
     >
       {product.imageUrl && (
         // eslint-disable-next-line @next/next/no-img-element -- partner images come from arbitrary hosts
-        <img src={product.imageUrl} alt="" width={48} height={48} loading="lazy" className="size-12 shrink-0 bg-night object-contain" />
+        <img src={product.imageUrl} alt={product.productName} width={48} height={48} loading="lazy" className="size-12 shrink-0 bg-night object-contain" />
       )}
       <span className="min-w-0 flex-1">
         <span className="block text-[0.625rem] font-semibold uppercase tracking-wider text-stone">{t("partnerLabel")}</span>

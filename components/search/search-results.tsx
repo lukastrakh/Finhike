@@ -170,6 +170,7 @@ export function SearchResults({
           </span>
         )}
       </div>
+      {routes.length > 0 && <p className="text-xs leading-relaxed text-mist">{t("resultsLead")}</p>}
       {routes.length === 0 && <p className="text-sm leading-relaxed text-mist">{t("noResults")}</p>}
       {timedOut && <p className="text-xs text-stone">{t("timedOut")}</p>}
       {!built && <p className="text-xs leading-relaxed text-stone">{t("noCentreBuild")}</p>}
