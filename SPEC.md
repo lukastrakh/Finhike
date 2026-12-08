@@ -43,7 +43,7 @@ Pino on Next.js + Supabase + Vercel + tekoäly-API (OpenAI oletuksena, Anthropic
 | Tiedostot | Supabase Storage (kuvat) |
 | Hostaus | Vercel Hobby |
 | Ajastetut työt | GitHub Actions cron (viikoittainen datahaku), ei Vercelin cronia raskaisiin töihin |
-| Tekoäly | Vaihdettava palveluntarjoaja `AI_PROVIDER`-muuttujalla: `openai` (oletus) tai `anthropic`. Halpa nopea malli hakuun, moderointiin ja reittikuvauksiin, parempi malli varustelistaan ja ruokasuunnitelmaan. Mallinimet konfiguraatiossa, ks. *Tekoälytoiminnot* |
+| Tekoäly | Vaihdettava palveluntarjoaja `AI_PROVIDER`-muuttujalla: `openai` (oletus) tai `anthropic`. Halpa nopea malli hakuun, moderointiin ja reittikuvauksiin, parempi malli varustelistaan. Mallinimet konfiguraatiossa, ks. *Tekoälytoiminnot* |
 | Sää | Ilmatieteen laitoksen avoin data (WFS) |
 | Korkeus | MML:n korkeusmalli (nousumetrit ja korkeusprofiilit, esilaskettu tuonnissa) |
 | Analytiikka | Google Analytics 4 (suostumuksen takana, ks. juridiikka) |
@@ -99,8 +99,10 @@ Ydinoliot ovat kohteet, reititysverkko ja reitit. Käyttäjäsisällön taulut t
 | `route_searches` | params_hash, params, route_ids (järjestyksessä), timed_out, stats, expires_at (hakuvälimuisti, myös tyhjät tulokset) | 1 |
 | `route_score_distribution` | metric, breakpoints (persentiilit 0–100), sample_size (pisteytyksen viitejakauma) | 1 |
 | `route_places` | route_id, place_id, km_from_start | 1 |
-| `gear_lists` | id, route_id, inputs_hash, inputs (jsonb, ei allergioita), result (jsonb), share_token, user_id (null ilman tiliä), created_at | 1 |
-| `gear_items` | id, name, category, typical_weight_g, affiliate_url (null), is_safety | 1 (affiliate käyttöön vaiheessa 3) |
+| `gear_lists` | id, route_id, inputs_hash, inputs (jsonb), result (jsonb), share_token, user_id (null ilman tiliä), created_at | 1 |
+| `gear_items` | id, item_key (varusteen vakiotyyppi, esim. headlamp), name, category, typical_weight_g, is_safety | 1 |
+| `partner_products` | id, item_key → gear_items, partner, product_name, price_eur, image_url, affiliate_url, valid_from, valid_until, active | 1 (rakenne; kumppanit vaiheessa 3) |
+| `partner_clicks` | product_id, day, clicks (ei henkilötietoja) | 1 |
 | `photos` | id, place_id/route_id, user_id, storage_path, source (user/commons/curated), author, license, moderation_status | 1 (Commons) / 2 (käyttäjät) |
 | `profiles` | user_id, display_name, experience_level, owned_gear (jsonb) | 2 |
 | `favorites`, `trip_plans` | user_id, route_id, gear_list_id, planned_date | 2 |
@@ -111,7 +113,7 @@ Ydinoliot ovat kohteet, reititysverkko ja reitit. Käyttäjäsisällön taulut t
 | `import_runs` | id, started_at, finished_at, stats (jsonb), db_size_mb, errors | 1 |
 | `app_config` | key, value (jsonb): painot, vaikeusrajat, käyttörajat | 1 |
 
-Varautuminen ansaintaan: `gear_items.affiliate_url`, `routes.sponsored` ja `places.sponsored` (bool, oletus false) sekä `profiles.is_premium` (vaihe 3). Mitään näistä ei näytetä ennen vaihetta 3.
+Varautuminen ansaintaan: `partner_products` (kumppanituotteet varusteen vakiotyypille), `routes.sponsored` ja `places.sponsored` (bool, oletus false) sekä `profiles.is_premium` (vaihe 3). Kumppanituotteita näytetään vain, jos taulussa on aktiivinen tuote (tuotannossa ei vielä yhtään). Muita ei näytetä ennen vaihetta 3.
 
 Row Level Security päälle kaikkiin tauluihin. Julkinen data on luettavissa kaikille, käyttäjädata vain omistajalle ja kirjoitus palvelinpuolen funktioiden kautta.
 
@@ -236,7 +238,7 @@ Tekoälyn palveluntarjoaja on vaihdettavissa ympäristömuuttujalla `AI_PROVIDER
 Toiminnot käyttävät kahta mallitasoa:
 
 - **`fast`**: halpa ja nopea malli. Käytössä hakulauseen tulkinnassa, moderoinnissa ja reittikuvauksissa.
-- **`smart`**: parempi malli. Käytössä varustelistassa ja ruokasuunnitelmassa.
+- **`smart`**: parempi malli. Käytössä varustelistassa.
 
 Mallinimet ovat konfiguraatiossa (`config/ai.ts`, säädettävät arvot samassa paikassa kuin muutkin konfiguraatiot), ei koodissa. Ympäristömuuttujat `AI_MODEL_FAST` ja `AI_MODEL_SMART` voivat ohittaa ne. Oletusmallit (tarkistettu 7.12.2026 palveluntarjoajien mallilistoista):
 
@@ -251,7 +253,7 @@ Mallien nimet ja elinkaaret muuttuvat. Jos konfiguroitu malli on poistumassa kä
 |---|---|---|---|
 | Hakulauseen tulkinta | `fast` | Jokainen vapaatekstihaku | Sama teksti 24 h |
 | Reittikuvaus | `fast` | Kun reitti luodaan tai sen data muuttuu | Tallennetaan `routes.ai_description`, uusitaan vain jos `ai_description_hash` muuttuu |
-| Varustelista + ruokasuunnitelma | `smart` | Käyttäjän pyynnöstä | Sama `inputs_hash` 7 vrk |
+| Varustelista | `smart` | Käyttäjän pyynnöstä | Sama `inputs_hash` 7 vrk |
 | Moderointi | `fast` | Käyttäjän kuva tai teksti (vaihe 2) | Ei |
 
 Välimuistiavaimiin (`ai_description_hash`, `inputs_hash`) sisältyy palveluntarjoaja ja malli, jotta mallin vaihto ei palauta vanhan mallin tuloksia.
@@ -267,22 +269,21 @@ Tekoäly tekee koko listan. Laadun varmistavat pakolliset kategoriat kehotteessa
 - ryhmä: aikuisten ja lasten määrä, koira
 - kokemustaso: ensikertalainen / jonkin verran / kokenut
 - omat varusteet: kirjautuneelta profiilista (vaihe 2), muuten ei käytössä
-- ruokavalio ja allergiat: kertakäyttöinen tekstikenttä. **Ei tallenneta mihinkään** eikä sisällytetä `inputs_hash`-laskentaan, joten tällaiset listat eivät mene välimuistiin
 
 **Pakolliset kategoriat kehotteessa** (malli käsittelee jokaisen ja perustelee, jos jättää pois): yöpyminen, vaatetus kerroksittain, valaistus, vesi ja sen puhdistus, ruoka ja keittiö, ensiapu, navigointi (kartta, kompassi, offline-kartta), lämpö ja tulenteko, hätäyhteydet (112 Suomi -sovellus, varavirta), hygienia ja jätteet, lasten ja koiran tarpeet.
 
 **Tuloste**:
 
-- tarkistuslista kategorioittain: nimi, määrä, painoarvio (g), perustelu yhdellä rivillä, `essential`-lippu
+- tiivis tarkistuslista kategorioittain (noin 25–35 riviä 2 yön retkelle, päiväretkelle vähemmän): nimi, määrä, painoarvio (g), lyhyt perustelu, vakiotyyppi (`item_key`) ja tärkeys kolmella tasolla: Välttämätön (vain todella välttämättömät), Suositeltava ja Valinnainen (piilossa avattavan osion takana, ei mukana painoissa). Varateltta laavu-, kota- tai tupayöllä on Valinnainen.
+- yhteiset varusteet (suoja, keitin, kattila, ensiapu) kerran porukkaa kohden
 - kokonaispaino ja jako ryhmän jäsenille (henkilö 1, 2… kuka kantaa teltan, keittimen jne.)
-- ruokasuunnitelma päivittäin: ateriat, määrät, vedentarve
 - 3–5 reittikohtaista vinkkiä (esim. ”Etappi 2:lla ei vesipistettä 14 km:iin”)
 
 **Käyttöliittymä**: rastit tallentuvat selaimeen (localStorage, try/catch) ja kirjautuneella tietokantaan. PDF-tulostus (tulostettava CSS-näkymä) ja jaettava linkki `share_token`-avaimella. Listan alla aina teksti: ”Tekoälyn ehdotus – tarkista itse sää ja reitin olosuhteet.”
 
 **Käyttöraja**: 5 listaa / vrk / IP ilman tiliä, 20 kirjautuneena (konfiguroitava).
 
-**Testisarja** (`tests/gear-scenarios`): noin 20 skenaariota, esim. ”marraskuu, 2 yötä, laavu, ensikertalainen”, ”heinäkuu, perhe, 2 lasta, päiväretki”, ”maaliskuu, Lappi, autiotupa, hiihto”. Jokaiselle odotetut välttämättömät varusteet (esim. otsalamppu, vedenpuhdistus, lumilapio). Testi ajetaan aina, kun kehotetta muutetaan, ja se epäonnistuu, jos välttämätön varuste puuttuu.
+**Testisarja** (`tests/gear-scenarios`): noin 20 skenaariota, esim. ”marraskuu, 2 yötä, laavu, ensikertalainen”, ”heinäkuu, perhe, 2 lasta, päiväretki”, ”maaliskuu, Lappi, autiotupa, hiihto”. Jokaiselle odotetut välttämättömät varusteet (esim. otsalamppu, vedenpuhdistus, lumilapio). Testi ajetaan aina, kun kehotetta muutetaan, ja se epäonnistuu, jos välttämätön varuste puuttuu tai on vain valinnainen.
 
 ### Reittikuvaus
 
@@ -343,7 +344,7 @@ Karttaikonit ovat omia yksinkertaisia, kulmikkaita SVG-symboleja neliön muotois
 | Karttahaku | `/kartta` | Koko näytön kartta + sivupaneeli (mobiilissa alhaalta nouseva paneeli), suodattimet, tuloslista | 1 |
 | Reittisivu | `/reitit/[slug]` | Kuvagalleria → pisteet ja luotettavuusmerkki → avaintiedot (km, päivät, vaikeus, nousu) → kartta ja korkeusprofiili → päiväetapit yöpymispaikkoineen → kuvaus → kuntoilmoitukset → arviot → iso ”Tee varustelista” -nappi. GPX-lataus | 1 |
 | Kohdesivu | `/kohteet/[id]` | Kuvat, tyyppi, varusteet (polttopuut, WC, kapasiteetti), lähin pysäköinti, reitit jotka kulkevat ohi, kuntoilmoitukset, lähdemaininta | 1 |
-| Varustelista | `/varustelista/[id]` | Rastitettava lista, painot, jako, ruokasuunnitelma, PDF, jakolinkki | 1 |
+| Varustelista | `/varustelista/[id]` | Rastitettava lista, painot, jako, PDF, jakolinkki | 1 |
 | Aloittelijan opas | `/opas` | Jokamiehenoikeudet, tulenteko ja metsäpalovaroitus, autiotupaetiketti, varustelistan perusteet, turvallisuus (112 Suomi) | 1 |
 | Tietoa ja lähteet | `/tietoa` | Palvelun kuvaus, datalähteet ja lisenssit, miten pisteet lasketaan | 1 |
 | Omat retket ja profiili | `/omat` | Suosikit, suunnitelmat, omat varusteet, kokemustaso, tilin poisto | 2 |
@@ -360,7 +361,19 @@ SEO: jokaiselle reitille ja kohteelle oma staattisesti generoitava tai ISR-sivu,
 - **Korkeusprofiili**: reitti näytteistetään `routePage.profileStepM` välein (enintään `profileMaxPoints` pistettä). Jokainen näyte saa lähimmän reititysverkon kaaren korkeuden (`path_edges.elevation_m`, alle `scoring.officialRouteEdgeMatchM`). Pystyakseli on vähintään `profileMinSpanM`, jotta tasaiset reitit näyttävät tasaisilta.
 - **Tekoälykuvaus**: `fast`-malli, syötteenä vain reitin data (etapit, kohteet, osuudet, suojelualueet ja Lipaksen kuvaus). Kuvaus tallennetaan `routes.ai_description`-kenttään ja uusitaan vain, kun `ai_description_hash` muuttuu (data, kehote, palveluntarjoaja tai malli). Kuvauksia kirjoitetaan enintään `rateLimits.routeDescriptionsPerDay` vuorokaudessa (suoja indeksoijia vastaan). Virallisille reiteille ei anneta päiviä, vaikeutta eikä sesonkia, koska niitä voi kulkea omaan tahtiin.
 - **GPX**: `/reitit/[slug]/gpx` palauttaa reitin raitana ja yöpymispaikat reittipisteinä (GPX 1.1, ilman korkeuksia).
-- Koottuja reittejä ei indeksoida (`noindex`), koska ne vanhenevat. ”Tee varustelista” -nappi kertoo toistaiseksi, että toiminto tulee kohdassa 8.
+- Koottuja reittejä ei indeksoida (`noindex`), koska ne vanhenevat.
+
+**Varustelistan toteutus (vaihe 1 kohta 8, 9.12.2026)**:
+
+- **Lomake** aukeaa reittisivun ”Tee varustelista” -napista: lähtöpäivä, aikuiset, lapset, koira ja kokemustaso. Ruokasuunnitelma ja ruokavaliokenttä poistettiin 9.12.2026 (ks. avoimet kysymykset). Reitin tahti (virallisten reittien päivät) tulee hausta samoin kuin reittisivulla.
+- **Sää**: jos lähtö on `gearList.forecastDays` (10) päivän sisällä, Ilmatieteen laitoksen avoimen datan ennuste (`fmi::forecast::edited::weather::scandinavia::point::simple`) reitin rajauslaatikon keskipisteelle. Ennuste tiivistetään retkipäiville: alin ja ylin lämpötila, sade ja suurin tuuli (välimuisti tunti). Kuukauden tyypillinen sää annetaan aina (päivän pituus, lumi): `config/typical-weather.ts`, kuukausi × alue (Etelä-, Keski- ja Pohjois-Suomi, Lappi). Arvot on laskettu 9.12.2026 Ilmatieteen laitoksen avoimen datan vuorokausihavainnoista 1991–2020 (`fmi::observations::weather::daily::simple`) asemilta Helsinki-Vantaa 100968, Jyväskylän lentoasema 137208, Oulun lentoasema 101786 ja Sodankylä Tähtelä 101932: keskimääräinen vuorokauden ylin ja alin lämpötila, keskimääräinen kuukausisade (Jyväskylässä 23 ja Oulussa 9–10 täyttä vuotta, muilla 30), lumi = osuus päivistä, joina lunta ≥ 1 cm (”yleensä” ≥ 50 %, ”voi olla” ≥ 10 %), ja päivän pituus laskettuna kuun 15. päivälle. Alue valitaan reitin keskipisteen leveyspiirin mukaan (`gearList.regionMinLat`). Jos ennustetta ei saada, lista tehdään tyypillisellä säällä ja sivulla on siitä maininta.
+- **Tekoäly**: `smart`-malli matalalla päättelytasolla (`gearList.reasoningEffort` = low), tuloste striimataan. Kehote `lib/ai/prompts/gear-list.ts`. Jokaisella varusteella on vakiotyyppi (`item_key`) `gear_items`-taulun sanastosta (74 tyyppiä + `other`) ja tärkeys (essential / recommended / optional). Rivimäärän tavoite on `gearList.itemsOvernight` (25–35) tai päiväretkellä `gearList.itemsDayTrip` (15–25). Lasten ja koiran tarpeet ovat omat kategoriansa. Varusteet jaetaan kantajille (aikuinen 1, 2…, lapset kevyesti, koira omat tavaransa). Kokonaispaino ja henkilökohtaiset painot lasketaan palvelimella. Päällä pidettäviä vaatteita ja valinnaisia varusteita ei lasketa repun painoon.
+- **Välimuisti ja tallennus**: `gear_lists.inputs_hash` = reitti, sää, ryhmä, kokemustaso, kehotteen versio, palveluntarjoaja ja malli. Sama tiiviste `aiCache.gearListDays` (7) vuorokauden sisällä palauttaa tallennetun listan ilman tekoälykutsua eikä kuluta käyttörajaa.
+- **Jakolinkki** `/varustelista/[share_token]` (ei indeksoida). Rastit tallentuvat selaimeen. PDF on selaimen tulostusnäkymä (tulostustyyli: musta teksti valkoisella, ei navigaatiota).
+- **Käyttöraja**: `rateLimits.gearListsPerDayAnonymous` (5) IP-tiivistettä kohden vuorokaudessa, vain oikeat tekoälykutsut.
+- **Kesto ja eteneminen**: rajapinta `/api/varustelista` palauttaa NDJSON-virran: lomake näyttää kirjoitettujen varusteiden määrän ja kuluneen ajan, ja valmis lista avautuu jakolinkkiin. Yksi lista vie noin 20–30 s (päiväretki) tai 40–50 s (yön yli): noin 2 000 tulostetokenia, kun vaihe 1:n ensimmäinen versio vei 2–3 min. Nopeus tulee matalasta päättelytasosta, tiiviimmästä listasta, lyhyistä JSON-kentistä (n, k, q…, palvelin muuntaa) ja siitä, että kantajat jaetaan palvelimella eikä tekoälyn tulosteessa (`shared`-lippu: yhteiset tasaisesti aikuisille, henkilökohtaiset kullekin, lapsille vain alle `gearList.childCarryMaxItemG` painavat). Reitin `maxDuration` on 300 s.
+- **Kumppanituotteet**: jos `item_key`lle on aktiivinen ja voimassa oleva tuote (`partner_products`), se näkyy varusteen alla pienenä korttina merkinnällä ”Kaupallinen yhteistyö” (`rel="sponsored"`, ei tulosteessa). Tuotteet haetaan vasta listaa näytettäessä (välimuisti minuutteja), joten tekoäly ei näe niitä listaa tehdessään. Linkki kulkee `/api/kumppani/[id]` kautta: `partner_click()` kasvattaa tuotteen päiväkohtaista laskuria (`partner_clicks`, ei henkilötietoja) ja ohjaa kumppanin osoitteeseen. Kehityskannassa on yksi testituote (otsalamppu, example.com), tuotannossa ei yhtään.
+- **Testisarja**: `npm run test:gear [skenaario…]` (`tests/gear-scenarios/`), 20 skenaariota. Jokaisessa tarkistetaan skenaarion omat välttämättömät varusteet sekä yhteiset: ensiapu, puhelin, 112 Suomi -sovellus ja kartta; yön yli retkillä makuupussi, alusta, varavirta, vedenpuhdistus ja otsalamppu, paitsi yöttömänä aikana. Vaaditut varusteet eivät saa olla vain valinnaisia. Lisäksi tarkistetaan rivimäärä (esim. 2 yötä 22–38, lapset ja koira +4), välttämättömien osuus (enintään 20 ja 65 %), yhteiset varusteet (ensiapupakkaus ja keitin kerran, kun ryhmässä on enintään 4), varateltan tärkeys pelkillä laavu- ja tupaöillä (valinnainen), pakolliset kategoriat, lasten ja koiran kategoriat ryhmän mukaan ja vinkkien määrä. Testi kutsuu oikeaa mallia, joten ajo maksaa noin 20 `smart`-kutsua.
 
 ## Ansainta, juridiikka ja analytiikka
 
@@ -368,7 +381,7 @@ Ansaintaa ei rakenneta näkyviin ennen vaihetta 3, mutta tietomalli varautuu sii
 
 **Ansaintamallit, joihin varaudutaan**:
 
-- kumppanilinkit varustelistassa (`gear_items.affiliate_url`), merkitään selvästi kaupallisiksi linkeiksi
+- kumppanituotteet varustelistassa (`partner_products`, rakenne valmis 9.12.2026), merkitään aina ”Kaupallinen yhteistyö”
 - premium-tilaus (`profiles.is_premium`): esim. offline-kartat, rajattomat varustelistat
 - yhteistyökumppanit (`sponsored`-lippu): varaustuvat, opasyritykset, välinevuokraamot, aina merkintä ”Kaupallinen yhteistyö”
 
@@ -382,7 +395,7 @@ Ansaintaa ei rakenneta näkyviin ennen vaihetta 3, mutta tietomalli varautuu sii
 | Käyttöehdot ja vastuuvapaus | Ennen julkaisua | Reitit ja varustelistat ovat suosituksia, automaattiset reitit voivat sisältää virheitä, käyttäjä vastaa omasta turvallisuudestaan, käyttäjäsisällön säännöt |
 | Tilin ja datan poisto | Vaihe 2 | Käyttäjä voi poistaa tilinsä ja sisältönsä itse `/omat`-sivulta |
 
-Allergioita ja ruokavalioita ei tallenneta, joten palvelu ei käsittele terveystietoja. IP-osoitteet tallennetaan käyttörajoja varten vain tiivisteenä (hash + suola), ja ne poistetaan 48 tunnin jälkeen.
+Allergioita ja ruokavalioita ei kysytä, joten palvelu ei käsittele terveystietoja. IP-osoitteet tallennetaan käyttörajoja varten vain tiivisteenä (hash + suola), ja ne poistetaan 48 tunnin jälkeen.
 
 **Analytiikka**: Google Analytics 4. Seurattavat tapahtumat: haku (tekoäly / suodatin), reittisivun avaus, varustelistan luonti, GPX-lataus, jakolinkin luonti.
 
@@ -429,7 +442,7 @@ Hyväksymiskriteerit:
 - [x] Kartalla näkyvät kaikki kohdetyypit klustereina, kategoriat voi kytkeä, ja näkymä toimii puhelimella.
 - [x] Haku ”helppo 2 yön retki järven rannalla lähellä Tamperetta” tuottaa oikeat suodatinchipit ja vähintään 3 reittiä (8.12.2026: chipit 2 yötä, Helppo, Tampere, Vesistön lähellä; 5 reittiä, joista 1 koottu ja 4 virallista).
 - [x] Reittisivulla näkyvät etapit, korkeusprofiili, pisteet erittelyineen, luotettavuusmerkki ja merkitsemättömän polun kilometrit. GPX-lataus toimii (8.12.2026). Kuvagalleria, kuntoilmoitukset ja arviot tulevat vaiheessa 2.
-- [ ] Varustelistan testisarja menee läpi, ja PDF, jakolinkki ja käyttöraja toimivat.
+- [x] Varustelistan testisarja menee läpi, ja PDF, jakolinkki ja käyttöraja toimivat (9.12.2026: 20/20 skenaariota kehotteen versiolla 2; ensimmäinen ajo 17/20 johti kehotteen tarkennuksiin: lasten omat tarpeet, vedenpuhdistus myös keitettäessä. Tiivistetty lista, kolme tärkeystasoa ja kumppanirakenne: 20/20 versiolla 7, 19–36 riviä (2 yötä 32–33) ja 21–47 s per lista; välivaiheen 13/20 johti kausikohtaiseen ”aina mukaan” -listaan: hyttyskarkote, punkkipihdit, aurinkosuoja, sukset tai lumikengät, varavirta).
 - [ ] Lähdemaininnat näkyvät kartassa, kohteissa ja kuvissa.
 
 #### Reitityskokeen tulokset (7.12.2026)
@@ -514,5 +527,6 @@ Suurin tekninen riski on lennossa laskettava reititys ilmaisella tietokantatasol
 - [ ] Päästä päähän -reittien päätepisteiksi julkisen liikenteen pysäkit: tarvitaan lähde (esim. Digitransit tai GTFS-aineistot). Nyt vain pysäköinti. Hakusuodatin ”Julkinen liikenne” on piilotettu, kunnes aineisto on tuotu.
 - [ ] Vaikeuden maastokriteeri: tunturi- ja suomaasto puuttuvat datasta (esim. MML:n maastotietokannan suot ja korkeusraja).
 - [ ] Karttahaku: valitun reitin korostus kartalla oranssiksi (ember) nykyisen valkoisen sijaan sekä lähtö- ja päätepisteen merkit kartalle. Myöhemmin, ei nyt (kirjattu 8.12.2026).
-- [ ] Olemattomat reitti- ja kohdesivut (`/reitit/[slug]`, `/kohteet/[id]`) palauttavat tilakoodin 200 eikä 404, vaikka sivulla näkyy ”ei löytynyt” -sisältö. Myöhemmin (kirjattu 8.12.2026).
+- [ ] Olemattomat reitti-, kohde- ja varustelistasivut (`/reitit/[slug]`, `/kohteet/[id]`, `/varustelista/[token]`) palauttavat tilakoodin 200 eikä 404, vaikka sivulla näkyy ”ei löytynyt” -sisältö. Myöhemmin (kirjattu 8.12.2026).
+- [ ] Ruokasuunnitelma varustelistaan (ateriat päivittäin, määrät, vedentarve) ja ruokavalio/allergiat-kenttä lisätään myöhemmin. Poistettiin 9.12.2026, jotta lista pysyy tiiviinä ja valmistuu alle minuutissa. Ruokavaliota ei saa tallentaa eikä sisällyttää välimuistin tiivisteeseen (kirjattu 9.12.2026).
 - [ ] Tyyppikartoitus: osa kodista näkyy autiotupina (esim. Pohjankota, Karhukota, Haavepalo kota). Syy: OSM:n `shelter_type=basic_hut` (ja osin `tourism=wilderness_hut`) kartoitetaan autiotuvaksi, vaikka nimi tai muut tagit kertovat kodasta. Korjataan tuonnin tyyppikartoituksessa myöhemmin, ei vaiheessa 1 (kirjattu 8.12.2026). Reitityksessä molemmat ovat yöpymispaikkoja, joten reittien kokoamiseen tällä ei ole vaikutusta, vain yöpymistavan nimeen.

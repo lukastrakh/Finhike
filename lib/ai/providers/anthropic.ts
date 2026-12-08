@@ -11,7 +11,7 @@ type MessagesOutput = {
   error?: { message?: string };
 };
 
-/** Anthropic Messages API: structured output through one forced tool call. */
+/** Anthropic Messages API: structured output through one forced tool call (reasoningEffort is not used). */
 export const anthropicAdapter: ProviderAdapter = async (req, model, apiKey) => {
   const res = await fetch(ENDPOINT, {
     method: "POST",
@@ -30,5 +30,7 @@ export const anthropicAdapter: ProviderAdapter = async (req, model, apiKey) => {
   if (!res.ok) throw new Error(`Anthropic ${res.status}: ${body.error?.message ?? "request failed"}`);
   const tool = body.content?.find((c) => c.type === "tool_use" && c.name === req.schemaName);
   if (!tool) throw new Error("Anthropic: no tool output");
+  // No streaming here: report the whole output once for progress callbacks.
+  req.onText?.(JSON.stringify(tool.input));
   return { json: tool.input, inputTokens: body.usage?.input_tokens, outputTokens: body.usage?.output_tokens };
 };

@@ -13,6 +13,10 @@ export type StructuredRequest = {
   /** Every property required, nullable via type unions, additionalProperties false. */
   schema: JsonSchema;
   maxOutputTokens: number;
+  /** Reasoning models: less reasoning = faster. Providers without the setting ignore it. */
+  reasoningEffort?: "low" | "medium" | "high";
+  /** Streams the output: called with the text so far (for progress). Providers may call it only once at the end. */
+  onText?: (textSoFar: string) => void;
 };
 
 export type ProviderResult = {

@@ -14,7 +14,7 @@ function BrandMark() {
 export async function SiteHeader() {
   const t = await getTranslations("site");
   return (
-    <header className="relative z-20 h-[var(--header-h)] shrink-0 border-b border-line bg-night aurora-glow-band">
+    <header className="relative z-20 h-[var(--header-h)] shrink-0 border-b border-line bg-night aurora-glow-band print:hidden">
       <a
         href="#sisalto"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:bg-snow focus:px-4 focus:py-2 focus:text-ink"

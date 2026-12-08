@@ -101,3 +101,33 @@ summary:focus-visible {
   outline: 2px solid var(--color-ember);
   outline-offset: 2px;
 }
+
+/* Print (gear list PDF and any page): black on white, no glows or dark surfaces. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  body * {
+    color: #000 !important;
+    background: transparent !important;
+    background-image: none !important;
+    border-color: #bbb !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  a {
+    text-decoration: none;
+  }
+}

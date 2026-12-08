@@ -58,3 +58,4 @@ __pycache__/
 
 # MapLibre worker, copied on npm install (scripts/copy-maplibre-worker.mjs)
 /public/maplibre/
+/tests/gear-scenarios/output/

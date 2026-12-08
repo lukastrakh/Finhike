@@ -282,6 +282,34 @@ export const appConfigSchema = z.object({
     routesWithinM: z.number().positive(),
     routesLimit: z.number().int().positive(),
   }),
+
+  /** Gear list (SPEC "Varustelista"). */
+  gearList: z.object({
+    /** FMI forecast is used when the trip starts within this many days; otherwise typical monthly weather. */
+    forecastDays: z.number().int().positive(),
+    /** Forecast sampling step (h); days are summarised as min/max temperature, rain and wind. */
+    forecastStepHours: z.number().int().positive(),
+    /** Latest selectable start date (days from today). */
+    maxStartDaysAhead: z.number().int().positive(),
+    maxAdults: z.number().int().positive(),
+    maxChildren: z.number().int().nonnegative(),
+    /** Route-specific tips in the list. */
+    tipsMin: z.number().int().positive(),
+    tipsMax: z.number().int().positive(),
+    /** Random bytes in a share token (base64url). */
+    shareTokenBytes: z.number().int().min(8),
+    /** Target number of list rows (one row = one item for the whole group). */
+    itemsDayTrip: z.tuple([z.number().int().positive(), z.number().int().positive()]),
+    itemsOvernight: z.tuple([z.number().int().positive(), z.number().int().positive()]),
+    /** Output cap for the smart model, reasoning tokens included. */
+    maxOutputTokens: z.number().int().positive(),
+    /** A child carries own items up to this weight per item; heavier ones go to an adult. */
+    childCarryMaxItemG: z.number().int().nonnegative(),
+    /** Reasoning effort of the smart model: lower is faster (target under a minute). */
+    reasoningEffort: z.enum(["low", "medium", "high"]),
+    /** Typical-weather regions by latitude of the route centre: at or above → central, north, Lapland. */
+    regionMinLat: z.object({ central: z.number(), north: z.number(), lapland: z.number() }),
+  }),
 });
 
 export type AppConfig = z.infer<typeof appConfigSchema>;
@@ -462,5 +490,22 @@ export const defaultAppConfig: AppConfig = {
   places: {
     routesWithinM: 300,
     routesLimit: 10,
+  },
+
+  gearList: {
+    forecastDays: 10,
+    forecastStepHours: 3,
+    maxStartDaysAhead: 400,
+    maxAdults: 10,
+    maxChildren: 8,
+    tipsMin: 3,
+    tipsMax: 5,
+    shareTokenBytes: 12,
+    itemsDayTrip: [15, 22],
+    itemsOvernight: [25, 32],
+    maxOutputTokens: 12000,
+    childCarryMaxItemG: 300,
+    reasoningEffort: "low",
+    regionMinLat: { central: 61.8, north: 63.8, lapland: 65.8 },
   },
 };

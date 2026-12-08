@@ -5,8 +5,8 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense, type ReactNode } from "react";
 
 import { CategoryIcon } from "@/components/category-icon";
+import { GearListSection } from "@/components/gear/gear-list-section";
 import { ElevationProfile } from "@/components/routes/elevation-profile";
-import { GearListButton } from "@/components/routes/gear-list-button";
 import { RouteMap } from "@/components/routes/route-map";
 import { SiteFooter } from "@/components/site-footer";
 import type { AppConfig } from "@/config/app-config";
@@ -298,19 +298,20 @@ async function RouteContent({ params, searchParams }: Pick<Props, "params" | "se
         </aside>
       </div>
 
-      {/* Gear list call to action (the list itself comes in phase 1 step 8) */}
-      <section id="varustelista" className="relative scroll-mt-20 overflow-hidden border-t border-line">
-        <div aria-hidden="true" className="aurora-glow-band pointer-events-none absolute inset-0" />
-        <div className="relative mx-auto flex max-w-[1200px] flex-col items-start gap-6 px-5 py-14 md:flex-row md:items-center md:justify-between md:px-8 md:py-20">
-          <div className="max-w-[560px]">
-            <h2 className="font-heading text-[clamp(1.5rem,3.5vw,2.5rem)] font-extrabold uppercase leading-[1.02]">
-              {t("gearBandTitle")}
-            </h2>
-            <p className="mt-4 leading-relaxed text-mist">{t("gearBandText")}</p>
-          </div>
-          <GearListButton label={t("makeGearList")} comingText={t("gearListComing")} />
-        </div>
-      </section>
+      <GearListSection
+        slug={route.slug}
+        nights={nights}
+        title={t("gearBandTitle")}
+        text={t("gearBandText")}
+        config={{
+          maxAdults: config.gearList.maxAdults,
+          maxChildren: config.gearList.maxChildren,
+          itemsTarget: (route.days > 1 ? config.gearList.itemsOvernight : config.gearList.itemsDayTrip)[1],
+          maxStartDaysAhead: config.gearList.maxStartDaysAhead,
+          forecastDays: config.gearList.forecastDays,
+          dailyLimit: config.rateLimits.gearListsPerDayAnonymous,
+        }}
+      />
     </article>
   );
 }
