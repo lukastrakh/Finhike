@@ -3,14 +3,140 @@
     "title": "Finhike.fi – retket, laavut ja reitit koko Suomesta",
     "description": "Laavut, kodat, tuvat ja tulipaikat kartalla, pisteytetyt vaellusreitit ja tekoälyn tekemä varustelista."
   },
+  "site": {
+    "brand": "FINHIKE",
+    "home": "Finhike.fi etusivulle",
+    "skipToContent": "Siirry sisältöön",
+    "nav": {
+      "label": "Päävalikko",
+      "map": "Kartta"
+    },
+    "footer": {
+      "sources": "Kohdetiedot: Lipas (Jyväskylän yliopisto, CC BY 4.0), © OpenStreetMap-tekijät (ODbL), suojelualueet SYKE (CC BY 4.0), taustakartta ja korkeusmalli © Maanmittauslaitos (CC BY 4.0)."
+    }
+  },
   "home": {
+    "eyebrow": "Koko Suomen retket",
     "title": "Löydä seuraava retkesi",
-    "lead": "Laavut, kodat, tuvat ja vaellusreitit koko Suomesta. Palvelu on rakenteilla.",
-    "comingSoon": "Tulossa pian"
+    "lead": "Laavut, kodat, tuvat ja tulipaikat koko Suomesta yhdellä kartalla. Reittihaku ja varustelista ovat tulossa.",
+    "openMap": "Avaa kartta →"
   },
   "difficulty": {
     "easy": "Helppo",
     "moderate": "Keskivaativa",
     "hard": "Vaativa"
+  },
+  "categories": {
+    "lean_to": "Laavu",
+    "kota": "Kota",
+    "wilderness_hut": "Autiotupa",
+    "reservable_hut": "Varaustupa",
+    "campfire": "Tulipaikka",
+    "camp_site": "Leiripaikka",
+    "viewpoint": "Näköalapaikka",
+    "parking": "Pysäköinti",
+    "toilet": "WC",
+    "water": "Vesipiste"
+  },
+  "categoryGroups": {
+    "overnight": "Yöpyminen",
+    "day": "Taukopaikat ja näköalat",
+    "services": "Palvelut"
+  },
+  "routeTypes": {
+    "hiking_trail": "Retkeilyreitti",
+    "nature_trail": "Luontopolku",
+    "multi_use_trail": "Monikäyttöreitti",
+    "walking_route": "Kävelyreitti"
+  },
+  "map": {
+    "metaTitle": "Kartta – Finhike.fi",
+    "metaDescription": "Laavut, kodat, autiotuvat, tulipaikat ja retkeilyreitit koko Suomesta kartalla.",
+    "title": "Kartta",
+    "mapLabel": "Kartta retkikohteista",
+    "loading": "Ladataan karttaa…",
+    "loadError": "Karttaa ei saatu ladattua. Yritä hetken päästä uudelleen.",
+    "layers": "Kartan tasot",
+    "routes": "Merkityt reitit",
+    "routesHint": "Näkyvät, kun lähennät karttaa",
+    "showAll": "Näytä kaikki",
+    "reset": "Palauta oletukset",
+    "zoomHint": "Lähennä karttaa nähdäksesi yksittäiset kohteet. Numero kertoo, montako kohdetta alueella on.",
+    "panelOpen": "Näytä tasot",
+    "panelClose": "Piilota tasot",
+    "selected": "Valittu kohde",
+    "openPlace": "Avaa kohdesivu →",
+    "closeSelection": "Sulje valinta",
+    "unnamed": "Nimetön {category}",
+    "attributionLipas": "Lipas / Jyväskylän yliopisto",
+    "attributionOsm": "© OpenStreetMap-tekijät",
+    "attributionMml": "© Maanmittauslaitos",
+    "ui": {
+      "toggleAttribution": "Näytä tai piilota lähteet",
+      "macHelpText": "Lähennä karttaa painamalla ⌘ ja vierittämällä",
+      "windowsHelpText": "Lähennä karttaa painamalla Ctrl ja vierittämällä",
+      "mobileHelpText": "Liikuta karttaa kahdella sormella",
+      "findMyLocation": "Näytä sijaintini",
+      "locationNotAvailable": "Sijainti ei ole käytettävissä",
+      "zoomIn": "Lähennä",
+      "zoomOut": "Loitonna",
+      "resetBearing": "Palauta pohjoinen ylös",
+      "mapTitle": "Kartta"
+    }
+  },
+  "place": {
+    "notFoundTitle": "Kohdetta ei löytynyt",
+    "notFoundText": "Kohde on voinut poistua lähdeaineistosta, tai osoite on väärä.",
+    "backToMap": "← Takaisin kartalle",
+    "showOnMap": "Näytä isolla kartalla →",
+    "facilities": "Varusteet ja tiedot",
+    "noFacilities": "Lähdeaineistossa ei ole tietoja varusteista. Tarkista tilanne paikan päällä.",
+    "location": "Sijainti",
+    "coordinates": "Koordinaatit (WGS84)",
+    "nearWater": "Vesistö {distance} päässä",
+    "protectedArea": "Suojelualue: {name}",
+    "protectedAreaUnnamed": "Sijaitsee luonnonsuojelualueella",
+    "protectedKinds": {
+      "national_park": "kansallispuisto",
+      "strict_reserve": "luonnonpuisto",
+      "nature_reserve": "luonnonsuojelualue"
+    },
+    "parking": "Lähin pysäköinti",
+    "parkingDistance": "{distance} linnuntietä",
+    "parkingNone": "Lähellä ei ole tiedossa olevaa pysäköintipaikkaa.",
+    "parkingOpen": "Avaa pysäköintipaikka",
+    "routes": "Reitit, jotka kulkevat ohi",
+    "routesNone": "Lähellä ei kulje merkittyä reittiä.",
+    "routeDistance": "{length}, {distance} kohteesta",
+    "description": "Kuvaus",
+    "sources": "Lähteet",
+    "sourceLipas": "Lipas, liikuntapaikka {id}",
+    "sourceOsm": "OpenStreetMap, kohde {id}",
+    "sourcesNote": "Tiedot päivitetään lähteistä viikoittain, viimeksi {date}. Tiedoissa voi olla virheitä.",
+    "website": "Verkkosivu",
+    "photosComing": "Kuvat ja kuntoilmoitukset tulevat, kun käyttäjätilit avataan.",
+    "attributes": {
+      "capacity": "Kapasiteetti {count} henkeä",
+      "beds": "{count} makuupaikkaa",
+      "fireplace": "Tulipaikka",
+      "stove": "Kamina",
+      "firewood": "Polttopuut",
+      "toilet": "WC",
+      "drinkingWater": "Juomavesi",
+      "drinkingWaterNo": "Ei juomavettä",
+      "reservable": "Varattava",
+      "notReservable": "Ei varattavissa",
+      "fee": "Maksullinen",
+      "free": "Maksuton",
+      "wheelchair": "Esteetön",
+      "wheelchairLimited": "Osittain esteetön",
+      "dayUse": "Päiväkäyttöön",
+      "maintainer": "Ylläpitäjä: {name}",
+      "phone": "Puhelin: {phone}"
+    }
+  },
+  "units": {
+    "m": "{value} m",
+    "km": "{value} km"
   }
 }

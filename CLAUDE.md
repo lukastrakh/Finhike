@@ -12,7 +12,7 @@ Finhike.fi is a Finland-wide hiking service: shelters and huts on a map, automat
 - next-intl: Finnish only for now (`messages/fi.json`), no locale routing. English comes in phase 3.
 - Supabase: Postgres + PostGIS + pgRouting, Auth (phase 2), Storage. Everything lives in this one project; no own servers.
 - Routing graph: marked hiking/outdoor routes only (Lipas routes + OSM route=hiking/foot) plus ≤500 m connector paths to overnight sites (see SPEC "Reitityskokeen tulokset").
-- MapLibre GL JS with the MML background map (phase 1, step 4).
+- MapLibre GL JS 6 with the MML background map recoloured dark server-side (`app/api/map/style`). Tiles: own route handlers under `app/api/map/` (MML proxy, PostGIS MVT). The MapLibre worker is copied to `public/maplibre/` on `npm install` (postinstall) because the bundler does not emit it.
 - AI behind a provider-neutral layer (`lib/ai/`). `AI_PROVIDER=openai` (default) or `anthropic`. Model names live in `config/ai.ts`.
 - Hosting: Vercel Hobby. Scheduled jobs: GitHub Actions (not Vercel cron).
 
@@ -31,9 +31,10 @@ set -a; . ./.env.local; set +a; .venv/bin/python -I scripts/import/run.py --pbf 
 
 ## Layout
 
-- `app/`: routes (Finnish URL paths per SPEC: `/kartta`, `/reitit/[slug]`, …)
-- `config/`: all tunable values. `app-config.ts` (defaults + Zod schema, overridable per section via the `app_config` table), `ai.ts` (provider/models), later `place-types.ts`.
-- `lib/`: server/client helpers. `lib/supabase/{server,browser,admin}.ts`, `lib/config/get-app-config.ts`, `lib/env.ts`.
+- `app/`: routes (Finnish URL paths per SPEC: `/kartta`, `/kohteet/[id]`, `/reitit/[slug]`, …); `app/api/map/` map tiles, style and glyphs
+- `components/`: shared UI (site header/footer, category icon) and `components/map/` (MapLibre client components)
+- `config/`: all tunable values. `app-config.ts` (defaults + Zod schema, overridable per section via the `app_config` table), `ai.ts` (provider/models), `place-types.ts` (categories, source type codes), `map-style.ts` (MML endpoints, dark recolouring).
+- `lib/`: server/client helpers. `lib/supabase/{server,browser,admin,public}.ts` (`public` = anon without cookies, for `use cache`), `lib/config/{get-app-config,cached-app-config}.ts`, `lib/env.ts`, `lib/map/` (MapLibre setup, dark style, tiles), `lib/places/` (place page data).
 - `messages/fi.json`: all user-facing text.
 - `supabase/migrations/`: SQL migrations, timestamp-prefixed, applied in order.
 - `scripts/`: DB scripts and config printer (`tsx`), weekly import (`scripts/import/`, Python), experiments.
@@ -51,6 +52,7 @@ set -a; . ./.env.local; set +a; .venv/bin/python -I scripts/import/run.py --pbf 
   4. add explicit policies (or a comment saying why there are none).
 - Geometries in EPSG:4326; compute distances/areas in EPSG:3067 when needed.
 - Validate all AI output with Zod. Prompts live in `lib/ai/prompts/`. AI calls only from the server.
-- Design tokens are in `app/globals.css` (`@theme`): `moss`, `ember`, `birch`, `granite`, `lake`, `ink`, difficulty colours; fonts `font-heading` (Fraunces) and `font-sans` (Inter). Keep WCAG AA: use `text-ink` on `bg-ember`, and don't use `lake`/`ember` for body text. Difficulty is always shown with a text label, never colour alone.
+- Dark theme (front-page sketch, decision 7.12.2026). Design tokens are in `app/globals.css` (`@theme`): surfaces `night`, `forest`, `canopy`, borders `line`, `line-strong`, text `snow`, `mist`, `stone`, accents `ember`, `aurora`, `lichen`, `lake`, `ink` (text on ember/snow), difficulty colours. Fonts: `font-heading` (Archivo Expanded, uppercase headings) and `font-sans` (Inter). Square corners, no rounded boxes. Keep WCAG AA: use `text-ink` on `bg-ember` and `bg-snow`. Difficulty is always shown with a text label, never colour alone. Map icons: `lib/map/category-icons.ts` (also used by `components/category-icon.tsx`).
+- MapLibre CSS sets `.maplibregl-map { position: relative }`: size map containers with `h-full w-full`, not `absolute inset-0`.
 - Wrap browser storage access in try/catch.
 - Before finishing a change: `npm run lint && npm run typecheck && npm run build`.

@@ -2,36 +2,78 @@
 
 /*
  * Design tokens (SPEC.md, "Sivut ja ulkoasu" → "Visuaalinen pohja").
- * Preliminary values. Use them via Tailwind classes, e.g. bg-birch,
- * text-moss, bg-ember, font-heading.
+ * Dark theme from the front-page sketch (decision 7.12.2026): night-forest
+ * backgrounds, birch-white text, ember accent, aurora green as a secondary
+ * accent, square corners everywhere. Use via Tailwind classes, e.g.
+ * bg-night, text-snow, border-line, bg-ember, font-heading.
  */
 @theme {
-  --color-moss: #3f5b3a; /* Primary, headings, active filters */
-  --color-ember: #e07a2f; /* Accent: CTA buttons, selected place on map */
-  --color-birch: #f6f1e7; /* Background */
-  --color-granite: #4a4a48; /* Body text */
-  --color-lake: #3e7ca6; /* Water bodies, water points */
-  --color-ink: #1f1f1e; /* Text on ember (contrast 5.5:1) */
+  /* Surfaces, darkest first */
+  --color-night: #0a0f0d; /* Page background */
+  --color-forest: #0e1512; /* Panels, cards */
+  --color-canopy: #141c18; /* Raised / active surface */
+  --color-line: #28332c; /* Borders, dividers */
+  --color-line-strong: #3a473f; /* Input and button borders */
+
+  /* Text */
+  --color-snow: #eef1ec; /* Primary text, light buttons */
+  --color-mist: #b3bdb6; /* Secondary text */
+  --color-stone: #7f8b83; /* Captions, labels */
+
+  /* Accents */
+  --color-ember: #e8823a; /* CTA buttons, selected place, routes on map */
+  --color-aurora: #8fe3c8; /* Eyebrows, badges */
+  --color-lichen: #c3d1b0; /* Shelters on map */
+  --color-lake: #5ba8e8; /* Water points */
+  --color-ink: #0a0f0d; /* Text on ember and snow */
 
   /*
-   * WCAG AA notes (contrast on birch): granite 7.9, moss 6.7 → fine for text.
-   * lake 4.0 and ember 2.7 are NOT for body text. White on ember is 3.0
-   * (large text only), so ember buttons use text-ink.
+   * WCAG AA on night (#0a0f0d): snow 17.0, mist 10.3, stone 5.4, ember 7.0,
+   * aurora 13.0, lake 7.4 → all fine for text. On forest stone is 5.1.
+   * Text on ember and snow buttons uses text-ink (7.0 / 17.0).
    */
 
   /*
-   * Difficulty colours (green / yellow / red). SPEC fixes only the hues;
-   * these shades are preliminary. Always pair them with a text label.
+   * Difficulty colours (green / yellow / red), tuned for the dark background.
+   * Always pair them with a text label, never colour alone.
    */
-  --color-difficulty-easy: #2f7d32;
+  --color-difficulty-easy: #5cbf6a;
   --color-difficulty-moderate: #e3b505;
-  --color-difficulty-hard: #c62828;
+  --color-difficulty-hard: #ef5b4f;
 
-  --font-heading: var(--font-fraunces), Georgia, serif;
+  --font-heading: var(--font-archivo), system-ui, sans-serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
+
+  --radius-none: 0;
+}
+
+/* Headings: Archivo Expanded (width axis 125), uppercase like the sketch. */
+@utility font-heading {
+  font-family: var(--font-heading);
+  font-stretch: 125%;
+}
+
+@utility eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+html {
+  color-scheme: dark;
+  --header-h: 4rem;
 }
 
 body {
-  background: var(--color-birch);
-  color: var(--color-granite);
+  background: var(--color-night);
+  color: var(--color-snow);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--color-ember);
+  outline-offset: 2px;
 }

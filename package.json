@@ -8,11 +8,13 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "db:migrate": "tsx --env-file=.env.local scripts/db/migrate.ts"
+    "db:migrate": "tsx --env-file=.env.local scripts/db/migrate.ts",
+    "postinstall": "node scripts/copy-maplibre-worker.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
+    "maplibre-gl": "^6.21.0",
     "next": "16.5.1",
     "next-intl": "^4.16.4",
     "react": "19.3.1",

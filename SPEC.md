@@ -194,7 +194,7 @@ Etusivun haku on vapaatekstihaku, jonka tekoäly muuttaa suodattimiksi. Suodatti
 
 **Tekoälyhaku** (`fast`-malli, rakenteinen tuloste): syöte on käyttäjän teksti, ja tuloste on JSON-skeemaan sidottu suodatinobjekti (esim. `{nights: 2, difficulty: "easy", overnight: ["lean_to"], near: "Tampere", near_water: true}`). Paikannimi geokoodataan erikseen (esim. MML:n tai OSM Nominatimin avoin geokoodaus, välimuistiin). Jos teksti ei ole retkihaku, palautetaan tyhjä suodatin ja ohjeteksti. Käyttöraja: 20 hakua / vrk / IP ilman tiliä.
 
-**Karttanäkymä**: kohteet näytetään klusteroituina pienillä zoomeilla ja kategoriaikoneina lähempänä. Kategoriat voi kytkeä päälle ja pois. Kohteet haetaan näkyvän kartta-alueen mukaan (bbox-kysely, vektoritiilet tai GeoJSON sivutettuna).
+**Karttanäkymä**: kohteet näytetään klusteroituina pienillä zoomeilla ja kategoriaikoneina lähempänä. Kategoriat voi kytkeä päälle ja pois. Kohteet haetaan näkyvän kartta-alueen mukaan (bbox-kysely, vektoritiilet tai GeoJSON sivutettuna). Toteutus (vaihe 1, kohta 4): kohteet ja Lipaksen reitit ovat vektoritiiliä (MVT), jotka PostGIS tuottaa funktioilla `places_tile` ja `routes_tile`. Klusterointi tehdään tiilessä palvelimella zoomiin `map.clusterMaxZoom` asti, ja kategoriasuodatus kuuluu tiilen osoitteeseen. MML:n taustakartan tyyli muutetaan palvelimella tummaksi. Tiilet ja fontit haetaan omien reittien kautta, joten API-avain ei näy selaimelle. Kaikki karttaresurssit ovat CDN-välimuistissa vuorokauden.
 
 ## Tekoälytoiminnot
 
@@ -286,21 +286,25 @@ Kaikki toimii ilman kirjautumista paitsi tallentaminen ja käyttäjäsisältö. 
 
 ## Sivut ja ulkoasu
 
-Tyyli on retkeilyhenkinen ja lämmin: maanläheiset sävyt, nuotion oranssi korostuksena, hieman leikkisä mutta selkeä. Etusivu yhdistää ison hakukentän, kartan ja nostot.
+Tyyli on tumma ja retkeilyhenkinen: yömetsän sävyt, koivunvalkoinen teksti, nuotion oranssi korostuksena, revontulten vihreä toisena korostuksena ja kulmikkaat muodot (ei pyöristettyjä kulmia). Etusivu yhdistää ison hakukentän, kartan ja nostot. Pohjana on etusivun luonnos (Claude-artefakti ”Finhike.fi – etusivu”). Tumma teema ja Archivo Expanded -otsikot korvasivat alkuperäisen vaalean teeman ja Fraunces-fontin (päätös 7.12.2026).
 
-**Visuaalinen pohja** (alustavat arvot, design-tokeneina Tailwindin teemaan):
+**Visuaalinen pohja** (design-tokeneina Tailwindin teemassa, `app/globals.css`):
 
 | Token | Arvo | Käyttö |
 |---|---|---|
-| `moss` | #3F5B3A | Pääväri, otsikot, aktiiviset suodattimet |
-| `ember` | #E07A2F | Korostus: CTA-napit, valittu kohde kartalla |
-| `birch` | #F6F1E7 | Tausta |
-| `granite` | #4A4A48 | Leipäteksti |
-| `lake` | #3E7CA6 | Vesistöt, vesipisteet |
-| Otsikkofontti | Fraunces (Google Fonts) | Pyöreähkö, lämmin |
+| `night` | #0A0F0D | Sivun tausta |
+| `forest` / `canopy` | #0E1512 / #141C18 | Paneelit ja kortit / aktiivinen pinta |
+| `line` / `line-strong` | #28332C / #3A473F | Reunat ja erottimet / painikkeiden reunat |
+| `snow` | #EEF1EC | Leipäteksti, vaaleat painikkeet |
+| `mist` / `stone` | #B3BDB6 / #7F8B83 | Toissijainen teksti / kuvatekstit |
+| `ember` | #E8823A | Korostus: CTA-napit, valittu kohde ja reitit kartalla |
+| `aurora` | #8FE3C8 | Yläotsikot, merkit |
+| `lichen` | #C3D1B0 | Laavut ja kodat kartalla |
+| `lake` | #5BA8E8 | Vesipisteet |
+| Otsikkofontti | Archivo Expanded (Google Fonts, leveysakseli 125 %) | Isot kirjaimet, leveä ja jykevä |
 | Leipäteksti | Inter | Selkeä |
 
-Karttaikonit ovat omia yksinkertaisia SVG-symboleja: laavu, kota, autiotupa, varaustupa, nuotio, teltta, näköalapaikka, P, WC, vesi. Vaikeustasoilla on omat värit (vihreä / keltainen / punainen) sekä teksti, ei pelkkä väri. Saavutettavuus WCAG AA -tasolla.
+Karttaikonit ovat omia yksinkertaisia, kulmikkaita SVG-symboleja neliön muotoisessa merkissä (`lib/map/category-icons.ts`): laavu, kota, autiotupa, varaustupa, nuotio, teltta, näköalapaikka, P, WC, vesi. Klusterit ovat neliöitä, joissa on kohteiden määrä. Vaikeustasoilla on omat värit (vihreä / keltainen / punainen) sekä teksti, ei pelkkä väri. Saavutettavuus WCAG AA -tasolla.
 
 **Sivut**:
 

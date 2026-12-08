@@ -8,6 +8,8 @@
  */
 import { z } from "zod";
 
+import { placeCategories } from "./place-types";
+
 const difficultyLevel = z.object({
   /** Day distance window used by the route builder (km). */
   minKmPerDay: z.number().nonnegative(),
@@ -129,6 +131,48 @@ export const appConfigSchema = z.object({
   images: z.object({
     maxLongSidePx: z.number().int().positive(),
   }),
+
+  /** Map view (/kartta) and its vector tiles (SPEC "Karttanäkymä"). */
+  map: z.object({
+    /** [lon, lat] and zoom of the first view: whole Finland. */
+    initialCenter: z.tuple([z.number(), z.number()]),
+    initialZoom: z.number(),
+    minZoom: z.number(),
+    maxZoom: z.number(),
+    /** Panning limit [west, south, east, north]. */
+    maxBounds: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+    /** Places are grouped into clusters below this zoom; from it on each place is an icon. */
+    clusterMaxZoom: z.number().int().positive(),
+    /** Cluster grid cell size on screen (px). */
+    clusterCellPx: z.number().int().positive(),
+    /** Official routes are drawn from this zoom on (tiles are large below it). */
+    routesMinZoom: z.number().int().nonnegative(),
+    /** Route line simplification tolerance on screen (px). */
+    routesSimplifyPx: z.number().positive(),
+    /** Highest zoom of our place and route tiles (overzoomed above; must be ≥ clusterMaxZoom). */
+    dataTileMaxZoom: z.number().int().positive(),
+    /** Clicking a cluster zooms in by this many levels. */
+    clusterZoomStep: z.number().positive(),
+    /** Highest zoom of the MML background tiles (overzoomed above). */
+    backgroundMaxZoom: z.number().int().positive(),
+    /** Zoom used when the map is opened on a single place. */
+    placeZoom: z.number(),
+    /** Categories visible before the visitor changes anything. */
+    defaultCategories: z.array(z.enum(placeCategories)),
+    /** CDN / browser cache lifetimes of tiles, style and glyphs (s). */
+    tileCache: z.object({
+      browserMaxAgeS: z.number().int().nonnegative(),
+      cdnMaxAgeS: z.number().int().nonnegative(),
+      staleWhileRevalidateS: z.number().int().nonnegative(),
+    }),
+  }),
+
+  /** Place page (/kohteet/[id]). */
+  places: z.object({
+    /** Official routes closer than this are listed as "routes passing by" (m). */
+    routesWithinM: z.number().positive(),
+    routesLimit: z.number().int().positive(),
+  }),
 });
 
 export type AppConfig = z.infer<typeof appConfigSchema>;
@@ -223,5 +267,40 @@ export const defaultAppConfig: AppConfig = {
 
   images: {
     maxLongSidePx: 1600,
+  },
+
+  map: {
+    initialCenter: [25.7, 65.0],
+    initialZoom: 4.4,
+    minZoom: 4,
+    maxZoom: 17,
+    maxBounds: [15.0, 58.5, 36.0, 70.6],
+    clusterMaxZoom: 11,
+    clusterCellPx: 72,
+    routesMinZoom: 8,
+    routesSimplifyPx: 1,
+    dataTileMaxZoom: 13,
+    clusterZoomStep: 2,
+    backgroundMaxZoom: 14,
+    placeZoom: 13,
+    defaultCategories: [
+      "lean_to",
+      "kota",
+      "wilderness_hut",
+      "reservable_hut",
+      "camp_site",
+      "campfire",
+      "viewpoint",
+    ],
+    tileCache: {
+      browserMaxAgeS: 3600,
+      cdnMaxAgeS: 86400,
+      staleWhileRevalidateS: 604800,
+    },
+  },
+
+  places: {
+    routesWithinM: 300,
+    routesLimit: 10,
   },
 };

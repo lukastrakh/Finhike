@@ -55,3 +55,6 @@ supabase/.temp
 # Python venv for import/experiment scripts
 /.venv/
 __pycache__/
+
+# MapLibre worker, copied on npm install (scripts/copy-maplibre-worker.mjs)
+/public/maplibre/
