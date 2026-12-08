@@ -1,9 +1,9 @@
 {
   "metadata": {
     "title": "Finhike – retkireitit, vaellusreitit ja laavut koko Suomessa",
-    "description": "Finhike suunnittelee retkireitin yöpaikkoineen ja varustelistan automaattisesti. Vaellusreitit, laavut, kodat ja autiotuvat kartalla koko Suomesta.",
-    "ogAlt": "Finhike – retki, joka on tehty sinulle",
-    "websiteDescription": "Retkeily Suomessa: automaattinen reittisuunnittelu, laavut, kodat, autiotuvat ja varustelista."
+    "description": "Retkireitit yöpaikkoineen ja varustelista koko Suomesta. Laavut, kodat, autiotuvat ja vaellusreitit samalla kartalla.",
+    "ogAlt": "Finhike – retkireitit ja yöpaikat koko Suomesta",
+    "websiteDescription": "Retkeily Suomessa: reitit yöpaikkoineen, laavut, kodat, autiotuvat ja varustelista."
   },
   "site": {
     "brand": "FINHIKE",
@@ -35,13 +35,17 @@
     }
   },
   "home": {
-    "eyebrow": "Koko Suomen retket",
+    "breaks": {
+      "trailTitle": "Polku on jo valmiina.",
+      "trailText": "Sinun tarvitsee vain lähteä.",
+      "packTitle": "Reppu painaa vähemmän, kun tietää mitä siihen kuuluu."
+    },
     "title": "Retki, joka on tehty sinulle.",
-    "lead": "Kerro millaisen retken haluat. Suunnittelemme reitin, yöpaikat ja varustelistan automaattisesti.",
-    "routeCountLabel": "{count, plural, one {reitti juuri sinulle} other {reittiä juuri sinulle}}",
-    "routeCountText": "Kokoamme niistä retken kestosi, kuntosi ja yöpymistoiveesi mukaan.",
-    "nearTitle": "Lähelläsi nyt",
-    "nearLead": "Laavut, kodat, tuvat ja reitit lähelläsi. Ilman sijaintia näet koko Suomen.",
+    "lead": "Kerro mihin ja kuinka pitkäksi aikaa. Me etsimme reitin, yöpaikat ja sen, mitä reppuun pakataan.",
+    "routeCount": "{formatted} {count, plural, one {merkitty reitti} other {merkittyä reittiä}} koko Suomesta.",
+    "routeCountText": "Haku jakaa ne päivämatkoiksi, jotka päättyvät laavulle, kodalle tai tuvalle.",
+    "nearTitle": "Mitä lähellä on?",
+    "nearLead": "Laavut, kodat, tuvat ja reitit kartalla. Salli sijainti, niin kartta siirtyy lähellesi.",
     "nearLocate": "Näytä lähelläni",
     "nearLocating": "Haetaan sijaintia…",
     "nearLocated": "Näytetään sijaintisi ympäristö.",
@@ -49,78 +53,61 @@
     "nearOpenMap": "Avaa koko kartta →",
     "nearMapLabel": "Kartta lähimmistä yöpymispaikoista ja reiteistä",
     "how": {
-      "title": "Retki toiveesta toteutukseen, räätälöitynä sinulle",
-      "points": {
-        "start": "Lähtö",
-        "overnight": "Yöpaikka",
-        "finish": "Maali"
-      },
+      "title": "Toiveesta reitiksi",
       "ask": {
-        "title": "Kerro toiveesi omin sanoin",
-        "text": "Kirjoita kesto, paikka ja yöpymistapa kuin kertoisit kaverille. Haku muuttaa sen suodattimiksi.",
+        "title": "Kirjoita, mitä haluat",
+        "text": "Montako yötä, missä ja missä haluat nukkua. Kirjoita niin kuin kertoisit kaverille.",
         "query": "2 yön retki Kolilla, yöt kodassa tai tuvassa",
         "fieldLabel": "Esimerkkihaku",
         "submit": "Hae",
-        "tryIt": "Kokeile tätä hakua →"
+        "tryIt": "Kokeile samaa hakua →"
       },
       "plan": {
-        "title": "Reitti ja yöpaikat suunnitellaan automaattisesti",
-        "text": "Merkityistä reiteistä kootaan päivämatkat, jotka päättyvät kodalle, laavulle tai tuvalle. Reitti saa pisteet ja vaikeuden.",
+        "title": "Saat reitin yöpaikkoineen",
+        "text": "Merkityt reitit jaetaan päivämatkoiksi. Jokainen päivä päättyy kodalle, laavulle tai tuvalle. Reitti saa pisteet ja vaikeustason.",
         "facts": "{nights, plural, one {# yö} other {# yötä}} · {km} km · {difficulty}",
         "score": "{score}/100 pistettä",
         "night": "Yö {day}",
         "atKm": "{km} km",
         "mapLabel": "Kartta esimerkkireitistä {name}"
       },
-      "gear": {
-        "title": "Valmis varustelista säähän ja porukkaan",
-        "text": "Lista tehdään saman reitin, kuukauden sään ja porukan mukaan. Jokaisella varusteella on tärkeys.",
-        "fullList": "Koko lista →"
-      },
-      "note": "Esimerkki on oikea Finhiken suunnittelema reitti ja sille tehty varustelista."
+      "note": "Tämä on oikea reitti, jonka Finhike kokosi yllä olevalla haulla."
     },
     "gearSection": {
-      "title": "Automaattinen varustelista",
-      "lead": "Kun reitti on valittu, Finhike kokoaa sille varustelistan. Se ei ole yleinen muistilista, vaan tehty juuri tälle retkelle.",
-      "considersTitle": "Lista huomioi",
+      "title": "Mitä reppuun?",
+      "lead": "Reitille tulee mukaan varustelista. Se katsoo sään, päivien määrän ja yöpaikat, joten turhat tavarat jäävät kotiin.",
       "factors": {
-        "weather": {
-          "label": "Sää",
-          "text": "Ennuste, kun lähtöön on alle 10 päivää. Muuten kuukauden tyypillinen sää.",
-          "example": "{month}, {region}: yleensä {min}…{max} °C"
-        },
-        "season": {
-          "label": "Vuodenaika",
-          "text": "Hyttyset, punkit, lumi ja päivän pituus.",
-          "example": "Valoisaa noin {hours} tuntia"
-        },
-        "duration": {
-          "label": "Kesto",
-          "text": "Ruoat, polttoaine ja varavirta päivien mukaan.",
-          "example": "{days} päivää, {nights, plural, one {# yö} other {# yötä}}"
-        },
-        "overnight": {
-          "label": "Yöpyminen",
-          "text": "Teltta vain, jos yöpaikka sitä vaatii.",
-          "example": "{places}"
-        },
-        "group": {
-          "label": "Porukka",
-          "text": "Lasten ja koiran tarpeet omina osioinaan.",
-          "example": "{adults, plural, one {# aikuinen} other {# aikuista}}"
-        },
-        "shared": {
-          "label": "Yhteiset varusteet vain kerran",
-          "text": "Jaetaan kantajille, ei tuplata.",
-          "example": "{items}"
-        }
+        "weather": "Sää",
+        "season": "Valoisa aika",
+        "duration": "Kesto",
+        "overnight": "Yöpaikat",
+        "group": "Porukka",
+        "shared": "Yhteiset tavarat"
       },
+      "examples": {
+        "weather": "{month}, {region}: yleensä {min}…{max} °C",
+        "season": "Noin {hours} tuntia valoisaa",
+        "duration": "{days} päivää, {nights, plural, one {# yö} other {# yötä}}",
+        "overnight": "{places}",
+        "group": "{adults, plural, one {# aikuinen} other {# aikuista}}",
+        "shared": "Yksi koko porukalle: {items}"
+      },
+      "weatherNote": "Kun lähtöön on alle 10 päivää, lista tehdään sääennusteen mukaan. Muuten se käyttää kuukauden tavallista säätä.",
       "listTitle": "Esimerkkilista: {title}",
       "listMeta": "Lähtö {date} · {adults, plural, one {# aikuinen} other {# aikuista}} · reppujen paino yhteensä {weight}",
       "moreInCategory": "+ {count, plural, one {# varuste} other {# varustetta}} lisää",
       "fullList": "Avaa koko lista",
       "cta": "Hae oma retki"
     }
+  },
+  "photos": {
+    "ruska-jarvi": "Tyyni järvi syysiltana, rannalla ruskan värittämiä koivuja ja taustalla tunturi, joka heijastuu veteen",
+    "tunturipolku-ruska": "Kivinen polku kulkee tunturin rinteellä punaisen ja oranssin ruskan läpi, kaukana avautuu metsää ja järviä",
+    "talvinen-tunturi": "Lumen peittämää metsää ja vaaroja tunturin laelta nähtynä kirkkaana talvipäivänä",
+    "retkeilija-pitkospuilla": "Retkeilijä sinisen rinkan kanssa nojaa puiseen kaiteeseen järven rannalla",
+    "kivikkoinen-tunturi": "Jäkälän peittämää kivikkoa tunturin laella pilvisenä syyspäivänä",
+    "retkikeitin-pannukakku": "Pannukakku paistumassa retkikeittimen päällä ulkona puupöydällä",
+    "tykkylumi-auringonlasku": "Tykkylumen peittämiä kuusia tunturissa, kun talviaurinko laskee horisonttiin"
   },
   "difficulty": {
     "easy": "Helppo",
@@ -309,7 +296,7 @@
     "results": "Hakutulokset",
     "resultsCount": "{count, plural, =0 {Ei reittejä} one {# reitti} other {# reittiä}}",
     "resultsNear": "{place} · säde {km} km",
-    "loading": "Suunnitellaan reittejä automaattisesti…",
+    "loading": "Etsitään reittejä…",
     "loadingHint": "Uusien reittien kokoaminen voi kestää muutaman sekunnin.",
     "error": "Hakutuloksia ei saatu. Yritä hetken päästä uudelleen.",
     "noResults": "Näillä suodattimilla ei löytynyt reittejä. Kokeile pidempää ajoaikaa, eri vaikeutta tai poista jokin suodatin.",
@@ -318,7 +305,7 @@
     "start": "Kirjoita, millaista retkeä etsit, tai valitse suodattimet.",
     "badge": {
       "official": "Virallinen reitti",
-      "generated": "Automaattisesti suunniteltu reitti",
+      "generated": "Finhiken kokoama reitti",
       "user_verified": "Käyttäjien vahvistama",
       "editors_pick": "Toimituksen valinta"
     },
@@ -345,21 +332,21 @@
     "panelOpen": "Näytä haku",
     "panelClose": "Piilota haku",
     "openRoute": "Reittisivu →",
-    "resultsLead": "Finhike suunnitteli reitit ja yöpaikat automaattisesti toiveesi mukaan."
+    "resultsLead": "Reitit sopivat hakuusi. Uudet reitit on koottu merkityistä reiteistä ja yöpaikoista."
   },
   "route": {
     "metaTitle": "{name}{place, select, none {} other {, {place}}} – retkireitti {length} km",
-    "metaDescription": "{name}: {difficulty} {shape}, {length} km, {days}. Reitti kartalla, korkeusprofiili, yöpaikat ja pisteet. Kokoa varustelista automaattisesti.",
+    "metaDescription": "{name}: {difficulty} {shape}, {length} km, {days}. Reitti kartalla, korkeusprofiili, yöpaikat ja pisteet. Reitille saa myös varustelistan.",
     "notFoundTitle": "Reittiä ei löytynyt",
-    "notFoundText": "Automaattisesti suunniteltu reitti on voinut vanhentua, tai osoite on väärä. Hae reitti uudelleen.",
+    "notFoundText": "Finhiken kokoamat reitit vanhenevat jonkin ajan päästä, tai osoite voi olla väärä. Hae reitti uudelleen.",
     "backToSearch": "← Takaisin hakutuloksiin",
     "backToMap": "← Kartalle",
     "newSearch": "Uusi haku",
     "showOnMap": "Näytä kartalla",
     "downloadGpx": "Lataa GPX",
-    "makeGearList": "Kokoa varustelista automaattisesti",
+    "makeGearList": "Tee varustelista",
     "gearBandTitle": "Valmistaudu retkeen",
-    "gearBandText": "Finhike kokoaa listan automaattisesti tämän reitin etappien, yöpymispaikkojen, sään ja porukkasi mukaan.",
+    "gearBandText": "Lista tehdään tämän reitin päivämatkojen, yöpaikkojen, sään ja porukkasi mukaan.",
     "score": "Pisteet",
     "scoreOutOf": "/ 100",
     "scoreTypical": "50 on tyypillinen suomalainen reitti.",
@@ -418,7 +405,7 @@
     "trust": "Luotettavuus",
     "trustText": {
       "official": "Virallinen merkitty reitti Lipas-liikuntapaikkatietokannasta. Reitin ylläpitäjä vastaa merkinnöistä.",
-      "generated": "Finhike kokosi reitin automaattisesti merkityistä reiteistä ja yöpymispaikoista. Kukaan ei ole vielä kulkenut sitä tämän palvelun kautta. Tarkista reitti kartalta ennen lähtöä.",
+      "generated": "Finhike kokosi tämän reitin merkityistä reiteistä ja yöpaikoista. Kukaan ei ole vielä kulkenut sitä palvelun kautta, joten katso reitti kartalta ennen lähtöä.",
       "user_verified": "Käyttäjät ovat kulkeneet reitin ja vahvistaneet sen.",
       "editors_pick": "Toimituksen valitsema reitti."
     },
@@ -438,7 +425,7 @@
     "sources": "Lähteet",
     "sourcesText": "Reitti- ja kohdetiedot: Lipas (Jyväskylän yliopisto, CC BY 4.0) ja © OpenStreetMap-tekijät (ODbL). Korkeusmalli ja taustakartta © Maanmittauslaitos (CC BY 4.0). Suojelualueet SYKE (CC BY 4.0).",
     "sourceLipas": "Lipas, reitti {id}",
-    "generatedAt": "Suunniteltu automaattisesti {date}. Reitti säilyy palvelussa {date2} asti.",
+    "generatedAt": "Koottu {date}. Reitti säilyy palvelussa {date2} asti.",
     "gpxNight": "Yö {day}: {name}",
     "gpxCopyright": "Finhike.fi, Lipas (CC BY 4.0), OpenStreetMap-tekijät (ODbL)",
     "protectedKinds": {
@@ -475,7 +462,6 @@
     "errorNotFound": "Reittiä ei löytynyt.",
     "errorBadDate": "Valitse lähtöpäivä tästä päivästä eteenpäin.",
     "metaTitle": "Varustelista: {route}",
-    "eyebrow": "Varustelista",
     "backToRoute": "← Reittisivulle",
     "summaryDays": "{count, plural, one {päiväretki} other {# päivää}}",
     "groupAdults": "{count, plural, one {# aikuinen} other {# aikuista}}",
@@ -495,7 +481,8 @@
     "forecastFailed": "Ennustetta ei saatu, joten lista perustuu tyypilliseen säähän.",
     "regions": {
       "south": "Etelä-Suomi",
-      "central": "Keski-Suomi",
+      "central": "Länsi- ja Keski-Suomi",
+      "east": "Itä-Suomi",
       "north": "Pohjois-Suomi",
       "lapland": "Lappi"
     },
@@ -554,17 +541,17 @@
     "newList": "Tee uusi lista",
     "weightKg": "{kg} kg",
     "weightG": "{g} g",
-    "carrierCount": "{name} ({count})"
+    "carrierCount": "{name} ({count})",
+    "heading": "Varustelista: {route}"
   },
   "comingSoon": {
-    "eyebrow": "Tulossa pian",
     "metaTitle": "{page} – tulossa pian",
     "toSearch": "Hae retkeä",
     "toMap": "Avaa kartta",
     "pages": {
       "omat": {
         "title": "Omat retket",
-        "text": "Pian voit tallentaa suosikkireitit, suunnitelmat ja omat varusteet. Omat retket tulevat käyttöön kirjautumisen myötä."
+        "text": "Pian voit tallentaa suosikkireitit, suunnitelmat ja omat varusteet. Ne avautuvat, kun kirjautuminen tulee käyttöön."
       },
       "kirjaudu": {
         "title": "Kirjaudu",
@@ -572,7 +559,7 @@
       },
       "yhteistyo": {
         "title": "Yhteistyö",
-        "text": "Tällä sivulla kerrotaan pian yhteistyömahdollisuuksista esimerkiksi varaustupien, opasyritysten ja välinevuokraamojen kanssa."
+        "text": "Tähän tulee pian tietoa yhteistyöstä esimerkiksi varaustupien, opasyritysten ja välinevuokraamojen kanssa."
       },
       "tietosuoja": {
         "title": "Tietosuoja",
@@ -587,16 +574,15 @@
   "guide": {
     "metaTitle": "Retkeilyopas: jokamiehenoikeudet, tulenteko ja varusteet",
     "metaDescription": "Retkeily Suomessa aloittelijalle: ensimmäinen yö metsässä, jokamiehenoikeudet, tulenteko ja metsäpalovaroitus, autiotupaetiketti ja varusteet. Viralliset lähteet.",
-    "eyebrow": "Aloittelijan opas",
     "title": "Retkeilyn perusteet",
-    "lead": "Lyhyesti tärkeimmät asiat ensimmäisille retkille. Tiedot perustuvat viranomaisten ohjeisiin, ja jokaisen osion lopussa on linkit lähteisiin.",
+    "lead": "Tärkeimmät asiat ensimmäisille retkille lyhyesti. Ohjeet perustuvat viranomaisten tietoihin, ja jokaisen osion lopussa on linkit lähteisiin.",
     "safetyTeaser": "Turvallisuus ja 112 Suomi",
     "sourcesTitle": "Lähteet",
     "checked": "Tiedot tarkistettu {date}. Säännöt voivat muuttua: tarkista ajantasainen tieto lähteistä.",
     "topics": {
       "ensimmainen-yo": {
         "title": "Ensimmäinen yö metsässä",
-        "lead": "Ensimmäiselle yöretkelle kannattaa valita lyhyt reitti, valmis yöpymispaikka ja hyvä sää. Silloin voit keskittyä nauttimaan.",
+        "lead": "Valitse ensimmäiselle yöretkelle lyhyt reitti, valmis yöpaikka ja hyvä sää. Silloin kaikki ei ole uutta yhtä aikaa.",
         "points": [
           "Valitse helppo reitti, jossa päivämatka on alle 10 km ja yöpymispaikkana laavu, kota tai autiotupa. Finhiken haussa valitse kesto 1 yö ja vaikeus Helppo.",
           "Lähde kesällä tai alkusyksyllä, kun yöt ovat valoisia ja lämpimiä. Tarkista sääennuste ja maastopalovaroitus ennen lähtöä.",
@@ -622,7 +608,7 @@
       },
       "jokamiehenoikeudet": {
         "title": "Jokamiehenoikeudet",
-        "lead": "Jokamiehenoikeudet (nykyään jokaisenoikeudet) antavat kaikille oikeuden liikkua ja oleskella luonnossa ilman maanomistajan lupaa, kunhan siitä ei ole haittaa luonnolle, maanomistajalle tai muille.",
+        "lead": "Jokamiehenoikeudet (nykyään jokaisenoikeudet) tarkoittavat, että luonnossa saa liikkua ja oleskella ilman maanomistajan lupaa. Ehto on, ettei siitä ole haittaa luonnolle, maanomistajalle tai muille.",
         "points": [
           "Saat liikkua jalan, hiihtäen ja pyöräillen sekä oleskella ja yöpyä tilapäisesti teltassa siellä, missä liikkuminen on sallittua.",
           "Saat poimia marjoja, sieniä ja rauhoittamattomia kasveja sekä onkia ja pilkkiä. Uiminen, veneily ja jäällä kulkeminen ovat sallittuja.",
@@ -701,7 +687,7 @@
       },
       "varusteet": {
         "title": "Varusteiden perusteet",
-        "lead": "Varusta retki sään ja keston mukaan, mutta älä pakkaa liikaa. Reittisivun varustelista kokoaa listan juuri sinun retkellesi.",
+        "lead": "Pakkaa sään ja keston mukaan, mutta älä ota liikaa. Reittisivulta saat varustelistan, joka on tehty sille reitille.",
         "points": [
           "Ota aina mukaan säänmukainen lämmin vaatetus ja sadeasu, juomavettä, ruokaa, kartta ja kompassi, ensiapupakkaus ja ladattu puhelin.",
           "Pukeudu kerroksittain: aluskerrasto, lämmittävä välikerros ja tuulen ja sateen pitävä kuori.",
@@ -724,7 +710,7 @@
     },
     "safety": {
       "title": "Turvallisuus ja 112 Suomi",
-      "lead": "Hyvä valmistautuminen on paras turvallisuusvaruste. Hätätilanteessa soita 112.",
+      "lead": "Kun valmistaudut hyvin, apua tarvitaan harvoin. Hätätilanteessa soita 112.",
       "points": [
         "Lataa 112 Suomi -sovellus ennen retkeä. Kun soitat hätäpuhelun sovelluksen kautta, sijaintisi välittyy hätäkeskukselle automaattisesti.",
         "Sovellus välittää myös viranomaistiedotteet ja varoitukset sijaintisi mukaan, kun sallit sijainnin ja ilmoitukset.",
@@ -751,15 +737,14 @@
   },
   "about": {
     "metaTitle": "Tietoa palvelusta: datalähteet ja reittien pisteytys",
-    "metaDescription": "Miten Finhike suunnittelee retkireitit automaattisesti, mistä laavujen ja vaellusreittien tiedot tulevat ja miten pisteet ja vaikeus lasketaan.",
-    "eyebrow": "Tietoa palvelusta",
+    "metaDescription": "Miten Finhike kokoaa retkireitit, mistä laavujen ja vaellusreittien tiedot tulevat ja miten pisteet ja vaikeus lasketaan.",
     "title": "Retket koko Suomesta",
-    "lead": "Finhike kokoaa koko Suomen laavut, kodat, tuvat ja merkityt reitit yhdelle kartalle ja rakentaa niistä monipäiväisiä retkiä. Kerro millaista retkeä etsit, niin saat reitit yöpaikkoineen ja varustelistan.",
+    "lead": "Finhike kokoaa koko Suomen laavut, kodat, tuvat ja merkityt reitit yhdelle kartalle ja tekee niistä monipäiväisiä retkiä. Kerro, millaista retkeä etsit, niin saat reitin yöpaikkoineen ja varustelistan.",
     "whatTitle": "Mitä palvelu tekee",
     "what": [
       "Kartta näyttää yöpymis- ja taukopaikat, näköalapaikat, pysäköinnin, WC:t, vesipisteet ja merkityt reitit.",
-      "Haku kokoaa merkityistä reiteistä ja yöpymispaikoista päivämatkoiksi jaettuja retkiä, ja mukana ovat myös viralliset reitit.",
-      "Tekoäly muuttaa vapaan tekstin hakusuodattimiksi, kirjoittaa reittikuvaukset reitin omasta datasta ja tekee varustelistan sään ja ryhmän mukaan.",
+      "Haku jakaa merkityt reitit päivämatkoiksi, jotka päättyvät yöpaikkaan. Mukana ovat myös viralliset reitit sellaisenaan.",
+      "Tekoäly tulkitsee hakusi, kirjoittaa reittikuvaukset reitin omista tiedoista ja tekee varustelistan sään ja porukan mukaan.",
       "Palvelu on ilmainen eikä vaadi tiliä. Kirjautuminen, suosikit ja arviot tulevat myöhemmin."
     ],
     "sourcesTitle": "Lähteet ja lisenssit",
@@ -801,7 +786,7 @@
         "url": "https://www.ilmatieteenlaitos.fi/avoin-data"
       }
     ],
-    "sourcesNote": "Karttojen kulmassa ja kohde- ja reittisivuilla näkyy aina datan lähde. Kuvat tulevat myöhemmin, ja niissä näytetään tekijä ja lisenssi.",
+    "sourcesNote": "Karttojen kulmassa sekä kohde- ja reittisivuilla näkyy aina datan lähde. Sivuston valokuvat ovat Finhiken tekijän omilta retkiltä.",
     "scoreTitle": "Miten pisteet lasketaan",
     "scoreLead": "Jokainen reitti saa pisteet 0–100. Pisteet kertovat, millainen reitti on verrattuna muihin suomalaisiin reitteihin: 50 on tyypillinen reitti, 80 parempi kuin neljä viidestä.",
     "scoreParts": "Pisteet koostuvat kolmesta osasta:",
@@ -820,8 +805,8 @@
       }
     },
     "weight": "paino {percent} %",
-    "scorePercentile": "Jokainen osa verrataan kaikkien Lipaksen virallisten reittien jakaumaan. Siksi pisteet ovat suhteellisia: ne kertovat, missä kohtaa reitti on suomalaisten reittien joukossa.",
-    "scoreUsers": "Kun käyttäjien arviot tulevat käyttöön, ne painavat sitä enemmän, mitä enemmän arvioita on. Saavutettavuus, kuten pysäköinti, ei vaikuta pisteisiin, vaan se näkyy erikseen.",
+    "scorePercentile": "Jokaista osaa verrataan kaikkiin Lipaksen virallisiin reitteihin. Pisteet ovat siis suhteellisia: ne kertovat, missä kohtaa reitti on suomalaisten reittien joukossa.",
+    "scoreUsers": "Kun käyttäjien arviot tulevat käyttöön, ne painavat sitä enemmän, mitä enemmän arvioita on. Saavutettavuus, kuten pysäköinti, näkyy reittisivulla erikseen eikä vaikuta pisteisiin.",
     "difficultyTitle": "Miten vaikeus lasketaan",
     "difficultyLead": "Vaikeus lasketaan jokaiselle päivälle erikseen, ja vaikein päivä ratkaisee koko reitin tason. Päivän tason ratkaisee sen vaativin kriteeri.",
     "difficultyCols": {

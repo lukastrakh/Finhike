@@ -55,7 +55,7 @@ export function ElevationProfile({
   const cur = active !== null ? points[active] : null;
 
   return (
-    <figure className="border border-line bg-forest/80 p-4 md:p-5">
+    <figure className="bg-forest/80 p-4 md:p-5">
       <div className="flex items-baseline justify-between gap-3 text-xs text-stone">
         <span>{t("profileRange", { min: format.number(Math.round(geo.min)), max: format.number(Math.round(geo.max)) })}</span>
         <span aria-live="polite" className="font-medium text-snow">
@@ -123,7 +123,7 @@ export function ElevationProfile({
           />
         )}
         {dayBreaksKm.length > 0 && (
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-1 text-[0.625rem] uppercase tracking-wider text-stone">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-1 text-xs text-stone">
             {[0, ...dayBreaksKm].map((km, i) => (
               <span key={km} className="absolute pl-1.5" style={{ left: `${(geo.x(km) / W) * 100}%` }}>
                 {t("day", { day: i + 1 })}

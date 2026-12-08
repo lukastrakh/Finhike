@@ -87,9 +87,8 @@ export function GearListView({
           <Link href={routeHref} className="inline-flex min-h-11 items-center text-sm text-mist hover:text-ember print:hidden">
             {t("backToRoute")}
           </Link>
-          <p className="eyebrow mt-4 text-aurora">{t("eyebrow")}</p>
-          <h1 className="mt-3 max-w-[900px] font-heading text-[clamp(1.75rem,5vw,3.5rem)] font-extrabold uppercase leading-[1.02] [overflow-wrap:anywhere]">
-            {inputs.route.title}
+          <h1 className="mt-4 max-w-[900px] font-heading text-[clamp(1.75rem,5vw,3.5rem)] font-extrabold uppercase leading-[1.02] [overflow-wrap:anywhere]">
+            {t("heading", { route: inputs.route.title })}
           </h1>
           <p className="mt-4 text-mist">
             {[
@@ -104,7 +103,7 @@ export function GearListView({
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex min-h-12 items-center bg-ember px-6 font-heading text-sm font-extrabold uppercase tracking-wide text-ink hover:bg-snow"
+              className="inline-flex min-h-12 items-center bg-ember px-6 font-heading text-sm font-extrabold text-ink hover:bg-snow"
             >
               {t("print")}
             </button>
@@ -146,8 +145,8 @@ export function GearListView({
           </div>
 
           {optionalCount > 0 && (
-            <details className="group mt-12 border border-line bg-forest/60 print:hidden">
-              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 font-heading text-base font-extrabold uppercase tracking-wide hover:bg-canopy [&::-webkit-details-marker]:hidden">
+            <details className="group mt-12 bg-forest/60 print:hidden">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 font-heading text-base font-extrabold hover:bg-canopy [&::-webkit-details-marker]:hidden">
                 <span>
                   {t("optionalTitle")} <span className="font-sans text-sm font-normal normal-case tracking-normal text-mist">({optionalCount})</span>
                 </span>
@@ -175,7 +174,7 @@ export function GearListView({
           <Panel title={t("weightTitle")}>
             <p className="font-heading text-4xl font-extrabold tabular-nums text-ember">{weightText(result.totals.packG, t, format)}</p>
             <p className="mt-1 text-sm text-mist">{t("packTotal")}</p>
-            <h3 className="eyebrow mt-6 text-[0.6875rem] text-stone">{t("perPerson")}</h3>
+            <h3 className="label-sm mt-6 text-stone">{t("perPerson")}</h3>
             <ul className="mt-3 flex flex-col gap-3">
               {result.persons.map((p) => {
                 const g = result.totals.byPerson[p.id] ?? 0;
@@ -241,7 +240,7 @@ function CategoryHeading({
 }) {
   return (
     <div className="flex items-baseline justify-between gap-4 border-b border-line-strong pb-2 break-after-avoid">
-      <h2 id={headingId} className={`font-heading font-extrabold uppercase tracking-wide ${small ? "text-sm text-mist" : "text-lg"}`}>
+      <h2 id={headingId} className={`font-heading font-extrabold ${small ? "text-sm text-mist" : "text-lg"}`}>
         {t(`categories.${id}`)}
       </h2>
       {weight > 0 && <span className="shrink-0 text-sm tabular-nums text-stone">{weightText(weight, t, format)}</span>}
@@ -286,17 +285,17 @@ function Item({
           </span>
           <span className="mt-1 flex flex-wrap items-center gap-2 print:mt-0">
             {item.priority === "essential" && (
-              <span className="border border-ember/60 px-1.5 py-px text-[0.6875rem] font-semibold uppercase tracking-wider text-ember">
+              <span className="border border-ember/60 px-1.5 py-px text-xs font-semibold text-ember">
                 {t("priority.essential")}
               </span>
             )}
             {item.priority === "recommended" && (
-              <span className="border border-line-strong px-1.5 py-px text-[0.6875rem] font-semibold uppercase tracking-wider text-mist">
+              <span className="border border-line-strong px-1.5 py-px text-xs font-semibold text-mist">
                 {t("priority.recommended")}
               </span>
             )}
             {item.worn && (
-              <span className="border border-line-strong px-1.5 py-px text-[0.6875rem] font-semibold uppercase tracking-wider text-mist">{t("worn")}</span>
+              <span className="border border-line-strong px-1.5 py-px text-xs font-semibold text-mist">{t("worn")}</span>
             )}
             {!item.worn && carriers && <span className="text-xs text-stone">{t("carriedBy", { names: carriers })}</span>}
           </span>
@@ -315,14 +314,14 @@ function PartnerCard({ product, t, format }: { product: PartnerProduct; t: T; fo
       href={`/api/kumppani/${product.id}`}
       rel="sponsored noopener"
       target="_blank"
-      className="mb-3.5 ml-9 flex max-w-md items-center gap-3 border border-line bg-forest p-2.5 pr-4 hover:border-mist print:hidden"
+      className="mb-3.5 ml-9 flex max-w-md items-center gap-3 bg-forest p-2.5 pr-4 hover:bg-canopy print:hidden"
     >
       {product.imageUrl && (
         // eslint-disable-next-line @next/next/no-img-element -- partner images come from arbitrary hosts
         <img src={product.imageUrl} alt={product.productName} width={48} height={48} loading="lazy" className="size-12 shrink-0 bg-night object-contain" />
       )}
       <span className="min-w-0 flex-1">
-        <span className="block text-[0.625rem] font-semibold uppercase tracking-wider text-stone">{t("partnerLabel")}</span>
+        <span className="block text-xs font-semibold text-stone">{t("partnerLabel")}</span>
         <span className="block truncate text-sm text-snow">{product.productName}</span>
         <span className="block text-xs text-mist">
           {product.priceEur != null && <>{format.number(product.priceEur, { style: "currency", currency: "EUR" })} · </>}
@@ -357,7 +356,7 @@ function Weather({
           <p className="text-sm text-mist">{t("weatherForecast")}</p>
           <table className="mt-3 w-full text-sm">
             <thead>
-              <tr className="text-left text-[0.6875rem] uppercase tracking-wider text-stone">
+              <tr className="text-left text-xs text-stone">
                 <th scope="col" className="pb-2 font-semibold">{t("forecastDay")}</th>
                 <th scope="col" className="pb-2 font-semibold">{t("forecastTemp")}</th>
                 <th scope="col" className="pb-2 text-right font-semibold">{t("forecastRain")}</th>
@@ -391,8 +390,8 @@ function Weather({
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="border border-line bg-forest p-5 md:p-6 print:mb-6 print:border-0 print:p-0">
-      <h2 className="eyebrow mb-4 text-aurora">{title}</h2>
+    <section className="bg-forest p-5 md:p-6 print:mb-6 print:p-0">
+      <h2 className="label-sm mb-4 text-aurora">{title}</h2>
       {children}
     </section>
   );

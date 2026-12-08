@@ -147,7 +147,7 @@ export function NearbyMap({ config }: { config: MapClientConfig }) {
           {t("nearOpenMap")}
         </Link>
       </div>
-      <div ref={wrapRef} className="relative h-[420px] border border-line bg-forest md:h-[520px]">
+      <div ref={wrapRef} className="relative h-[420px] bg-forest md:h-[520px]">
         <div ref={containerRef} className="h-full w-full" role="region" aria-label={t("nearMapLabel")} />
         {failed && (
           <p role="status" className="absolute inset-0 flex items-center justify-center text-sm text-mist">

@@ -110,13 +110,13 @@ async function PlaceContent({ params }: Pick<PageProps<"/kohteet/[id]">, "params
       <header className="mt-4 flex items-start gap-4">
         <CategoryIcon category={place.category} size={48} className="mt-1 shrink-0" />
         <div>
-          <p className="eyebrow text-aurora">
-            {tc(place.category)}
-            {municipality && <span className="text-stone"> · {municipality}</span>}
-          </p>
-          <h1 className="mt-2 font-heading text-[clamp(1.75rem,4vw,3rem)] font-extrabold uppercase leading-[1.02] tracking-[-0.01em]">
+          <h1 className="font-heading text-[clamp(1.75rem,4vw,3rem)] font-extrabold uppercase leading-[1.02] tracking-[-0.01em]">
             {name}
           </h1>
+          <p className="mt-2 text-mist">
+            <span className="text-aurora">{tc(place.category)}</span>
+            {municipality && <span> · {municipality}</span>}
+          </p>
         </div>
       </header>
 
@@ -204,7 +204,7 @@ async function PlaceContent({ params }: Pick<PageProps<"/kohteet/[id]">, "params
           >
             {t("showOnMap")}
           </Link>
-          <p className="border border-line bg-forest p-4 text-sm text-stone">{t("photosComing")}</p>
+          <p className="bg-forest p-4 text-sm text-stone">{t("photosComing")}</p>
 
           <Section title={t("sources")}>
             <ul className="flex flex-col gap-1 text-sm">
@@ -231,7 +231,7 @@ type T = Awaited<ReturnType<typeof getTranslations<"place">>>;
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="eyebrow mb-4 text-stone">{title}</h2>
+      <h2 className="label-sm mb-4 text-stone">{title}</h2>
       {children}
     </section>
   );

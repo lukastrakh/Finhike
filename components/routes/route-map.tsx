@@ -114,7 +114,7 @@ export function RouteMap({
   }, [inView, config, geometry, bbox, router, t]);
 
   return (
-    <div ref={wrapRef} className="relative h-[360px] border border-line bg-forest md:h-[460px]">
+    <div ref={wrapRef} className="relative h-[360px] bg-forest md:h-[460px]">
       <div ref={containerRef} className="h-full w-full" role="region" aria-label={label} />
       {failed && (
         <p role="status" className="absolute inset-0 flex items-center justify-center text-sm text-mist">

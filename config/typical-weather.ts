@@ -5,17 +5,19 @@
  * Computed 9.12.2026 from FMI daily observations 1991–2020 (open data,
  * stored query fmi::observations::weather::daily::simple) at one reference
  * station per region: Helsinki-Vantaa 100968 (south), Jyväskylä airport
- * 137208 (central), Oulu airport 101786 (north) and Sodankylä Tähtelä
- * 101932 (Lapland).
+ * 137208 (central = west and central Finland), Joensuu airport 101608
+ * (east, added 8.12.2026), Oulu airport 101786 (north) and Sodankylä
+ * Tähtelä 101932 (Lapland). Regions are picked by the route centre
+ * (lib/gear/weather.ts weatherRegion).
  * - maxC / minC: mean daily maximum / minimum temperature.
  * - precipMm: mean monthly precipitation over months with complete data
- *   (Jyväskylä 23 and Oulu 9–10 such years, the others 30).
+ *   (Jyväskylä 23, Oulu 9–10 and Joensuu 9 such years, the others 30).
  * - snow: share of days with snow depth ≥ 1 cm; "usual" ≥ 50 %,
  *   "possible" ≥ 10 %, else "none".
  * - daylightH: astronomical day length on the 15th at the station.
  * Rounded to 0.1; meant for gear advice, not as official climate normals.
  */
-export const weatherRegions = ["south", "central", "north", "lapland"] as const;
+export const weatherRegions = ["south", "central", "east", "north", "lapland"] as const;
 export type WeatherRegion = (typeof weatherRegions)[number];
 
 export type TypicalWeather = {
@@ -71,6 +73,20 @@ const table: Record<WeatherRegion, Row[]> = {
     [5.8, 0.6, 46, "possible", 9.5],
     [0.5, -4.2, 42, "usual", 6],
     [-2.7, -8.8, 34, "usual", 3.7],
+  ],
+  east: [
+    [-5.6, -12, 51, "usual", 5.9],
+    [-5.4, -12.2, 39, "usual", 8.7],
+    [-0.1, -8.1, 40, "usual", 11.5],
+    [6.3, -2.3, 37, "usual", 14.8],
+    [14.1, 3.6, 42, "possible", 17.8],
+    [19, 9.3, 72, "none", 20],
+    [21.9, 12.5, 72, "none", 19],
+    [19.4, 10.8, 67, "none", 16.1],
+    [13.4, 6.3, 65, "none", 12.8],
+    [6, 1, 68, "possible", 9.7],
+    [0.4, -3.9, 59, "usual", 6.7],
+    [-3.1, -8.4, 55, "usual", 4.9],
   ],
   lapland: [
     [-8.1, -17.5, 36, "usual", 3.6],

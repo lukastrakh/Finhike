@@ -17,7 +17,7 @@ export function HomeSearch({ config }: { config: SearchClientConfig }) {
 
   return (
     <>
-      <div className="mx-auto mt-10 flex w-full max-w-[760px] flex-col gap-4">
+      <div className="mt-9 flex w-full max-w-[760px] flex-col gap-4">
         <SearchBox search={search} />
         <div className="flex flex-wrap items-center gap-3">
           <button
@@ -33,11 +33,11 @@ export function HomeSearch({ config }: { config: SearchClientConfig }) {
           <FilterChips search={search} />
         </div>
         {open && (
-          <div className="border border-line bg-forest/90 p-5">
+          <div className="bg-forest/90 p-5">
             <FilterPanel search={search} id="home-filters" />
           </div>
         )}
-        {!search.active && <p className="text-sm text-stone">{t("start")}</p>}
+        {!search.active && <p className="text-sm text-mist">{t("start")}</p>}
       </div>
       {search.active && (
         <div className="mt-12 w-full text-left">

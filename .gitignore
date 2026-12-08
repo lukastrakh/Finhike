@@ -59,3 +59,6 @@ __pycache__/
 # MapLibre worker, copied on npm install (scripts/copy-maplibre-worker.mjs)
 /public/maplibre/
 /tests/gear-scenarios/output/
+
+# Original photos (only optimised copies in public/kuvat are committed)
+/kuvat/

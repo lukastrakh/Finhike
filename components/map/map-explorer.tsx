@@ -394,8 +394,8 @@ export function MapExplorer({ config, searchConfig }: { config: MapClientConfig;
                 <div className="flex items-center gap-3">
                   <CategoryIcon category={selected.category} size={32} />
                   <div>
-                    <div className="eyebrow text-[0.6875rem] text-stone">{tc(selected.category)}</div>
-                    <h2 className="font-heading text-base font-bold uppercase leading-tight">{selectedName}</h2>
+                    <div className="label-sm text-stone">{tc(selected.category)}</div>
+                    <h2 className="font-heading text-base font-bold leading-tight">{selectedName}</h2>
                   </div>
                 </div>
                 <button
@@ -431,7 +431,7 @@ export function MapExplorer({ config, searchConfig }: { config: MapClientConfig;
               <FilterChips search={search} />
             </div>
             {filtersOpen && (
-              <div className="border border-line bg-night/60 p-4">
+              <div className="bg-night/60 p-4">
                 <FilterPanel search={search} id="map-filters" />
               </div>
             )}
@@ -463,7 +463,7 @@ export function MapExplorer({ config, searchConfig }: { config: MapClientConfig;
             <div id="map-layers" className={`${layersOpen ? "flex" : "hidden"} mt-4 flex-col gap-6`}>
               {categoryGroups.map((group) => (
                 <fieldset key={group.key}>
-                  <legend className="eyebrow mb-2 text-[0.6875rem] text-stone">{tg(group.key)}</legend>
+                  <legend className="label-sm mb-2 text-stone">{tg(group.key)}</legend>
                   <ul className="flex flex-col">
                     {group.items.map((cat) => {
                       const on = categories.has(cat);
@@ -491,7 +491,7 @@ export function MapExplorer({ config, searchConfig }: { config: MapClientConfig;
               ))}
 
               <fieldset>
-                <legend className="eyebrow mb-2 text-[0.6875rem] text-stone">{t("layers")}</legend>
+                <legend className="label-sm mb-2 text-stone">{t("layers")}</legend>
                 <label
                   className={`flex min-h-11 cursor-pointer items-center gap-3 border px-3 text-sm ${
                     showRoutes ? "border-line-strong bg-canopy text-snow" : "border-line text-stone"
@@ -545,7 +545,7 @@ export function MapExplorer({ config, searchConfig }: { config: MapClientConfig;
         <div ref={containerRef} className="h-full w-full" role="region" aria-label={t("mapLabel")} />
         {status !== "ready" && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-night/70">
-            <p role="status" className="border border-line bg-forest px-4 py-3 text-sm text-mist">
+            <p role="status" className="bg-night/60 px-4 py-3 text-sm text-mist">
               {status === "error" ? t("loadError") : t("loading")}
             </p>
           </div>

@@ -175,22 +175,22 @@ async function RouteContent({ params, searchParams }: Pick<Props, "params" | "se
 
           <div className="mt-4 flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
             <div className="min-w-0">
-              <p className="eyebrow flex flex-wrap gap-x-3 gap-y-1">
+              <h1 className="font-heading text-[clamp(1.875rem,5vw,3.75rem)] font-extrabold uppercase leading-[1] tracking-[-0.01em] [overflow-wrap:anywhere]">
+                {name}
+              </h1>
+              <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-mist">
                 <span className={route.kind === "official" ? "text-aurora" : "text-lichen"}>
                   {ts(`badge.${route.trustBadge}`)}
                 </span>
-                {region.length > 0 && <span className="text-stone">{region.join(" · ")}</span>}
+                {region.length > 0 && <span>{region.join(" · ")}</span>}
               </p>
-              <h1 className="mt-3 font-heading text-[clamp(1.875rem,5vw,3.75rem)] font-extrabold uppercase leading-[1] tracking-[-0.01em] [overflow-wrap:anywhere]">
-                {name}
-              </h1>
             </div>
             {route.score !== null && (
               <div className="flex shrink-0 items-end gap-3 md:flex-col md:items-end md:gap-1">
                 <span className="font-heading text-[clamp(3.5rem,8vw,6rem)] font-extrabold leading-[0.85] text-snow">
                   {Math.round(route.score)}
                 </span>
-                <span className="pb-1 text-xs uppercase tracking-[0.2em] text-stone md:pb-0">
+                <span className="pb-1 text-xs text-stone md:pb-0">
                   {t("score")} {t("scoreOutOf")}
                 </span>
               </div>
@@ -344,7 +344,7 @@ async function RouteContent({ params, searchParams }: Pick<Props, "params" | "se
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h2 className="eyebrow mb-4 text-stone">{title}</h2>
+      <h2 className="label-sm mb-4 text-stone">{title}</h2>
       {children}
     </section>
   );
@@ -353,8 +353,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Fact({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
   return (
     <div className={`border-b border-r border-line bg-night/50 px-4 py-4 md:px-5 ${wide ? "col-span-2 sm:col-span-1" : ""}`}>
-      <dt className="text-[0.6875rem] uppercase tracking-[0.18em] text-stone">{label}</dt>
-      <dd className="mt-1.5 font-heading text-base font-bold uppercase leading-tight hyphens-auto md:text-lg">{children}</dd>
+      <dt className="text-xs text-stone">{label}</dt>
+      <dd className="mt-1.5 font-heading text-base font-bold leading-tight hyphens-auto md:text-lg">{children}</dd>
     </div>
   );
 }
@@ -393,7 +393,7 @@ function DayByDay({ route, t, format, tc, td }: { route: RouteDetails; t: T; for
         return (
           <li key={s.day} className="grid gap-3 border-b border-line py-5 md:grid-cols-[120px_minmax(0,1fr)_auto] md:gap-6">
             <div>
-              <div className="font-heading text-base font-extrabold uppercase">{t("day", { day: s.day })}</div>
+              <div className="font-heading text-base font-extrabold">{t("day", { day: s.day })}</div>
               <div className="mt-1 inline-flex items-center gap-2 text-xs text-stone">
                 <span aria-hidden="true" className={`inline-block size-2 ${difficultyDot[s.difficulty]}`} />
                 {td(s.difficulty)}
@@ -402,7 +402,7 @@ function DayByDay({ route, t, format, tc, td }: { route: RouteDetails; t: T; for
             <div className="flex min-w-0 flex-col gap-2 text-[0.9375rem]">
               {s.day === 1 && s.from && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="w-20 shrink-0 text-xs uppercase tracking-wider text-stone">{t("from")}</span>
+                  <span className="w-20 shrink-0 text-xs text-stone">{t("from")}</span>
                   {s.from.category === "parking" ? (
                     <span className="text-mist">{s.from.name && !/^\d+$/.test(s.from.name) ? s.from.name : t("parkingUnnamed")}</span>
                   ) : (
@@ -411,7 +411,7 @@ function DayByDay({ route, t, format, tc, td }: { route: RouteDetails; t: T; for
                 </div>
               )}
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="w-20 shrink-0 text-xs uppercase tracking-wider text-stone">
+                <span className="w-20 shrink-0 text-xs text-stone">
                   {s.overnightType ? t("overnight") : t("finish")}
                 </span>
                 {s.overnightType === "wild_camp" ? (
@@ -455,7 +455,7 @@ function OfficialDays({ route, t, format, tc }: { route: RouteDetails; t: T; for
       </p>
       {route.startParking && (
         <p className="text-[0.9375rem] text-mist">
-          <span className="mr-3 text-xs uppercase tracking-wider text-stone">{t("startParking")}</span>
+          <span className="mr-3 text-xs text-stone">{t("startParking")}</span>
           <Link href={`/kohteet/${route.startParking.id}`} className="font-semibold text-snow hover:text-ember">
             {route.startParking.name && !/^\d+$/.test(route.startParking.name) ? route.startParking.name : t("parkingUnnamed")}
           </Link>
@@ -515,7 +515,7 @@ function Scores({ route, config, t, format }: { route: RouteDetails; config: App
 
   return (
     <Section title={t("scores")}>
-      <div className="border border-line bg-forest/80 p-5">
+      <div className="bg-forest/80 p-5">
         <ul className="flex flex-col gap-5">
           {rows.map((r) => (
             <li key={r.key}>

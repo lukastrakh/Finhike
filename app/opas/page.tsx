@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
+import { Photo } from "@/components/photo";
 import { SiteFooter } from "@/components/site-footer";
 import { guideCheckedDate, guideSafetyId, guideTopics } from "@/config/navigation";
+import { guidePhotos, type PhotoSlug } from "@/config/photos";
 import { pageMetadata } from "@/lib/seo/metadata";
 
 /*
@@ -22,6 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function GuidePage() {
   const t = await getTranslations("guide");
+  const tp = await getTranslations("photos");
   const format = await getFormatter();
   const sections: { id: string; data: Section }[] = [
     ...guideTopics.map((id) => ({ id, data: t.raw(`topics.${id}`) as Section })),
@@ -35,16 +38,24 @@ export default async function GuidePage() {
         <header className="relative overflow-hidden border-b border-line">
           <div aria-hidden="true" className="aurora-glow pointer-events-none absolute inset-0" />
           <div className="relative page-wrap pb-12 pt-12 md:pb-16 md:pt-16">
-            <p className="eyebrow text-aurora">{t("eyebrow")}</p>
-            <h1 className="mt-4 max-w-[900px] font-heading text-[clamp(2rem,5vw,4rem)] font-extrabold uppercase leading-[1.02]">{t("title")}</h1>
+            <h1 className="max-w-[900px] font-heading text-[clamp(2rem,5vw,4rem)] font-extrabold uppercase leading-[1.02]">{t("title")}</h1>
             <p className="mt-6 max-w-[680px] text-lg leading-relaxed text-mist">{t("lead")}</p>
           </div>
         </header>
 
         <div className="page-wrap flex flex-col gap-16 py-14 md:py-20">
-          {sections.map(({ id, data }, i) => (
-            <GuideSection key={id} id={id} index={i + 1} data={data} sourcesTitle={t("sourcesTitle")} />
-          ))}
+          {sections.map(({ id, data }) => {
+            const photo = guidePhotos[id];
+            return (
+              <GuideSection
+                key={id}
+                id={id}
+                data={data}
+                sourcesTitle={t("sourcesTitle")}
+                photo={photo ? { slug: photo, alt: tp(photo) } : undefined}
+              />
+            );
+          })}
           <p className="max-w-[760px] border-l-2 border-ember pl-4 text-sm text-mist">{t("checked", { date: checked })}</p>
         </div>
       </main>
@@ -53,17 +64,34 @@ export default async function GuidePage() {
   );
 }
 
-function GuideSection({ id, index, data, sourcesTitle }: { id: string; index: number; data: Section; sourcesTitle: string }) {
+function GuideSection({
+  id,
+  data,
+  sourcesTitle,
+  photo,
+}: {
+  id: string;
+  data: Section;
+  sourcesTitle: string;
+  photo?: { slug: PhotoSlug; alt: string };
+}) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="grid scroll-mt-6 gap-6 border-t border-line-strong pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-14">
       <div>
-        <span aria-hidden="true" className="font-heading text-sm font-extrabold text-ember">
-          {String(index).padStart(2, "0")}
-        </span>
-        <h2 id={`${id}-title`} className="mt-2 font-heading text-[clamp(1.375rem,2.6vw,2rem)] font-extrabold uppercase leading-[1.05]">
+        <h2 id={`${id}-title`} className="font-heading text-[clamp(1.375rem,2.6vw,2rem)] font-extrabold leading-[1.05]">
           {data.title}
         </h2>
         <p className="mt-4 max-w-[520px] leading-relaxed text-mist">{data.lead}</p>
+        {photo && (
+          <Photo
+            slug={photo.slug}
+            sources={[{ variant: "guide" }]}
+            sizes="(min-width: 1024px) 33vw, 100vw"
+            alt={photo.alt}
+            className="photo-fade mt-6 block max-w-[520px] [--fade-x:12%] [--fade-y:16%]"
+            imgClassName="block aspect-[3/2] h-auto w-full object-cover"
+          />
+        )}
       </div>
       <div className="max-w-[820px]">
         <ul className="flex flex-col divide-y divide-line border-y border-line">
@@ -71,7 +99,7 @@ function GuideSection({ id, index, data, sourcesTitle }: { id: string; index: nu
             <Point key={i}>{p}</Point>
           ))}
         </ul>
-        <h3 className="eyebrow mt-6 text-[0.6875rem] text-stone">{sourcesTitle}</h3>
+        <h3 className="mt-6 text-sm font-semibold text-stone">{sourcesTitle}</h3>
         <ul className="mt-2 flex flex-col">
           {data.sources.map((s) => (
             <li key={s.url}>

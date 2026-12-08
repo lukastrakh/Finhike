@@ -98,7 +98,7 @@ export function PlaceMap({
   }, [config, placeId, center, router, t]);
 
   return (
-    <div className="relative h-72 border border-line bg-forest md:h-96">
+    <div className="relative h-72 bg-forest md:h-96">
       <div ref={containerRef} className="h-full w-full" role="region" aria-label={label} />
       {failed && (
         <p role="status" className="absolute inset-0 flex items-center justify-center text-sm text-mist">

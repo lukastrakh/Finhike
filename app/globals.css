@@ -94,11 +94,26 @@
   }
 }
 
-@utility eyebrow {
-  font-size: 0.75rem;
+/* Small field and group label (sentence case: capitals only in page headings). */
+/*
+ * Soft edges for photos outside the hero: the picture fades into the page
+ * background on every side. --fade-x / --fade-y set how far the fade reaches.
+ */
+@utility photo-fade {
+  mask-image:
+    linear-gradient(to right, transparent, #000 var(--fade-x, 8%), #000 calc(100% - var(--fade-x, 8%)), transparent),
+    linear-gradient(to bottom, transparent, #000 var(--fade-y, 18%), #000 calc(100% - var(--fade-y, 18%)), transparent);
+  mask-composite: intersect;
+}
+
+/* Full-width photo breaks: sharp side edges, short fade at top and bottom only. */
+@utility photo-fade-y {
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-y, 12%), #000 calc(100% - var(--fade-y, 12%)), transparent);
+}
+
+@utility label-sm {
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
 }
 
 html {

@@ -43,9 +43,16 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / DAY_MS);
 }
 
-export function weatherRegion(lat: number, config: AppConfig): WeatherRegion {
+/**
+ * Typical-weather region of a route centre: latitude bands, plus the east
+ * (Savo, North Karelia, south Kainuu, e.g. Koli, Kuopio, Joensuu) whose
+ * continental climate follows Joensuu rather than Jyväskylä or coastal Oulu.
+ */
+export function weatherRegion(lat: number, lon: number, config: AppConfig): WeatherRegion {
   const r = config.gearList.regionMinLat;
+  const e = config.gearList.regionEast;
   if (lat >= r.lapland) return "lapland";
+  if (lon >= e.minLon && lat >= e.minLat && lat < e.maxLat) return "east";
   if (lat >= r.north) return "north";
   if (lat >= r.central) return "central";
   return "south";
@@ -105,7 +112,7 @@ export async function gearWeather(
   days: number,
   config: AppConfig,
 ): Promise<GearWeather> {
-  const region = weatherRegion(centre.lat, config);
+  const region = weatherRegion(centre.lat, centre.lon, config);
   const month = Number(startDate.slice(5, 7));
   const base = { region, month, typical: typicalWeather(region, month) };
   const ahead = daysBetween(todayInFinland(), startDate);

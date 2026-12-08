@@ -46,20 +46,20 @@ function ResultCard({
     <>
       <div className="flex items-start justify-between gap-3">
         <span
-          className={`eyebrow text-[0.6875rem] ${route.kind === "official" ? "text-aurora" : "text-lichen"}`}
+          className={`label-sm ${route.kind === "official" ? "text-aurora" : "text-lichen"}`}
         >
           {t(`badge.${route.trustBadge as "official"}`)}
         </span>
         {route.score !== null && (
           <span className="flex flex-col items-end leading-none" aria-label={t("score", { score: Math.round(route.score) })}>
             <span className="font-heading text-xl font-extrabold">{Math.round(route.score)}</span>
-            <span aria-hidden="true" className="mt-1 text-[0.625rem] uppercase tracking-wider text-stone">
+            <span aria-hidden="true" className="mt-1 text-xs text-stone">
               {t("scoreLabel")}
             </span>
           </span>
         )}
       </div>
-      <h3 className="mt-2 font-heading text-base font-bold uppercase leading-tight">{title}</h3>
+      <h3 className="mt-2 font-heading text-base font-bold leading-tight">{title}</h3>
       <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-mist">
         <li className="flex items-center gap-2 text-snow">
           <span aria-hidden="true" className={`inline-block size-2.5 ${difficultyDot[route.difficulty]}`} />
@@ -83,8 +83,8 @@ function ResultCard({
     </>
   );
 
-  const frame = `border transition-colors ${
-    selected ? "border-ember bg-canopy" : "border-line bg-forest/80 hover:border-line-strong hover:bg-canopy"
+  const frame = `transition-colors ${
+    selected ? "bg-canopy shadow-[inset_3px_0_0_var(--color-ember)]" : "bg-forest/80 hover:bg-canopy"
   }`;
   const bodyCls = "block w-full p-4 pb-3 text-left";
   return (
@@ -139,14 +139,14 @@ export function SearchResults({
   if (search.status === "idle") return null;
   if (search.status === "loading")
     return (
-      <div role="status" className="border border-line bg-forest/80 p-4">
+      <div role="status" className="bg-forest/80 p-4">
         <p className="text-sm text-snow">{t("loading")}</p>
         <p className="mt-1 text-xs text-stone">{t("loadingHint")}</p>
       </div>
     );
   if (search.status === "error" || !search.data)
     return (
-      <p role="status" className="border border-line bg-forest/80 p-4 text-sm text-mist">
+      <p role="status" className="bg-forest/80 p-4 text-sm text-mist">
         {t("error")}
       </p>
     );
@@ -158,7 +158,7 @@ export function SearchResults({
   return (
     <section aria-label={t("results")} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 role="status" className="font-heading text-sm font-extrabold uppercase tracking-wide">
+        <h2 role="status" className="font-heading text-sm font-extrabold">
           {t("resultsCount", { count: routes.length })}
         </h2>
         {centre && radiusKm !== null && (

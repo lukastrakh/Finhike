@@ -31,8 +31,7 @@ export default async function AboutPage() {
         <header className="relative overflow-hidden border-b border-line">
           <div aria-hidden="true" className="aurora-glow pointer-events-none absolute inset-0" />
           <div className="relative page-wrap pb-12 pt-12 md:pb-16 md:pt-16">
-            <p className="eyebrow text-aurora">{t("eyebrow")}</p>
-            <h1 className="mt-4 max-w-[900px] font-heading text-[clamp(2rem,5vw,4rem)] font-extrabold uppercase leading-[1.02]">{t("title")}</h1>
+            <h1 className="max-w-[900px] font-heading text-[clamp(2rem,5vw,4rem)] font-extrabold uppercase leading-[1.02]">{t("title")}</h1>
             <p className="mt-6 max-w-[720px] text-lg leading-relaxed text-mist">{t("lead")}</p>
           </div>
         </header>
@@ -50,9 +49,9 @@ export default async function AboutPage() {
           </Block>
 
           <Block id="lahteet" title={t("sourcesTitle")} lead={t("sourcesLead")}>
-            <div className="overflow-x-auto border border-line">
+            <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-left text-sm">
-                <thead className="bg-forest text-[0.6875rem] uppercase tracking-wider text-stone">
+                <thead className="bg-forest text-xs text-stone">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-semibold">{t("sourceCols.source")}</th>
                     <th scope="col" className="px-4 py-3 font-semibold">{t("sourceCols.use")}</th>
@@ -119,11 +118,11 @@ async function ScoreAndDifficulty() {
     <>
       <Block id="pisteet" title={t("scoreTitle")} lead={t("scoreLead")}>
         <p className="text-mist">{t("scoreParts")}</p>
-        <div className="mt-4 grid gap-px border border-line bg-line md:grid-cols-3">
+        <div className="mt-4 grid gap-4 md:grid-cols-3">
           {parts.map((p) => (
             <div key={p.key} className="bg-forest p-5">
               <p className="font-heading text-3xl font-extrabold tabular-nums text-ember">{pct(p.weight)} %</p>
-              <h3 className="mt-2 font-heading text-sm font-extrabold uppercase tracking-wide">{t(`parts.${p.key}.name`)}</h3>
+              <h3 className="mt-2 font-heading text-sm font-extrabold">{t(`parts.${p.key}.name`)}</h3>
               <p className="mt-2 text-sm leading-relaxed text-mist">{t(`parts.${p.key}.text`, p.values)}</p>
             </div>
           ))}
@@ -133,9 +132,9 @@ async function ScoreAndDifficulty() {
       </Block>
 
       <Block id="vaikeus" title={t("difficultyTitle")} lead={t("difficultyLead")}>
-        <div className="overflow-x-auto border border-line">
+        <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-left text-sm">
-            <thead className="bg-forest text-[0.6875rem] uppercase tracking-wider text-stone">
+            <thead className="bg-forest text-xs text-stone">
               <tr>
                 <th scope="col" className="px-4 py-3 font-semibold">{t("difficultyCols.level")}</th>
                 <th scope="col" className="px-4 py-3 font-semibold">{t("difficultyCols.km")}</th>
@@ -164,7 +163,7 @@ async function ScoreAndDifficulty() {
           {t("difficultyWinter", { percent: pct(d.winterDistanceMultiplier) })}
         </p>
         <div className="mt-8 max-w-[820px] border-l-2 border-ember pl-4">
-          <h3 className="font-heading text-sm font-extrabold uppercase tracking-wide">{t("reliabilityTitle")}</h3>
+          <h3 className="font-heading text-sm font-extrabold">{t("reliabilityTitle")}</h3>
           <p className="mt-2 leading-relaxed text-mist">{t("reliability")}</p>
         </div>
       </Block>
@@ -177,7 +176,7 @@ function Block({ id, title, lead, children }: { id: string; title: string; lead?
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="grid scroll-mt-6 gap-6 border-t border-line-strong pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-14">
       <div>
-        <h2 id={`${id}-title`} className="font-heading text-[clamp(1.375rem,2.6vw,2rem)] font-extrabold uppercase leading-[1.05]">{title}</h2>
+        <h2 id={`${id}-title`} className="font-heading text-[clamp(1.375rem,2.6vw,2rem)] font-extrabold leading-[1.05]">{title}</h2>
         {lead && <p className="mt-4 max-w-[520px] leading-relaxed text-mist">{lead}</p>}
       </div>
       <div className="min-w-0">{children}</div>

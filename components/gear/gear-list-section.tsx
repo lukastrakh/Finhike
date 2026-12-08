@@ -48,7 +48,7 @@ export function GearListSection({
       <div className="relative page-wrap py-14 md:py-20">
         <div className="flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
           <div className="max-w-[560px]">
-            <h2 className="font-heading text-[clamp(1.5rem,3.5vw,2.5rem)] font-extrabold uppercase leading-[1.02]">{title}</h2>
+            <h2 className="font-heading text-[clamp(1.5rem,3.5vw,2.5rem)] font-extrabold leading-[1.02]">{title}</h2>
             <p className="mt-4 leading-relaxed text-mist">{text}</p>
           </div>
           {!open && (
@@ -57,7 +57,7 @@ export function GearListSection({
               onClick={() => setOpen(true)}
               aria-expanded={open}
               aria-controls="varustelista-lomake"
-              className="inline-flex min-h-16 w-full items-center justify-center bg-ember px-10 font-heading text-base font-extrabold uppercase tracking-wide text-ink hover:bg-snow md:w-auto md:text-lg"
+              className="inline-flex min-h-16 w-full items-center justify-center bg-ember px-10 font-heading text-base font-extrabold text-ink hover:bg-snow md:w-auto md:text-lg"
             >
               {tr("makeGearList")} →
             </button>
@@ -147,10 +147,10 @@ function GearForm({
     setBusy(false);
   }
 
-  const field = "eyebrow mb-2 block text-[0.6875rem] text-stone";
+  const field = "label-sm mb-2 block text-stone";
   return (
-    <form id="varustelista-lomake" onSubmit={submit} className="mt-10 border border-line-strong bg-forest/90 p-5 md:p-8" aria-busy={busy}>
-      <h3 className="font-heading text-lg font-extrabold uppercase tracking-wide">{t("formTitle")}</h3>
+    <form id="varustelista-lomake" onSubmit={submit} className="mt-10 bg-forest/90 p-5 md:p-8" aria-busy={busy}>
+      <h3 className="font-heading text-lg font-extrabold">{t("formTitle")}</h3>
       <p className="mt-2 text-sm text-mist">{t("formIntro")}</p>
 
       <fieldset disabled={busy} className="mt-8 grid gap-8 md:grid-cols-2">
@@ -213,7 +213,7 @@ function GearForm({
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex min-h-14 items-center justify-center bg-ember px-10 font-heading text-base font-extrabold uppercase tracking-wide text-ink hover:bg-snow disabled:cursor-wait disabled:opacity-70"
+          className="inline-flex min-h-14 items-center justify-center bg-ember px-10 font-heading text-base font-extrabold text-ink hover:bg-snow disabled:cursor-wait disabled:opacity-70"
         >
           {busy ? t("working") : t("submit")}
         </button>
@@ -292,7 +292,7 @@ function Stepper({
   const btn = "flex size-12 items-center justify-center text-xl text-snow hover:bg-canopy disabled:opacity-30";
   return (
     <div role="group" aria-label={label}>
-      <span className="eyebrow mb-2 block text-[0.6875rem] text-stone" aria-hidden="true">
+      <span className="label-sm mb-2 block text-stone" aria-hidden="true">
         {label}
       </span>
       <div className="flex items-center border border-line-strong">

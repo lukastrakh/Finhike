@@ -314,13 +314,13 @@ export const appConfigSchema = z.object({
     reasoningEffort: z.enum(["low", "medium", "high"]),
     /** Typical-weather regions by latitude of the route centre: at or above → central, north, Lapland. */
     regionMinLat: z.object({ central: z.number(), north: z.number(), lapland: z.number() }),
+    /** East (Savo, Karelia, south Kainuu): centre east of minLon between these latitudes, instead of central/north. */
+    regionEast: z.object({ minLon: z.number(), minLat: z.number(), maxLat: z.number() }),
   }),
   home: z.object({
     /** featured_examples.key of the example route and gear list (scripts/home/pick-example.ts). */
     exampleKey: z.string().min(1),
-    /** "Miten se toimii": rows of the example gear list shown by item_key (in this order, if present). */
-    gearExcerptKeys: z.array(z.string()).min(1),
-    /** "Automaattinen varustelista": categories of the example list shown in full. */
+    /** Home gear section: categories of the example list shown. */
     gearExcerptCategories: z.array(z.string()).min(1),
     /** Example rows shown when a category is cut short. */
     gearCategoryMaxRows: z.number().int().positive(),
@@ -535,11 +535,11 @@ export const defaultAppConfig: AppConfig = {
     childCarryMaxItemG: 300,
     reasoningEffort: "low",
     regionMinLat: { central: 61.8, north: 63.8, lapland: 65.8 },
+    regionEast: { minLon: 27.5, minLat: 61.8, maxLat: 64.3 },
   },
 
   home: {
     exampleKey: "home",
-    gearExcerptKeys: ["sleeping_bag", "headlamp", "water_treatment", "rain_jacket", "insect_repellent"],
     gearExcerptCategories: ["sleeping", "kitchen", "first_aid"],
     gearCategoryMaxRows: 5,
     sharedItemsShown: 3,

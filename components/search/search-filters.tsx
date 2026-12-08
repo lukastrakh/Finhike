@@ -94,7 +94,7 @@ export function FilterChips({ search }: { search: TripSearch }) {
 function Group({ legend, children }: { legend: string; children: ReactNode }) {
   return (
     <fieldset className="min-w-0">
-      <legend className="eyebrow mb-2 text-[0.6875rem] text-stone">{legend}</legend>
+      <legend className="label-sm mb-2 text-stone">{legend}</legend>
       <div className="flex flex-wrap gap-2">{children}</div>
     </fieldset>
   );
@@ -194,7 +194,7 @@ export function FilterPanel({ search, id }: { search: TripSearch; id: string }) 
       </Group>
 
       <fieldset className="min-w-0">
-        <legend className="eyebrow mb-2 text-[0.6875rem] text-stone">{t("distance")}</legend>
+        <legend className="label-sm mb-2 text-stone">{t("distance")}</legend>
         <form
           className="flex flex-wrap gap-2"
           onSubmit={(e) => {
@@ -277,7 +277,7 @@ export function FilterPanel({ search, id }: { search: TripSearch; id: string }) 
             ))}
           </Group>
           <div>
-            <label htmlFor={`${id}-score`} className="eyebrow mb-2 flex justify-between text-[0.6875rem] text-stone">
+            <label htmlFor={`${id}-score`} className="label-sm mb-2 flex justify-between text-stone">
               <span>{t("minScore")}</span>
               <span className="text-snow">{shownScore ? t("minScoreValue", { score: shownScore }) : t("minScoreAny")}</span>
             </label>
