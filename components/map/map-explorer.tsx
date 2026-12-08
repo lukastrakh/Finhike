@@ -142,6 +142,9 @@ export function MapExplorer({ config, searchConfig }: { config: MapClientConfig;
           await Promise.all([loadMapLibre(), loadDarkStyle()]);
         if (cancelled || !containerRef.current) return;
 
+        // A remount (Fast Refresh, StrictMode) creates a new map while status may still
+        // be "ready" from the old one: effects must wait for this map's layers.
+        setStatus("loading");
         map = new Map({
           container: containerRef.current,
           style,
@@ -286,12 +289,14 @@ export function MapExplorer({ config, searchConfig }: { config: MapClientConfig;
 
   useEffect(() => {
     if (status !== "ready") return;
-    mapRef.current?.setLayoutProperty(LAYER_ROUTES, "visibility", showRoutes ? "visible" : "none");
+    const map = mapRef.current;
+    if (map?.getLayer(LAYER_ROUTES)) map.setLayoutProperty(LAYER_ROUTES, "visibility", showRoutes ? "visible" : "none");
   }, [showRoutes, status]);
 
   useEffect(() => {
     if (status !== "ready") return;
-    mapRef.current?.setFilter(LAYER_SELECTED, selectedFilter(selected?.id ?? null));
+    const map = mapRef.current;
+    if (map?.getLayer(LAYER_SELECTED)) map.setFilter(LAYER_SELECTED, selectedFilter(selected?.id ?? null));
   }, [selected, status]);
 
   // Search results on the map.
@@ -305,8 +310,9 @@ export function MapExplorer({ config, searchConfig }: { config: MapClientConfig;
     if (status !== "ready") return;
     const map = mapRef.current;
     const filter = ["==", ["get", "slug"], selectedRoute?.slug ?? ""] as ["==", ["get", string], string];
-    map?.setFilter(LAYER_RESULT_SELECTED, filter);
-    map?.setFilter(LAYER_RESULT_CASING, filter);
+    for (const id of [LAYER_RESULT_SELECTED, LAYER_RESULT_CASING]) {
+      if (map?.getLayer(id)) map.setFilter(id, filter);
+    }
   }, [selectedRoute, status]);
 
   // Fit the map to the selected route, or to all results when they arrive.

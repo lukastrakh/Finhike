@@ -1,0 +1,555 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { Suspense, type ReactNode } from "react";
+
+import { CategoryIcon } from "@/components/category-icon";
+import { ElevationProfile } from "@/components/routes/elevation-profile";
+import { GearListButton } from "@/components/routes/gear-list-button";
+import { RouteMap } from "@/components/routes/route-map";
+import { SiteFooter } from "@/components/site-footer";
+import type { AppConfig } from "@/config/app-config";
+import { getCachedAppConfig } from "@/lib/config/cached-app-config";
+import { descriptionRequest, getRouteDescription } from "@/lib/routes/description";
+import { getRouteDetails, type RouteDetails } from "@/lib/routes/details";
+import { routeTitle } from "@/lib/routes/title";
+import { hasFilters, parseSearchParams, toSearchParams } from "@/lib/search/filters";
+
+/*
+ * Route page (SPEC "Reittisivu"). Like the place page: static shell, the
+ * route streams in at request time (getRouteDetails is cached per route and
+ * pace). The search filters may ride along in the query string: their
+ * duration sets the pace of an official route, and the back link returns to
+ * the same results.
+ */
+
+type Props = PageProps<"/reitit/[slug]">;
+type T = Awaited<ReturnType<typeof getTranslations<"route">>>;
+type F = Awaited<ReturnType<typeof getFormatter>>;
+
+const difficultyDot = { easy: "bg-difficulty-easy", moderate: "bg-difficulty-moderate", hard: "bg-difficulty-hard" };
+const OVERNIGHT_CATEGORIES = new Set(["lean_to", "kota", "wilderness_hut", "reservable_hut", "camp_site"]);
+
+/** Search filters in the query string; their duration is the pace for official routes. */
+async function searchContext(searchParams: Props["searchParams"], config: AppConfig) {
+  const sp = await searchParams;
+  const filters = parseSearchParams(
+    { get: (k) => (typeof sp[k] === "string" ? (sp[k] as string) : null) },
+    config.search.driveTimesMin,
+  );
+  const nights =
+    filters.nights === undefined ? null : filters.nights === 3 ? config.search.multiNightBuildNights : filters.nights;
+  return { filters, nights };
+}
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const { slug } = await props.params;
+  const { nights } = await searchContext(props.searchParams, await getCachedAppConfig());
+  const route = await getRouteDetails(slug, nights);
+  if (!route) return {};
+  const t = await getTranslations("route");
+  const ts = await getTranslations("search");
+  const td = await getTranslations("difficulty");
+  const format = await getFormatter();
+  const length = format.number(route.lengthKm, { maximumFractionDigits: 1 });
+  const days = route.days === 1 ? t("dayTrip") : ts("days", { count: route.days });
+  const name = routeTitle(route, ts);
+  return {
+    title: t("metaTitle", { name, length, days }),
+    description: t("metaDescription", {
+      difficulty: td(route.difficulty),
+      shape: ts(`shapes.${route.shape}`).toLowerCase(),
+      length,
+      days,
+    }),
+    // Generated routes expire; only official (and later curated) routes are indexed.
+    robots: route.kind === "generated" ? { index: false } : undefined,
+  };
+}
+
+export default function RoutePage(props: Props) {
+  return (
+    <>
+      <main id="sisalto" className="flex-1">
+        <Suspense fallback={<RouteSkeleton />}>
+          <RouteContent params={props.params} searchParams={props.searchParams} />
+        </Suspense>
+      </main>
+      <SiteFooter />
+    </>
+  );
+}
+
+function RouteSkeleton() {
+  return (
+    <div className="mx-auto max-w-[1200px] px-5 py-12 md:px-8" aria-hidden="true">
+      <div className="h-4 w-48 bg-canopy" />
+      <div className="mt-6 h-14 w-2/3 bg-canopy" />
+      <div className="mt-10 grid grid-cols-2 gap-px md:grid-cols-5">
+        {Array.from({ length: 5 }, (_, i) => (
+          <div key={i} className="h-20 bg-forest" />
+        ))}
+      </div>
+      <div className="mt-10 h-96 bg-forest" />
+    </div>
+  );
+}
+
+async function RouteContent({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
+  const { slug } = await params;
+  const config = await getCachedAppConfig();
+  const { filters, nights } = await searchContext(searchParams, config);
+  const route = await getRouteDetails(slug, nights);
+  if (!route) notFound();
+
+  const t = await getTranslations("route");
+  const ts = await getTranslations("search");
+  const td = await getTranslations("difficulty");
+  const tc = await getTranslations("categories");
+  const format = await getFormatter();
+  const km = (v: number) => format.number(v, { maximumFractionDigits: 1 });
+
+  const name = routeTitle(route, ts, km);
+  const fromSearch = hasFilters(filters);
+  const mapHref = `/kartta?${toSearchParams({ ...filters, route: route.slug }).toString()}`;
+  const region = [
+    ...route.protectedAreas.slice(0, 1).map((p) => p.name),
+    route.municipality,
+  ].filter((v): v is string => Boolean(v));
+  const wildCamp = route.stages.some((s) => s.overnightType === "wild_camp");
+  const dayBreaks = route.stages.slice(0, -1).reduce<number[]>((acc, s) => {
+    acc.push((acc.at(-1) ?? 0) + s.lengthKm);
+    return acc;
+  }, []);
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "TouristTrip",
+    name,
+    touristType: "Hiking",
+    ...(route.municipality
+      ? { contentLocation: { "@type": "Place", address: { "@type": "PostalAddress", addressLocality: route.municipality, addressCountry: "FI" } } }
+      : {}),
+  };
+
+  return (
+    <article>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+
+      {/* Header with the aurora glow of the home hero */}
+      <header className="relative overflow-hidden border-b border-line">
+        <div aria-hidden="true" className="aurora-glow pointer-events-none absolute inset-0" />
+        <div className="relative mx-auto max-w-[1200px] px-5 pb-10 pt-6 md:px-8 md:pb-14 md:pt-10">
+          <Link
+            href={fromSearch ? mapHref : "/kartta"}
+            className="inline-flex min-h-11 items-center text-sm text-mist hover:text-ember"
+          >
+            {fromSearch ? t("backToSearch") : t("backToMap")}
+          </Link>
+
+          <div className="mt-4 flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
+            <div className="min-w-0">
+              <p className="eyebrow flex flex-wrap gap-x-3 gap-y-1">
+                <span className={route.kind === "official" ? "text-aurora" : "text-lichen"}>
+                  {ts(`badge.${route.trustBadge}`)}
+                </span>
+                {region.length > 0 && <span className="text-stone">{region.join(" · ")}</span>}
+              </p>
+              <h1 className="mt-3 font-heading text-[clamp(1.875rem,5vw,3.75rem)] font-extrabold uppercase leading-[1] tracking-[-0.01em] [overflow-wrap:anywhere]">
+                {name}
+              </h1>
+            </div>
+            {route.score !== null && (
+              <div className="flex shrink-0 items-end gap-3 md:flex-col md:items-end md:gap-1">
+                <span className="font-heading text-[clamp(3.5rem,8vw,6rem)] font-extrabold leading-[0.85] text-snow">
+                  {Math.round(route.score)}
+                </span>
+                <span className="pb-1 text-xs uppercase tracking-[0.2em] text-stone md:pb-0">
+                  {t("score")} {t("scoreOutOf")}
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Key facts */}
+          <dl aria-label={t("facts")} className="mt-10 grid grid-cols-2 border-l border-t border-line sm:grid-cols-3 xl:grid-cols-5">
+            <Fact label={t("length")}>{t("kmValue", { value: km(route.lengthKm) })}</Fact>
+            <Fact label={t("days")}>{route.days === 1 ? t("dayTrip") : ts("days", { count: route.days })}</Fact>
+            <Fact label={t("difficulty")}>
+              <span className="inline-flex items-center gap-2.5">
+                <span aria-hidden="true" className={`inline-block size-3 ${difficultyDot[route.difficulty]}`} />
+                {td(route.difficulty)}
+              </span>
+            </Fact>
+            <Fact label={t("ascent")}>{route.ascentM === null ? "–" : t("mValue", { value: format.number(route.ascentM) })}</Fact>
+            <Fact label={t("shape")} wide>
+              {ts(`shapes.${route.shape}`)}
+            </Fact>
+          </dl>
+
+          <div className="mt-8 flex flex-wrap gap-3">
+            <a
+              href="#varustelista"
+              className="inline-flex min-h-12 items-center bg-ember px-6 text-sm font-semibold text-ink hover:bg-snow"
+            >
+              {t("makeGearList")}
+            </a>
+            <Link
+              href={mapHref}
+              className="inline-flex min-h-12 items-center border border-line-strong bg-night/60 px-5 text-sm font-medium text-snow hover:border-snow"
+            >
+              {t("showOnMap")}
+            </Link>
+            <a
+              href={`/reitit/${route.slug}/gpx`}
+              download
+              className="inline-flex min-h-12 items-center border border-line-strong bg-night/60 px-5 text-sm font-medium text-snow hover:border-snow"
+            >
+              {t("downloadGpx")}
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto grid max-w-[1200px] gap-12 px-5 py-12 md:px-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14">
+        <div className="flex min-w-0 flex-col gap-12">
+          <Section title={t("dayByDay")}>
+            {route.stages.length > 0 ? (
+              <DayByDay route={route} t={t} format={format} tc={tc} td={td} />
+            ) : (
+              <OfficialDays route={route} t={t} format={format} tc={tc} />
+            )}
+          </Section>
+
+          <Section title={t("map")}>
+            <RouteMap config={config.map} geometry={route.geometry} bbox={route.bbox} label={t("mapLabel", { name })} />
+          </Section>
+
+          <Section title={t("profile")}>
+            {route.profile.length > 1 ? (
+              <ElevationProfile points={route.profile} dayBreaksKm={dayBreaks} totalKm={route.lengthKm} ascentM={route.ascentM} minSpanM={config.routePage.profileMinSpanM} />
+            ) : (
+              <p className="text-mist">{t("profileNone")}</p>
+            )}
+          </Section>
+
+          <Section title={t("description")}>
+            <Suspense fallback={<p className="text-mist">{t("aiPending")}</p>}>
+              <Description route={route} config={config} />
+            </Suspense>
+            {route.official?.description && (
+              <details className="mt-6 border-t border-line pt-4">
+                <summary className="min-h-10 cursor-pointer text-sm font-medium text-mist hover:text-snow">
+                  {t("sourceDescription")}
+                </summary>
+                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-stone">{route.official.description}</p>
+              </details>
+            )}
+          </Section>
+        </div>
+
+        <aside className="flex min-w-0 flex-col gap-10">
+          <Scores route={route} config={config} t={t} format={format} />
+
+          <Section title={t("notes")}>
+            <ul className="flex flex-col gap-4 text-[0.9375rem] leading-relaxed text-mist">
+              <Note>
+                {route.connectorKm > 0 ? t("unmarked", { km: km(route.connectorKm) }) : t("unmarkedNone")}
+              </Note>
+              {wildCamp && <Note accent>{t("wildCampNote")}</Note>}
+              {route.protectedAreas.length > 0 && (
+                <Note>
+                  {t("protectedNote")}{" "}
+                  <span className="text-stone">
+                    {route.protectedAreas.map((p) => `${p.name} (${t(`protectedKinds.${p.kind}`)})`).join(", ")}
+                  </span>
+                </Note>
+              )}
+              {route.season === "winter" && <Note>{t("winterNote")}</Note>}
+            </ul>
+          </Section>
+
+          <Section title={t("trust")}>
+            <p className="text-[0.9375rem] leading-relaxed text-mist">{t(`trustText.${route.trustBadge}`)}</p>
+            {route.kind === "generated" && route.expiresAt && (
+              <p className="mt-3 text-xs text-stone">
+                {t("generatedAt", {
+                  date: format.dateTime(new Date(route.createdAt), { dateStyle: "medium" }),
+                  date2: format.dateTime(new Date(route.expiresAt), { dateStyle: "medium" }),
+                })}
+              </p>
+            )}
+          </Section>
+
+          <Section title={t("sources")}>
+            <p className="text-xs leading-relaxed text-stone">{t("sourcesText")}</p>
+            {route.official && (
+              <a
+                href={`https://www.lipas.fi/liikuntapaikat/${route.official.lipasId}`}
+                rel="noopener noreferrer"
+                target="_blank"
+                className="mt-3 inline-flex min-h-11 items-center text-sm text-mist hover:text-ember"
+              >
+                {t("sourceLipas", { id: route.official.lipasId })} ↗
+              </a>
+            )}
+          </Section>
+        </aside>
+      </div>
+
+      {/* Gear list call to action (the list itself comes in phase 1 step 8) */}
+      <section id="varustelista" className="relative scroll-mt-20 overflow-hidden border-t border-line">
+        <div aria-hidden="true" className="aurora-glow-band pointer-events-none absolute inset-0" />
+        <div className="relative mx-auto flex max-w-[1200px] flex-col items-start gap-6 px-5 py-14 md:flex-row md:items-center md:justify-between md:px-8 md:py-20">
+          <div className="max-w-[560px]">
+            <h2 className="font-heading text-[clamp(1.5rem,3.5vw,2.5rem)] font-extrabold uppercase leading-[1.02]">
+              {t("gearBandTitle")}
+            </h2>
+            <p className="mt-4 leading-relaxed text-mist">{t("gearBandText")}</p>
+          </div>
+          <GearListButton label={t("makeGearList")} comingText={t("gearListComing")} />
+        </div>
+      </section>
+    </article>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h2 className="eyebrow mb-4 text-stone">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Fact({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
+  return (
+    <div className={`border-b border-r border-line bg-night/50 px-4 py-4 md:px-5 ${wide ? "col-span-2 sm:col-span-1" : ""}`}>
+      <dt className="text-[0.6875rem] uppercase tracking-[0.18em] text-stone">{label}</dt>
+      <dd className="mt-1.5 font-heading text-base font-bold uppercase leading-tight hyphens-auto md:text-lg">{children}</dd>
+    </div>
+  );
+}
+
+function Note({ children, accent }: { children: ReactNode; accent?: boolean }) {
+  return (
+    <li className="flex gap-3">
+      <span aria-hidden="true" className={`mt-2 size-1.5 shrink-0 ${accent ? "bg-ember" : "bg-aurora"}`} />
+      <span>{children}</span>
+    </li>
+  );
+}
+
+type TC = Awaited<ReturnType<typeof getTranslations<"categories">>>;
+type TD = Awaited<ReturnType<typeof getTranslations<"difficulty">>>;
+
+function PlaceLink({ place, tc }: { place: { id: string; name: string | null; category: RouteDetails["placesAlong"][number]["category"] }; tc: TC }) {
+  return (
+    <Link href={`/kohteet/${place.id}`} className="inline-flex items-center gap-2 font-semibold text-snow hover:text-ember">
+      <CategoryIcon category={place.category} size={22} className="shrink-0" />
+      <span>
+        {place.name ?? tc(place.category)}
+        {place.name && <span className="ml-2 text-xs font-normal text-stone">{tc(place.category)}</span>}
+      </span>
+    </Link>
+  );
+}
+
+function DayByDay({ route, t, format, tc, td }: { route: RouteDetails; t: T; format: F; tc: TC; td: TD }) {
+  const km = (v: number) => format.number(v, { maximumFractionDigits: 1 });
+  const last = route.stages.length;
+  return (
+    <ol className="flex flex-col border-t border-line">
+      {route.stages.map((s) => {
+        const isLast = s.day === last;
+        return (
+          <li key={s.day} className="grid gap-3 border-b border-line py-5 md:grid-cols-[120px_minmax(0,1fr)_auto] md:gap-6">
+            <div>
+              <div className="font-heading text-base font-extrabold uppercase">{t("day", { day: s.day })}</div>
+              <div className="mt-1 inline-flex items-center gap-2 text-xs text-stone">
+                <span aria-hidden="true" className={`inline-block size-2 ${difficultyDot[s.difficulty]}`} />
+                {td(s.difficulty)}
+              </div>
+            </div>
+            <div className="flex min-w-0 flex-col gap-2 text-[0.9375rem]">
+              {s.day === 1 && s.from && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="w-20 shrink-0 text-xs uppercase tracking-wider text-stone">{t("from")}</span>
+                  {s.from.category === "parking" ? (
+                    <span className="text-mist">{s.from.name && !/^\d+$/.test(s.from.name) ? s.from.name : t("parkingUnnamed")}</span>
+                  ) : (
+                    <PlaceLink place={s.from} tc={tc} />
+                  )}
+                </div>
+              )}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="w-20 shrink-0 text-xs uppercase tracking-wider text-stone">
+                  {s.overnightType ? t("overnight") : t("finish")}
+                </span>
+                {s.overnightType === "wild_camp" ? (
+                  <span className="text-snow">
+                    {t("wildCamp")}
+                    {s.endPoint && (
+                      <span className="ml-2 text-xs text-stone">
+                        {t("wildCampAt", { lat: s.endPoint.lat.toFixed(4), lon: s.endPoint.lon.toFixed(4) })}
+                      </span>
+                    )}
+                  </span>
+                ) : s.to && s.to.category !== "parking" ? (
+                  <PlaceLink place={s.to} tc={tc} />
+                ) : (
+                  <span className="text-mist">
+                    {isLast && route.shape !== "point_to_point" ? t("returnToStart") : (s.to?.name && !/^\d+$/.test(s.to.name) ? s.to.name : t("parkingUnnamed"))}
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="text-sm text-mist md:text-right">
+              <div className="font-heading text-lg font-bold text-snow">{t("kmValue", { value: km(s.lengthKm) })}</div>
+              <div>
+                {t("ascent")} {s.ascentM === null ? "–" : t("mValue", { value: format.number(s.ascentM) })}
+              </div>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function OfficialDays({ route, t, format, tc }: { route: RouteDetails; t: T; format: F; tc: TC }) {
+  const km = (v: number) => format.number(v, { maximumFractionDigits: 1 });
+  const overnights = route.placesAlong.filter((p) => OVERNIGHT_CATEGORIES.has(p.category));
+  return (
+    <div className="flex flex-col gap-5">
+      <p className="text-[0.9375rem] leading-relaxed text-mist">
+        {t("officialDays", { days: route.days, km: km(route.lengthKm / route.days) })}
+      </p>
+      {route.startParking && (
+        <p className="text-[0.9375rem] text-mist">
+          <span className="mr-3 text-xs uppercase tracking-wider text-stone">{t("startParking")}</span>
+          <Link href={`/kohteet/${route.startParking.id}`} className="font-semibold text-snow hover:text-ember">
+            {route.startParking.name && !/^\d+$/.test(route.startParking.name) ? route.startParking.name : t("parkingUnnamed")}
+          </Link>
+          <span className="ml-2 text-xs text-stone">
+            {t("startParkingDistance", {
+              distance: format.number(route.startParking.distanceM, { style: "unit", unit: "meter" }),
+            })}
+          </span>
+        </p>
+      )}
+      <div>
+        <h3 className="mb-2 text-sm font-semibold text-snow">{t("overnightAlong")}</h3>
+        {overnights.length ? (
+          <ul className="border-t border-line">
+            {overnights.map((p) => (
+              <li key={p.id} className="flex items-center justify-between gap-4 border-b border-line py-3 text-[0.9375rem]">
+                <PlaceLink place={p} tc={tc} />
+                <span className="shrink-0 text-sm text-stone">{t("atKm", { km: km(p.km) })}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-mist">{t("overnightAlongNone")}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Scores({ route, config, t, format }: { route: RouteDetails; config: AppConfig; t: T; format: F }) {
+  const sub = route.subscores;
+  if (!sub || route.score === null) return null;
+  const raw = sub.raw ?? {};
+  const pct = (v: number | null | undefined) => (v === null || v === undefined ? null : format.number(Math.round(v * 100)));
+  const n = (v: number | null | undefined) =>
+    v === null || v === undefined ? null : format.number(v, { maximumFractionDigits: 1 });
+  const rows = (
+    [
+      ["scenery", [
+        pct(raw.near_water_share) !== null && t("raw.nearWater", { share: pct(raw.near_water_share)! }),
+        n(raw.viewpoints_per_10km) !== null && t("raw.viewpoints", { value: n(raw.viewpoints_per_10km)! }),
+        pct(raw.protected_share) !== null && t("raw.protected", { share: pct(raw.protected_share)! }),
+      ]],
+      ["tranquility", [
+        pct(raw.off_road_share) !== null && t("raw.offRoad", { share: pct(raw.off_road_share)! }),
+        n(raw.settlement_m) !== null && t("raw.settlement", { value: format.number(Math.round(raw.settlement_m!)) }),
+        n(raw.crossings_per_10km) !== null && t("raw.crossings", { value: n(raw.crossings_per_10km)! }),
+      ]],
+      ["services", [
+        n(raw.sites_per_10km) !== null && t("raw.sites", { value: n(raw.sites_per_10km)! }),
+        n(raw.campfires_per_10km) !== null && t("raw.campfires", { value: n(raw.campfires_per_10km)! }),
+        n(raw.water_per_10km) !== null && t("raw.water", { value: n(raw.water_per_10km)! }),
+        n(raw.toilets_per_10km) !== null && t("raw.toilets", { value: n(raw.toilets_per_10km)! }),
+      ]],
+    ] as const
+  ).map(([key, lines]) => ({ key, value: sub[key] ?? null, lines: lines.filter((l): l is string => Boolean(l)) }));
+
+  return (
+    <Section title={t("scores")}>
+      <div className="border border-line bg-forest/80 p-5">
+        <ul className="flex flex-col gap-5">
+          {rows.map((r) => (
+            <li key={r.key}>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-sm font-semibold text-snow">
+                  {t(`subscores.${r.key}`)}
+                  <span className="ml-2 text-xs font-normal text-stone">
+                    {t("weight", { weight: Math.round(config.scoring.weights[r.key] * 100) })}
+                  </span>
+                </span>
+                <span className="font-heading text-xl font-extrabold">{r.value === null ? "–" : Math.round(r.value)}</span>
+              </div>
+              <div
+                className="mt-2 h-1.5 bg-line"
+                role="meter"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={r.value ?? 0}
+                aria-label={t(`subscores.${r.key}`)}
+              >
+                <div className="h-full bg-aurora" style={{ width: `${Math.max(0, Math.min(100, r.value ?? 0))}%` }} />
+              </div>
+              {r.lines.length > 0 && (
+                <ul className="mt-2 flex flex-col gap-0.5 text-xs leading-relaxed text-stone">
+                  {r.lines.map((l) => (
+                    <li key={l}>{l}</li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-5 border-t border-line pt-4 text-xs leading-relaxed text-stone">
+          {t("scoreExplain")} {t("scoreTypical")}
+        </p>
+      </div>
+    </Section>
+  );
+}
+
+async function Description({ route, config }: { route: RouteDetails; config: AppConfig }) {
+  const t = await getTranslations("route");
+  let text: string;
+  try {
+    text = await getRouteDescription(descriptionRequest(route), config);
+  } catch (err) {
+    console.error("route description failed:", err instanceof Error ? err.message : err);
+    return <p className="text-mist">{t("aiUnavailable")}</p>;
+  }
+  return (
+    <div>
+      <p className="mb-3 inline-flex items-center gap-2 border border-aurora/40 bg-aurora/10 px-2.5 py-1 text-xs font-medium text-aurora">
+        <span aria-hidden="true">✦</span>
+        {t("aiLabel")}
+      </p>
+      {text.split(/\n{2,}/).map((para, i) => (
+        <p key={i} className="mt-3 max-w-[68ch] leading-relaxed text-mist first:mt-0">
+          {para}
+        </p>
+      ))}
+    </div>
+  );
+}

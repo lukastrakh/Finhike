@@ -112,6 +112,8 @@ export const appConfigSchema = z.object({
   }),
 
   wildCamping: z.object({
+    /** Candidates keep this far from protected areas (m): no wild camping in national parks or reserves (SPEC). */
+    minDistanceFromProtectedM: z.number().nonnegative(),
     minDistanceFromResidentialM: z.number().nonnegative(),
     preferredMaxDistanceToWaterM: z.number().positive(),
     /** Candidate spots along marked routes are at least this far apart (m). */
@@ -134,6 +136,8 @@ export const appConfigSchema = z.object({
     aiSearchPerDayAnonymous: z.number().int().nonnegative(),
     gearListsPerDayAnonymous: z.number().int().nonnegative(),
     gearListsPerDayAuthenticated: z.number().int().nonnegative(),
+    /** AI route descriptions written per day in total (each route once; guards against crawlers). */
+    routeDescriptionsPerDay: z.number().int().nonnegative(),
     /** Hashed IPs are deleted after this many hours. */
     ipHashRetentionHours: z.number().int().positive(),
   }),
@@ -253,6 +257,25 @@ export const appConfigSchema = z.object({
     geolocationTimeoutMs: z.number().int().positive(),
   }),
 
+  /** Route page (/reitit/[slug]). */
+  routePage: z.object({
+    /** Elevation profile sample spacing (m)… */
+    profileStepM: z.number().positive(),
+    /** …but at most this many samples per route. */
+    profileMaxPoints: z.number().int().positive(),
+    /** The profile's vertical axis spans at least this many metres, so flat routes look flat. */
+    profileMinSpanM: z.number().positive(),
+    /** Official routes without a start parking: nearest parking this close to the start (m). */
+    startParkingWithinM: z.number().positive(),
+    /** Generated routes: municipality of the nearest place with one, within this distance of the start (km). */
+    municipalityWithinKm: z.number().positive(),
+    /** Protected areas named in the page header and description. */
+    protectedAreasMax: z.number().int().positive(),
+    /** AI route description length (SPEC "Reittikuvaus"). */
+    descriptionMinWords: z.number().int().positive(),
+    descriptionMaxWords: z.number().int().positive(),
+  }),
+
   /** Place page (/kohteet/[id]). */
   places: z.object({
     /** Official routes closer than this are listed as "routes passing by" (m). */
@@ -316,6 +339,7 @@ export const defaultAppConfig: AppConfig = {
   },
 
   wildCamping: {
+    minDistanceFromProtectedM: 100,
     minDistanceFromResidentialM: 150,
     preferredMaxDistanceToWaterM: 200,
     candidateSpacingM: 1500,
@@ -333,6 +357,7 @@ export const defaultAppConfig: AppConfig = {
     aiSearchPerDayAnonymous: 20,
     gearListsPerDayAnonymous: 5,
     gearListsPerDayAuthenticated: 20,
+    routeDescriptionsPerDay: 500,
     ipHashRetentionHours: 48,
   },
 
@@ -421,6 +446,17 @@ export const defaultAppConfig: AppConfig = {
     geocodeMatchKm: 30,
     minScoreStep: 5,
     geolocationTimeoutMs: 10000,
+  },
+
+  routePage: {
+    profileStepM: 100,
+    profileMaxPoints: 300,
+    profileMinSpanM: 200,
+    startParkingWithinM: 1000,
+    municipalityWithinKm: 15,
+    protectedAreasMax: 3,
+    descriptionMinWords: 80,
+    descriptionMaxWords: 150,
   },
 
   places: {

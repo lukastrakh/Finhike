@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 
 import type { TripSearch } from "@/components/search/use-trip-search";
+import { toSearchParams } from "@/lib/search/filters";
+import { routeTitle } from "@/lib/routes/title";
 import type { RouteResult } from "@/lib/search/types";
 
 const difficultyDot: Record<RouteResult["difficulty"], string> = {
@@ -15,24 +17,19 @@ const difficultyDot: Record<RouteResult["difficulty"], string> = {
 function useRouteTitle() {
   const t = useTranslations("search");
   const format = useFormatter();
-  return (r: RouteResult) => {
-    if (r.name) return r.name;
-    const named = r.overnights.map((o) => o.name).filter((n): n is string => Boolean(n));
-    const points = named.length ? named : r.highlights;
-    if (points.length >= 2) return t("routeVia", { from: points[0], to: points[points.length - 1] });
-    if (points.length === 1) return points[0];
-    return t("unnamedRoute", { km: format.number(r.lengthKm, { maximumFractionDigits: 1 }) });
-  };
+  return (r: RouteResult) => routeTitle(r, t, (km) => format.number(km, { maximumFractionDigits: 1 }));
 }
 
 function ResultCard({
   route,
-  href,
+  routeHref,
+  mapHref,
   selected,
   onSelect,
 }: {
   route: RouteResult;
-  href?: string;
+  routeHref: string;
+  mapHref?: string;
   selected?: boolean;
   onSelect?: () => void;
 }) {
@@ -86,32 +83,53 @@ function ResultCard({
     </>
   );
 
-  const cls = `block w-full border p-4 text-left transition-colors ${
+  const frame = `border transition-colors ${
     selected ? "border-ember bg-canopy" : "border-line bg-forest/80 hover:border-line-strong hover:bg-canopy"
   }`;
-  if (href)
-    return (
-      <Link href={href} className={cls}>
-        {body}
-        <span className="mt-3 block text-sm font-medium text-ember">{t("showOnMap")}</span>
-      </Link>
-    );
+  const bodyCls = "block w-full p-4 pb-3 text-left";
   return (
-    <button type="button" aria-pressed={selected} onClick={onSelect} className={cls} data-route={route.slug}>
-      {body}
-    </button>
+    <article className={frame}>
+      {onSelect ? (
+        <button type="button" aria-pressed={selected} onClick={onSelect} className={bodyCls} data-route={route.slug}>
+          {body}
+        </button>
+      ) : (
+        <Link href={routeHref} className={bodyCls}>
+          {body}
+        </Link>
+      )}
+      <div className="flex flex-wrap gap-x-5 border-t border-line/70 px-4 py-2 text-sm font-medium">
+        {onSelect ? (
+          <Link href={routeHref} className="inline-flex min-h-10 items-center text-ember hover:text-snow">
+            {t("openRoute")}
+          </Link>
+        ) : (
+          <>
+            <Link href={routeHref} className="inline-flex min-h-10 items-center text-ember hover:text-snow">
+              {t("openRoute")}
+            </Link>
+            {mapHref && (
+              <Link href={mapHref} className="inline-flex min-h-10 items-center text-mist hover:text-snow">
+                {t("showOnMap")}
+              </Link>
+            )}
+          </>
+        )}
+      </div>
+    </article>
   );
 }
 
 /** Results for the current filters: loading, empty and error states, then cards. */
 export function SearchResults({
   search,
-  hrefFor,
+  mapHrefFor,
   onSelect,
   layout = "list",
 }: {
   search: TripSearch;
-  hrefFor?: (route: RouteResult) => string;
+  /** Map page link (home page cards). */
+  mapHrefFor?: (route: RouteResult) => string;
   onSelect?: (route: RouteResult) => void;
   layout?: "list" | "grid";
 }) {
@@ -134,6 +152,9 @@ export function SearchResults({
     );
 
   const { routes, centre, radiusKm, built, timedOut } = search.data;
+  // The route page gets the search along: pace of official routes, back link.
+  const routeQuery = toSearchParams({ ...search.filters, route: undefined }).toString();
+  const routeHref = (r: RouteResult) => `/reitit/${r.slug}${routeQuery ? `?${routeQuery}` : ""}`;
   return (
     <section aria-label={t("results")} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -157,7 +178,8 @@ export function SearchResults({
           <li key={r.id}>
             <ResultCard
               route={r}
-              href={hrefFor?.(r)}
+              routeHref={routeHref(r)}
+              mapHref={mapHrefFor?.(r)}
               selected={search.filters.route === r.slug}
               onSelect={onSelect ? () => onSelect(r) : undefined}
             />

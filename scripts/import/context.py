@@ -153,7 +153,7 @@ def wild_camp_candidates(route_lines_3067: list, ctx: dict, water: list, protect
                          wc: dict) -> list:
     """
     Points along marked routes where wild camping is plausible (SPEC rules):
-    not in a protected area, at least minDistanceFromResidentialM from
+    not in or within minDistanceFromProtectedM of a protected area, at least minDistanceFromResidentialM from
     buildings and residential areas, at least minDistanceFromSitesM from an
     overnight place, and spaced candidateSpacingM apart. Points close to water
     win when several are possible in the same stretch. Returns
@@ -173,7 +173,10 @@ def wild_camp_candidates(route_lines_3067: list, ctx: dict, water: list, protect
     if settle_tree is not None:
         ok[np.unique(settle_tree.query(pts, predicate="dwithin", distance=wc["minDistanceFromResidentialM"])[0])] = False
     if protected:
-        ok[np.unique(STRtree(protected).query(pts, predicate="intersects")[0])] = False
+        # A margin, not just "outside": the stored spot is the graph vertex (snapped
+        # a few metres) and stored protected areas are simplified.
+        ok[np.unique(STRtree(protected).query(pts, predicate="dwithin",
+                                              distance=wc["minDistanceFromProtectedM"])[0])] = False
     if site_pts:
         ok[np.unique(STRtree(site_pts).query(pts, predicate="dwithin", distance=wc["minDistanceFromSitesM"])[0])] = False
     pts = pts[ok]

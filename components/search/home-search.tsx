@@ -44,7 +44,7 @@ export function HomeSearch({ config }: { config: SearchClientConfig }) {
           <SearchResults
             search={search}
             layout="grid"
-            hrefFor={(r) => `/kartta?${toSearchParams({ ...search.filters, route: r.slug }).toString()}`}
+            mapHrefFor={(r) => `/kartta?${toSearchParams({ ...search.filters, route: r.slug }).toString()}`}
           />
         </div>
       )}
