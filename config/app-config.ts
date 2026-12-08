@@ -223,6 +223,11 @@ export const appConfigSchema = z.object({
     fitMaxZoom: z.number().positive(),
     /** Categories visible before the visitor changes anything. */
     defaultCategories: z.array(z.enum(placeCategories)),
+    /** Home page "Lähelläsi nyt" map: zoom around the visitor and the categories shown. */
+    nearbyZoom: z.number(),
+    /** Whole-Finland view of that map before location: [west, south, east, north]. */
+    finlandBounds: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+    nearbyCategories: z.array(z.enum(placeCategories)),
     /** CDN / browser cache lifetimes of tiles, style and glyphs (s). */
     tileCache: z.object({
       browserMaxAgeS: z.number().int().nonnegative(),
@@ -454,6 +459,9 @@ export const defaultAppConfig: AppConfig = {
       "campfire",
       "viewpoint",
     ],
+    nearbyZoom: 10,
+    finlandBounds: [20.5, 59.7, 31.6, 70.1],
+    nearbyCategories: ["lean_to", "kota", "wilderness_hut", "reservable_hut"],
     tileCache: {
       browserMaxAgeS: 3600,
       cdnMaxAgeS: 86400,

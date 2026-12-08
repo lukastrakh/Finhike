@@ -45,7 +45,7 @@ export function GearListSection({
   return (
     <section id="varustelista" className="relative scroll-mt-20 overflow-hidden border-t border-line print:hidden">
       <div aria-hidden="true" className="aurora-glow-band pointer-events-none absolute inset-0" />
-      <div className="relative mx-auto max-w-[1200px] px-5 py-14 md:px-8 md:py-20">
+      <div className="relative page-wrap py-14 md:py-20">
         <div className="flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
           <div className="max-w-[560px]">
             <h2 className="font-heading text-[clamp(1.5rem,3.5vw,2.5rem)] font-extrabold uppercase leading-[1.02]">{title}</h2>

@@ -347,7 +347,7 @@ Karttaikonit ovat omia yksinkertaisia, kulmikkaita SVG-symboleja neliön muotois
 | Varustelista | `/varustelista/[id]` | Rastitettava lista, painot, jako, PDF, jakolinkki | 1 |
 | Aloittelijan opas | `/opas` | Jokamiehenoikeudet, tulenteko ja metsäpalovaroitus, autiotupaetiketti, varustelistan perusteet, turvallisuus (112 Suomi) | 1 |
 | Tietoa ja lähteet | `/tietoa` | Palvelun kuvaus, datalähteet ja lisenssit, miten pisteet lasketaan | 1 |
-| Omat retket ja profiili | `/omat` | Suosikit, suunnitelmat, omat varusteet, kokemustaso, tilin poisto | 2 |
+| Omat retket ja profiili | `/omat` | Suosikit, suunnitelmat, omat varusteet, kokemustaso, tilin poisto. Vaiheessa 1 ”Tulossa pian” -sivu, samoin `/kirjaudu` ja `/yhteistyo` | 2 |
 | Admin | `/admin` | Ks. edellinen osio | 2 |
 | Tietosuoja, evästeet, käyttöehdot | `/tietosuoja`, `/kayttoehdot` | Ks. juridiikka | Ennen julkaisua |
 
@@ -374,6 +374,16 @@ SEO: jokaiselle reitille ja kohteelle oma staattisesti generoitava tai ISR-sivu,
 - **Kesto ja eteneminen**: rajapinta `/api/varustelista` palauttaa NDJSON-virran: lomake näyttää kirjoitettujen varusteiden määrän ja kuluneen ajan, ja valmis lista avautuu jakolinkkiin. Yksi lista vie noin 20–30 s (päiväretki) tai 40–50 s (yön yli): noin 2 000 tulostetokenia, kun vaihe 1:n ensimmäinen versio vei 2–3 min. Nopeus tulee matalasta päättelytasosta, tiiviimmästä listasta, lyhyistä JSON-kentistä (n, k, q…, palvelin muuntaa) ja siitä, että kantajat jaetaan palvelimella eikä tekoälyn tulosteessa (`shared`-lippu: yhteiset tasaisesti aikuisille, henkilökohtaiset kullekin, lapsille vain alle `gearList.childCarryMaxItemG` painavat). Reitin `maxDuration` on 300 s.
 - **Kumppanituotteet**: jos `item_key`lle on aktiivinen ja voimassa oleva tuote (`partner_products`), se näkyy varusteen alla pienenä korttina merkinnällä ”Kaupallinen yhteistyö” (`rel="sponsored"`, ei tulosteessa). Tuotteet haetaan vasta listaa näytettäessä (välimuisti minuutteja), joten tekoäly ei näe niitä listaa tehdessään. Linkki kulkee `/api/kumppani/[id]` kautta: `partner_click()` kasvattaa tuotteen päiväkohtaista laskuria (`partner_clicks`, ei henkilötietoja) ja ohjaa kumppanin osoitteeseen. Kehityskannassa on yksi testituote (otsalamppu, example.com), tuotannossa ei yhtään.
 - **Testisarja**: `npm run test:gear [skenaario…]` (`tests/gear-scenarios/`), 20 skenaariota. Jokaisessa tarkistetaan skenaarion omat välttämättömät varusteet sekä yhteiset: ensiapu, puhelin, 112 Suomi -sovellus ja kartta; yön yli retkillä makuupussi, alusta, varavirta, vedenpuhdistus ja otsalamppu, paitsi yöttömänä aikana. Vaaditut varusteet eivät saa olla vain valinnaisia. Lisäksi tarkistetaan rivimäärä (esim. 2 yötä 22–38, lapset ja koira +4), välttämättömien osuus (enintään 20 ja 65 %), yhteiset varusteet (ensiapupakkaus ja keitin kerran, kun ryhmässä on enintään 4), varateltan tärkeys pelkillä laavu- ja tupaöillä (valinnainen), pakolliset kategoriat, lasten ja koiran kategoriat ryhmän mukaan ja vinkkien määrä. Testi kutsuu oikeaa mallia, joten ajo maksaa noin 20 `smart`-kutsua.
+
+**Navigaatio, oppaat ja tietoa-sivu (vaihe 1 kohta 9, 8.12.2026)**:
+
+- **Leveys**: kaikki sivut käyttävät `page-wrap`-apuluokkaa (`app/globals.css`): reunaväli 20 px puhelimella, 32 px tabletilla ja 48 px leveillä näytöillä, sisältö enintään 1 792 px. Logo on vasemmassa reunassa ja valikko oikealla.
+- **Valikko** (`components/nav/main-nav.tsx`): työpöydällä logo, Retket, Kartta, Oppaat ▾, Lajit ▾ ja oikealla Omat retket ja Kirjaudu. Puhelimella (alle 1024 px) yläreunassa logo ja Kirjaudu, alapalkissa Retket, Kartta, Oppaat ja Omat (kulmikkaat SVG-kuvakkeet). Alapalkin Oppaat vie `/opas`-sivulle, jossa ovat osiot Oppaat ja Lajit. Valikon aiheet ja lajit ovat tiedostossa `config/navigation.ts`. Lajin lisääminen on yksi rivi `sports`-taulukkoon, ja siihen asti Lajit-valikossa lukee ”Uusia lajeja tulossa pian”.
+- **Tulossa pian**: `/omat`, `/kirjaudu`, `/yhteistyo`, `/tietosuoja` ja `/kayttoehdot` näyttävät yhteisen ”Tulossa pian” -sivun (`components/pages/coming-soon.tsx`, ei indeksoida).
+- **Alatunniste**: Tietoa palvelusta, Miten pisteet lasketaan, Lähteet ja lisenssit, Yhteistyö, Tietosuoja, Käyttöehdot. Datalähteiden maininnat säilyvät.
+- **Opas** `/opas`: viisi aihetta ja turvallisuus (112 Suomi, reitti-ilmoitus, sää- ja metsäpalovaroitukset) omina osioinaan. Lähteet ovat virallisia tahoja (Metsähallitus/luontoon.fi, ympäristöministeriö, Hätäkeskuslaitos, Ilmatieteen laitos, Finlex), ja linkit tarkistettiin 8.12.2026 (`guideCheckedDate`).
+- **Tietoa** `/tietoa`: palvelun kuvaus, datalähteet ja lisenssit taulukkona sekä selkokielinen selitys pisteistä ja vaikeudesta. Painot ja raja-arvot luetaan asetuksista (`getCachedAppConfig`), joten teksti pysyy oikeana, kun asetuksia muutetaan.
+- **Etusivu** hakukentän alla: virallisten reittien määrä tietokannasta (`lib/routes/count.ts`, välimuisti tunteja; koottuja reittejä ei lasketa, koska ne vanhenevat), ”Miten se toimii” kolmena askeleena ja ”Lähelläsi nyt” -kartta (`components/map/nearby-map.tsx`). Kartta näyttää laavut, kodat, autio- ja varaustuvat sekä reitit. Aluksi näkyy koko Suomi (`map.finlandBounds`). ”Näytä lähelläni” -napista tai valmiiksi annetulla sijaintiluvalla kartta siirtyy käyttäjän kohdalle (`map.nearbyZoom`). Linkki vie täyteen karttaan.
 
 ## Ansainta, juridiikka ja analytiikka
 
@@ -443,7 +453,7 @@ Hyväksymiskriteerit:
 - [x] Haku ”helppo 2 yön retki järven rannalla lähellä Tamperetta” tuottaa oikeat suodatinchipit ja vähintään 3 reittiä (8.12.2026: chipit 2 yötä, Helppo, Tampere, Vesistön lähellä; 5 reittiä, joista 1 koottu ja 4 virallista).
 - [x] Reittisivulla näkyvät etapit, korkeusprofiili, pisteet erittelyineen, luotettavuusmerkki ja merkitsemättömän polun kilometrit. GPX-lataus toimii (8.12.2026). Kuvagalleria, kuntoilmoitukset ja arviot tulevat vaiheessa 2.
 - [x] Varustelistan testisarja menee läpi, ja PDF, jakolinkki ja käyttöraja toimivat (9.12.2026: 20/20 skenaariota kehotteen versiolla 2; ensimmäinen ajo 17/20 johti kehotteen tarkennuksiin: lasten omat tarpeet, vedenpuhdistus myös keitettäessä. Tiivistetty lista, kolme tärkeystasoa ja kumppanirakenne: 20/20 versiolla 7, 19–36 riviä (2 yötä 32–33) ja 21–47 s per lista; välivaiheen 13/20 johti kausikohtaiseen ”aina mukaan” -listaan: hyttyskarkote, punkkipihdit, aurinkosuoja, sukset tai lumikengät, varavirta).
-- [ ] Lähdemaininnat näkyvät kartassa, kohteissa ja kuvissa.
+- [x] Lähdemaininnat näkyvät kartassa, kohteissa ja kuvissa (8.12.2026: kartan kulmassa © Maanmittauslaitos, © OpenStreetMap-tekijät ja Lipas kaikilla kartoilla, kohde- ja reittisivulla datan lähde, alatunnisteessa ja `/tietoa`-sivulla kaikki lisenssit. Kuvia ei vielä ole: ne tulevat vaiheessa 2, ja kuvien tekijä ja lisenssi lisätään silloin).
 
 #### Reitityskokeen tulokset (7.12.2026)
 

@@ -33,7 +33,7 @@ async function MapFallback() {
 
 export default function MapPage() {
   return (
-    <main id="sisalto" className="h-[calc(100dvh-var(--header-h))] min-h-0">
+    <main id="sisalto" className="h-[calc(100dvh-var(--header-h)-var(--bottom-nav-h))] min-h-0">
       <Suspense fallback={<MapFallback />}>
         <MapWithConfig />
       </Suspense>

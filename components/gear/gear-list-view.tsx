@@ -83,7 +83,7 @@ export function GearListView({
       {/* Header */}
       <header className="relative overflow-hidden border-b border-line">
         <div aria-hidden="true" className="aurora-glow pointer-events-none absolute inset-0" />
-        <div className="relative mx-auto max-w-[1200px] px-5 pb-10 pt-8 md:px-8 md:pb-14 md:pt-12 print:p-0 print:pb-4">
+        <div className="relative page-wrap pb-10 pt-8 md:pb-14 md:pt-12 print:p-0 print:pb-4">
           <Link href={routeHref} className="inline-flex min-h-11 items-center text-sm text-mist hover:text-ember print:hidden">
             {t("backToRoute")}
           </Link>
@@ -113,7 +113,7 @@ export function GearListView({
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-[1200px] gap-10 px-5 pt-10 md:px-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14 print:block print:pt-4">
+      <div className="page-wrap grid gap-10 pt-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14 print:block print:pt-4">
         {/* Checklist */}
         <div className="min-w-0">
           <div className="sticky top-0 z-10 -mx-5 flex items-center justify-between gap-4 border-b border-line bg-night/95 px-5 py-3 backdrop-blur md:mx-0 md:px-0 print:hidden">
@@ -213,7 +213,7 @@ export function GearListView({
         </aside>
       </div>
 
-      <footer className="mx-auto mt-14 max-w-[1200px] px-5 md:px-8">
+      <footer className="page-wrap mt-14">
         <p className="border-l-2 border-ember pl-4 text-sm font-medium text-snow">{t("disclaimer")}</p>
         <p className="mt-3 text-xs text-stone">
           {t("aiMade")} · {t("createdAt", { date: format.dateTime(new Date(list.createdAt), { dateStyle: "medium", timeZone: "Europe/Helsinki" }) })}

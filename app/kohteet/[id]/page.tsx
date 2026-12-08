@@ -47,7 +47,7 @@ export default function PlacePage(props: PageProps<"/kohteet/[id]">) {
 
 function PlaceSkeleton() {
   return (
-    <div className="mx-auto max-w-[1100px] px-5 py-12 md:px-8" aria-hidden="true">
+    <div className="page-wrap py-12" aria-hidden="true">
       <div className="h-4 w-40 bg-canopy" />
       <div className="mt-6 h-12 w-2/3 bg-canopy" />
       <div className="mt-10 h-72 bg-forest" />
@@ -89,7 +89,7 @@ async function PlaceContent({ params }: Pick<PageProps<"/kohteet/[id]">, "params
   };
 
   return (
-    <article className="mx-auto max-w-[1100px] px-5 pb-20 pt-8 md:px-8 md:pt-12">
+    <article className="page-wrap pb-20 pt-8 md:pt-12">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
       <Link href={`/kartta${mapHash}`} className="inline-flex min-h-11 items-center text-sm text-mist hover:text-ember">

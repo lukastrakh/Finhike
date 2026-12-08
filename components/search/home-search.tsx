@@ -40,7 +40,7 @@ export function HomeSearch({ config }: { config: SearchClientConfig }) {
         {!search.active && <p className="text-sm text-stone">{t("start")}</p>}
       </div>
       {search.active && (
-        <div className="mx-auto mt-12 w-full max-w-[1200px] text-left">
+        <div className="mt-12 w-full text-left">
           <SearchResults
             search={search}
             layout="grid"

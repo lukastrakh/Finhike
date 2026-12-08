@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
+import { LoginLink, MainNav } from "@/components/nav/main-nav";
+
 /** Brand mark from the sketch: outlined mountain with an ember trail. */
 function BrandMark() {
   return (
@@ -21,16 +23,15 @@ export async function SiteHeader() {
       >
         {t("skipToContent")}
       </a>
-      <div className="mx-auto flex h-full max-w-[1280px] items-center justify-between gap-6 px-5 md:px-8">
-        <Link href="/" className="flex items-center gap-3 text-snow no-underline" aria-label={t("home")}>
+      <div className="page-wrap flex h-full items-center justify-between gap-6 lg:justify-start lg:gap-8">
+        <Link href="/" className="flex shrink-0 items-center gap-3 text-snow no-underline" aria-label={t("home")}>
           <BrandMark />
           <span className="font-heading text-base font-extrabold tracking-[0.08em]">{t("brand")}</span>
         </Link>
-        <nav aria-label={t("nav.label")} className="flex items-center gap-6 text-sm font-medium">
-          <Link href="/kartta" className="flex min-h-11 items-center text-mist hover:text-ember">
-            {t("nav.map")}
-          </Link>
-        </nav>
+        <MainNav />
+        <div className="lg:hidden">
+          <LoginLink />
+        </div>
       </div>
     </header>
   );

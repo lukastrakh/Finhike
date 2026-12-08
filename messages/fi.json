@@ -9,17 +9,57 @@
     "skipToContent": "Siirry sisältöön",
     "nav": {
       "label": "Päävalikko",
-      "map": "Kartta"
+      "trips": "Retket",
+      "map": "Kartta",
+      "guides": "Oppaat",
+      "sports": "Lajit",
+      "sportsComingSoon": "Uusia lajeja tulossa pian",
+      "own": "Omat retket",
+      "ownShort": "Omat",
+      "login": "Kirjaudu"
     },
     "footer": {
-      "sources": "Kohdetiedot: Lipas (Jyväskylän yliopisto, CC BY 4.0), © OpenStreetMap-tekijät (ODbL), suojelualueet SYKE (CC BY 4.0), taustakartta ja korkeusmalli © Maanmittauslaitos (CC BY 4.0)."
+      "sources": "Kohdetiedot: Lipas (Jyväskylän yliopisto, CC BY 4.0), © OpenStreetMap-tekijät (ODbL), suojelualueet SYKE (CC BY 4.0), taustakartta ja korkeusmalli © Maanmittauslaitos (CC BY 4.0).",
+      "label": "Alatunnisteen linkit",
+      "links": {
+        "about": "Tietoa palvelusta",
+        "scoring": "Miten pisteet lasketaan",
+        "sources": "Lähteet ja lisenssit",
+        "partners": "Yhteistyö",
+        "privacy": "Tietosuoja",
+        "terms": "Käyttöehdot"
+      }
     }
   },
   "home": {
     "eyebrow": "Koko Suomen retket",
     "title": "Löydä seuraava retkesi",
     "lead": "Kerro, millaista retkeä etsit, niin kokoamme reitit laavuineen ja tupineen koko Suomesta.",
-    "openMap": "Avaa kartta →"
+    "routeCountLabel": "{count, plural, one {reitti} other {reittiä}}",
+    "routeCountText": "valmiina retkeen koko Suomessa",
+    "howTitle": "Miten se toimii",
+    "howSteps": [
+      {
+        "title": "Kerro millaisen retken haluat",
+        "text": "Kirjoita omin sanoin, esimerkiksi ”helppo 2 yön retki järven rannalla lähellä Tamperetta”."
+      },
+      {
+        "title": "Kokoamme reitin ja yöpaikat",
+        "text": "Haku yhdistää merkityt reitit, laavut, kodat ja tuvat päivämatkoiksi ja pisteyttää ne."
+      },
+      {
+        "title": "Saat varustelistan ja lähdet",
+        "text": "Reittisivulta saat sään ja ryhmän mukaisen varustelistan, GPX-tiedoston ja jakolinkin."
+      }
+    ],
+    "nearTitle": "Lähelläsi nyt",
+    "nearLead": "Laavut, kodat, tuvat ja reitit lähelläsi. Ilman sijaintia näet koko Suomen.",
+    "nearLocate": "Näytä lähelläni",
+    "nearLocating": "Haetaan sijaintia…",
+    "nearLocated": "Näytetään sijaintisi ympäristö.",
+    "nearDenied": "Sijaintia ei saatu, joten näet koko Suomen.",
+    "nearOpenMap": "Avaa koko kartta →",
+    "nearMapLabel": "Kartta lähimmistä yöpymispaikoista ja reiteistä"
   },
   "difficulty": {
     "easy": "Helppo",
@@ -451,5 +491,302 @@
     "weightKg": "{kg} kg",
     "weightG": "{g} g",
     "carrierCount": "{name} ({count})"
+  },
+  "comingSoon": {
+    "eyebrow": "Tulossa pian",
+    "metaTitle": "{page} – tulossa pian – Finhike.fi",
+    "toSearch": "Hae retkeä",
+    "toMap": "Avaa kartta",
+    "pages": {
+      "omat": {
+        "title": "Omat retket",
+        "text": "Pian voit tallentaa suosikkireitit, suunnitelmat ja omat varusteet. Omat retket tulevat käyttöön kirjautumisen myötä."
+      },
+      "kirjaudu": {
+        "title": "Kirjaudu",
+        "text": "Kirjautuminen Google- tai Apple-tilillä tulee pian. Haku, kartta, reitit ja varustelistat toimivat jo ilman tiliä."
+      },
+      "yhteistyo": {
+        "title": "Yhteistyö",
+        "text": "Tällä sivulla kerrotaan pian yhteistyömahdollisuuksista esimerkiksi varaustupien, opasyritysten ja välinevuokraamojen kanssa."
+      },
+      "tietosuoja": {
+        "title": "Tietosuoja",
+        "text": "Tietosuojaseloste julkaistaan ennen palvelun virallista avaamista. Palvelu ei nyt kerää tilitietoja, ja käyttörajoja varten IP-osoitteista tallennetaan vain tiiviste, joka poistetaan 48 tunnin jälkeen."
+      },
+      "kayttoehdot": {
+        "title": "Käyttöehdot",
+        "text": "Käyttöehdot julkaistaan ennen palvelun virallista avaamista. Reitit ja varustelistat ovat suosituksia: tarkista aina itse sää, reitin olosuhteet ja paikalliset säännöt."
+      }
+    }
+  },
+  "guide": {
+    "metaTitle": "Aloittelijan opas – Finhike.fi",
+    "metaDescription": "Jokamiehenoikeudet, tulenteko ja metsäpalovaroitus, autiotupaetiketti, varusteiden perusteet ja turvallisuus retkellä.",
+    "eyebrow": "Aloittelijan opas",
+    "title": "Retkeilyn perusteet",
+    "lead": "Lyhyesti tärkeimmät asiat ensimmäisille retkille. Tiedot perustuvat viranomaisten ohjeisiin, ja jokaisen osion lopussa on linkit lähteisiin.",
+    "guidesTitle": "Oppaat",
+    "sportsTitle": "Lajit",
+    "safetyTeaser": "Turvallisuus ja 112 Suomi",
+    "sourcesTitle": "Lähteet",
+    "checked": "Tiedot tarkistettu {date}. Säännöt voivat muuttua: tarkista ajantasainen tieto lähteistä.",
+    "topics": {
+      "ensimmainen-yo": {
+        "title": "Ensimmäinen yö metsässä",
+        "lead": "Ensimmäiselle yöretkelle kannattaa valita lyhyt reitti, valmis yöpymispaikka ja hyvä sää. Silloin voit keskittyä nauttimaan.",
+        "points": [
+          "Valitse helppo reitti, jossa päivämatka on alle 10 km ja yöpymispaikkana laavu, kota tai autiotupa. Finhiken haussa valitse kesto 1 yö ja vaikeus Helppo.",
+          "Lähde kesällä tai alkusyksyllä, kun yöt ovat valoisia ja lämpimiä. Tarkista sääennuste ja maastopalovaroitus ennen lähtöä.",
+          "Kokeile makuupussia, makuualustaa ja retkikeitintä kotona etukäteen.",
+          "Laavulla, kodassa ja autiotuvassa voi olla muitakin. Varaudu jakamaan tila, ja ota teltta mukaan, jos haluat varman yöpaikan.",
+          "Saavu yöpymispaikalle hyvissä ajoin: pystytä leiri ja tee ruoka ennen pimeää.",
+          "Kerro läheiselle reittisi ja paluuaikasi, ja ilmoita, kun olet palannut."
+        ],
+        "sources": [
+          {
+            "label": "Metsähallitus: Reitti-ilmoitus",
+            "url": "https://www.luontoon.fi/fi/artikkelit/reitti-ilmoitus"
+          },
+          {
+            "label": "Metsähallitus: Laavut",
+            "url": "https://www.luontoon.fi/fi/lajit/retkeily-ja-ulkoilu/vinkit/majoitteet/laavut"
+          },
+          {
+            "label": "Metsähallitus: Turvallisuus",
+            "url": "https://www.luontoon.fi/fi/lajit/retkeily-ja-ulkoilu/vinkit/turvallisuus"
+          }
+        ]
+      },
+      "jokamiehenoikeudet": {
+        "title": "Jokamiehenoikeudet",
+        "lead": "Jokamiehenoikeudet (nykyään jokaisenoikeudet) antavat kaikille oikeuden liikkua ja oleskella luonnossa ilman maanomistajan lupaa, kunhan siitä ei ole haittaa luonnolle, maanomistajalle tai muille.",
+        "points": [
+          "Saat liikkua jalan, hiihtäen ja pyöräillen sekä oleskella ja yöpyä tilapäisesti teltassa siellä, missä liikkuminen on sallittua.",
+          "Saat poimia marjoja, sieniä ja rauhoittamattomia kasveja sekä onkia ja pilkkiä. Uiminen, veneily ja jäällä kulkeminen ovat sallittuja.",
+          "Et saa leiriytyä tai metelöidä niin lähellä asuntoja, että siitä on haittaa, etkä roskata.",
+          "Et saa tehdä avotulta toisen maalla ilman lupaa, kaataa tai vahingoittaa puita, ottaa kuolleita puita, sammalta tai jäkälää, häiritä lintujen pesiä tai eläimiä etkä ajaa moottoriajoneuvolla maastossa.",
+          "Pidä koira kytkettynä 1.3.–19.8. sekä aina taajamissa ja kuntopoluilla.",
+          "Kansallispuistoissa ja muilla suojelualueilla on omat sääntönsä: telttailu on yleensä sallittu vain merkityillä paikoilla. Marjastus, sienestys ja onkiminen ovat niissä yleensä sallittuja.",
+          "Finhike ehdottaa vapaan telttailun paikkoja vain suojelualueiden ulkopuolelta ja etäältä asutuksesta, mutta tarkista paikka aina itse maastossa."
+        ],
+        "sources": [
+          {
+            "label": "Ympäristöministeriö: Jokaisenoikeudet",
+            "url": "https://ym.fi/jokaisenoikeudet"
+          },
+          {
+            "label": "Metsähallitus: Jokaisenoikeudet",
+            "url": "https://www.luontoon.fi/fi/lajit/retkeily-ja-ulkoilu/jokaisenoikeudet"
+          }
+        ]
+      },
+      "tulenteko": {
+        "title": "Tulenteko ja metsäpalovaroitus",
+        "lead": "Avotulen teko ei kuulu jokamiehenoikeuksiin. Tulta saa tehdä vain siihen tarkoitetuilla paikoilla, eikä lainkaan maastopalovaroituksen aikana.",
+        "points": [
+          "Toisen maalla avotuleen tarvitaan maanomistajan lupa. Retkeilyalueilla ja kansallispuistoissa tulen saa tehdä merkityillä tulentekopaikoilla.",
+          "Metsäpalovaroituksen (maastopalovaroituksen) aikana avotuli on kielletty myös merkityillä nuotiopaikoilla. Tarkista varoitukset Ilmatieteen laitokselta ennen retkeä ja retken aikana.",
+          "Varoituksen aikana tulta saa tehdä hormillisessa tulisijassa, jossa on katos ja savupiippu, sekä tuvan tulisijassa, ellei paikallinen kielto estä.",
+          "Sprii- tai kaasukeitin ei ole avotulta: sitä saa käyttää varoituksenkin aikana tukevalla, palamattomalla alustalla. Risukeitin on avotulta.",
+          "Käytä paikalla olevia polttopuita säästeliäästi äläkä katko eläviä puita.",
+          "Sammuta tuli huolellisesti: anna palaa hiillokseksi ja kaada vettä, kunnes hiillos ei enää hehku. Viimeisenä lähtevä vastaa tulesta."
+        ],
+        "sources": [
+          {
+            "label": "Metsähallitus: Pieni opas turvalliseen tulentekoon retkellä",
+            "url": "https://www.luontoon.fi/fi/artikkelit/pieni-opas-turvalliseen-tulentekoon-retkella"
+          },
+          {
+            "label": "Ilmatieteen laitos: Varoitukset",
+            "url": "https://www.ilmatieteenlaitos.fi/varoitukset"
+          },
+          {
+            "label": "Finlex: Pelastuslaki 379/2011",
+            "url": "https://www.finlex.fi/fi/laki/ajantasa/2011/20110379"
+          },
+          {
+            "label": "Metsähallitus: Retkietiketti",
+            "url": "https://www.luontoon.fi/fi/lajit/retkeily-ja-ulkoilu/etiketti"
+          }
+        ]
+      },
+      "autiotupaetiketti": {
+        "title": "Autiotupaetiketti",
+        "lead": "Autiotupa on lukitsematon ja maksuton tupa, jossa voi yöpyä yhden tai kaksi yötä. Tupa on yhteinen, joten tila ja polttopuut jaetaan.",
+        "points": [
+          "Tehkää tilaa myöhemmin tuleville. Omin voimin saapuneilla on etusija makuupaikkoihin. Ota teltta mukaan siltä varalta, että tupa on täynnä.",
+          "Isommat ryhmät ja pidemmät oleskelut kuuluvat telttaan tai varaus- tai vuokratupaan. Paikkoja ei varata levittämällä tavaroita.",
+          "Hiljaisuus on kello 23–6.",
+          "Lämmitä maltillisesti ja säästä polttopuita. Pilko puita ja tee sytykkeet valmiiksi seuraavalle.",
+          "Retkikeitintä ei käytetä tuvan sisällä. Tupakointi sisällä on kielletty.",
+          "Vie roskat mukanasi äläkä jätä ruokaa. Siivoa, tyhjennä vesiastiat ja sulje ikkunat ja ovi lähtiessäsi.",
+          "Älä pese käsiä tai astioita juomavesiastioissa. Kaada pesuvedet maahan kauas vesistöistä.",
+          "Pidä koira kytkettynä tuvassa ja pihalla. Joihinkin tupiin lemmikin saa tuoda vain muiden suostumuksella.",
+          "Kirjoita tupakirjaan nimesi, päivämäärä ja seuraava kohteesi. Siitä on apua, jos sinua joudutaan etsimään.",
+          "Varaustupaan varataan paikka etukäteen. Finhike merkitsee ne ”vaatii varauksen”."
+        ],
+        "sources": [
+          {
+            "label": "Metsähallitus: Tupaetiketti",
+            "url": "https://www.luontoon.fi/fi/artikkelit/tupaetiketti"
+          },
+          {
+            "label": "Metsähallitus: Tuvat",
+            "url": "https://www.luontoon.fi/fi/lajit/retkeily-ja-ulkoilu/vinkit/majoitteet/tuvat"
+          }
+        ]
+      },
+      "varusteet": {
+        "title": "Varusteiden perusteet",
+        "lead": "Varusta retki sään ja keston mukaan, mutta älä pakkaa liikaa. Reittisivun varustelista kokoaa listan juuri sinun retkellesi.",
+        "points": [
+          "Ota aina mukaan säänmukainen lämmin vaatetus ja sadeasu, juomavettä, ruokaa, kartta ja kompassi, ensiapupakkaus ja ladattu puhelin.",
+          "Pukeudu kerroksittain: aluskerrasto, lämmittävä välikerros ja tuulen ja sateen pitävä kuori.",
+          "Yöretkelle tarvitset makuupussin ja makuualustan, jotka riittävät yön alimpaan lämpötilaan. Makuupussin pitää olla myös tarpeeksi pitkä.",
+          "Otsalamppu on välttämätön, kun on pimeää. Syksyllä ja talvella pimeä tulee jo iltapäivällä.",
+          "Puhelin tai GPS ei korvaa karttaa: akku voi loppua ja kuuluvuus puuttua. Ota varavirtalähde ja opettele kartan käyttö.",
+          "Tee reittikohtainen lista reittisivun ”Tee varustelista” -napista."
+        ],
+        "sources": [
+          {
+            "label": "Metsähallitus: Varusteet",
+            "url": "https://www.luontoon.fi/fi/lajit/retkeily-ja-ulkoilu/vinkit/varusteet"
+          },
+          {
+            "label": "Metsähallitus: Turvallisuus",
+            "url": "https://www.luontoon.fi/fi/lajit/retkeily-ja-ulkoilu/vinkit/turvallisuus"
+          }
+        ]
+      }
+    },
+    "safety": {
+      "title": "Turvallisuus ja 112 Suomi",
+      "lead": "Hyvä valmistautuminen on paras turvallisuusvaruste. Hätätilanteessa soita 112.",
+      "points": [
+        "Lataa 112 Suomi -sovellus ennen retkeä. Kun soitat hätäpuhelun sovelluksen kautta, sijaintisi välittyy hätäkeskukselle automaattisesti.",
+        "Sovellus välittää myös viranomaistiedotteet ja varoitukset sijaintisi mukaan, kun sallit sijainnin ja ilmoitukset.",
+        "Hätäilmoituksen voi tehdä vain soittamalla 112 tai hätätekstiviestillä, ei sähköpostilla.",
+        "Tee reitti-ilmoitus läheiselle: päivämäärä, osallistujat, reitti ja kohde, paluuaika, turvavarusteet ja yhteyshenkilön numero. Ilmoita, kun olet palannut.",
+        "Varaudu pahimpaan: lämmintä vaatetta, ruokaa, juomavettä, kartta, kompassi ja ensiapupakkaus. Älä yliarvioi kuntoasi.",
+        "Puhelin voi olla katveessa tai akku voi loppua. Pidä puhelin lämpimänä ja ota varavirtalähde."
+      ],
+      "sources": [
+        {
+          "label": "Hätäkeskuslaitos: 112 Suomi -sovellus",
+          "url": "https://112.fi/112-suomi"
+        },
+        {
+          "label": "Metsähallitus: Reitti-ilmoitus",
+          "url": "https://www.luontoon.fi/fi/artikkelit/reitti-ilmoitus"
+        },
+        {
+          "label": "Metsähallitus: Turvallisuus",
+          "url": "https://www.luontoon.fi/fi/lajit/retkeily-ja-ulkoilu/vinkit/turvallisuus"
+        }
+      ]
+    }
+  },
+  "about": {
+    "metaTitle": "Tietoa palvelusta – Finhike.fi",
+    "metaDescription": "Mikä Finhike on, mistä data tulee ja miten reittien pisteet ja vaikeus lasketaan.",
+    "eyebrow": "Tietoa palvelusta",
+    "title": "Retket koko Suomesta",
+    "lead": "Finhike kokoaa koko Suomen laavut, kodat, tuvat ja merkityt reitit yhdelle kartalle ja rakentaa niistä monipäiväisiä retkiä. Kerro millaista retkeä etsit, niin saat reitit yöpaikkoineen ja varustelistan.",
+    "whatTitle": "Mitä palvelu tekee",
+    "what": [
+      "Kartta näyttää yöpymis- ja taukopaikat, näköalapaikat, pysäköinnin, WC:t, vesipisteet ja merkityt reitit.",
+      "Haku kokoaa merkityistä reiteistä ja yöpymispaikoista päivämatkoiksi jaettuja retkiä, ja mukana ovat myös viralliset reitit.",
+      "Tekoäly muuttaa vapaan tekstin hakusuodattimiksi, kirjoittaa reittikuvaukset reitin omasta datasta ja tekee varustelistan sään ja ryhmän mukaan.",
+      "Palvelu on ilmainen eikä vaadi tiliä. Kirjautuminen, suosikit ja arviot tulevat myöhemmin."
+    ],
+    "sourcesTitle": "Lähteet ja lisenssit",
+    "sourcesLead": "Data tuodaan omaan tietokantaan kerran viikossa. Kiitos avoimen datan tuottajille.",
+    "sourceCols": {
+      "source": "Lähde",
+      "use": "Käyttö",
+      "license": "Lisenssi"
+    },
+    "sources": [
+      {
+        "name": "Lipas, Jyväskylän yliopisto",
+        "use": "Laavut, kodat, tuvat, tulipaikat, ulkoilureitit, luontopolut, näköalapaikat, pysäköinti",
+        "license": "CC BY 4.0",
+        "url": "https://www.lipas.fi/"
+      },
+      {
+        "name": "© OpenStreetMap-tekijät",
+        "use": "Täydentävät kohteet, merkityt reitit, polut yhdyspolkujen laskentaan, vesistöt, WC:t ja vesipisteet",
+        "license": "ODbL",
+        "url": "https://www.openstreetmap.org/copyright"
+      },
+      {
+        "name": "Suomen ympäristökeskus SYKE",
+        "use": "Luonnonsuojelualueet ja kansallispuistot",
+        "license": "CC BY 4.0",
+        "url": "https://www.syke.fi/fi/ymparistotieto"
+      },
+      {
+        "name": "© Maanmittauslaitos",
+        "use": "Taustakartta ja korkeusmalli",
+        "license": "CC BY 4.0",
+        "url": "https://www.maanmittauslaitos.fi/avoindata-lisenssi-cc40"
+      },
+      {
+        "name": "Ilmatieteen laitos",
+        "use": "Sääennuste ja säähavainnot varustelistaan",
+        "license": "CC BY 4.0",
+        "url": "https://www.ilmatieteenlaitos.fi/avoin-data"
+      }
+    ],
+    "sourcesNote": "Karttojen kulmassa ja kohde- ja reittisivuilla näkyy aina datan lähde. Kuvat tulevat myöhemmin, ja niissä näytetään tekijä ja lisenssi.",
+    "scoreTitle": "Miten pisteet lasketaan",
+    "scoreLead": "Jokainen reitti saa pisteet 0–100. Pisteet kertovat, millainen reitti on verrattuna muihin suomalaisiin reitteihin: 50 on tyypillinen reitti, 80 parempi kuin neljä viidestä.",
+    "scoreParts": "Pisteet koostuvat kolmesta osasta:",
+    "parts": {
+      "scenery": {
+        "name": "Maisema ja luonto",
+        "text": "Kuinka suuri osa reitistä kulkee lähellä vettä (alle {waterM} m), kuinka paljon näköalapaikkoja on lähellä ja kuinka suuri osa reitistä on suojelualueella."
+      },
+      "tranquility": {
+        "name": "Rauhallisuus",
+        "text": "Kuinka vähän reitti kulkee autoteillä, kuinka kaukana se on rakennuksista ja asutuksesta ja kuinka harvoin se ylittää teitä."
+      },
+      "services": {
+        "name": "Palvelut",
+        "text": "Kuinka tiheästi reitin varrella (alle {servicesM} m) on yöpymis- ja tulipaikkoja, vesipisteitä ja WC:itä."
+      }
+    },
+    "weight": "paino {percent} %",
+    "scorePercentile": "Jokainen osa verrataan kaikkien Lipaksen virallisten reittien jakaumaan. Siksi pisteet ovat suhteellisia: ne kertovat, missä kohtaa reitti on suomalaisten reittien joukossa.",
+    "scoreUsers": "Kun käyttäjien arviot tulevat käyttöön, ne painavat sitä enemmän, mitä enemmän arvioita on. Saavutettavuus, kuten pysäköinti, ei vaikuta pisteisiin, vaan se näkyy erikseen.",
+    "difficultyTitle": "Miten vaikeus lasketaan",
+    "difficultyLead": "Vaikeus lasketaan jokaiselle päivälle erikseen, ja vaikein päivä ratkaisee koko reitin tason. Päivän tason ratkaisee sen vaativin kriteeri.",
+    "difficultyCols": {
+      "level": "Taso",
+      "km": "Matka päivässä",
+      "ascent": "Nousu päivässä",
+      "terrain": "Maasto"
+    },
+    "difficultyRows": {
+      "easy": {
+        "km": "enintään {km} km",
+        "ascent": "alle {m} m",
+        "terrain": "merkitty reitti"
+      },
+      "moderate": {
+        "km": "{min}–{max} km",
+        "ascent": "{min}–{max} m",
+        "terrain": "yli {share} % merkitsemätöntä polkua"
+      },
+      "hard": {
+        "km": "yli {km} km",
+        "ascent": "yli {m} m",
+        "terrain": "yli {share} % merkitsemätöntä polkua"
+      }
+    },
+    "difficultyWinter": "Talvella matkarajat ovat {percent} % kesän rajoista. Tunturi- ja suomaastosta ei vielä ole dataa, joten ne eivät vielä vaikuta vaikeuteen.",
+    "reliabilityTitle": "Kootut reitit ovat ehdotuksia",
+    "reliability": "Kootut reitit kulkevat merkittyjä reittejä pitkin, mutta yöpymispaikoille voi johtaa lyhyt merkitsemätön yhdyspolku. Sen pituus näkyy aina reittisivulla. Tarkista reitti, sää ja paikalliset säännöt ennen lähtöä."
   }
 }

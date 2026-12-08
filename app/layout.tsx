@@ -3,6 +3,7 @@ import { Archivo, Inter } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { BottomNav } from "@/components/nav/main-nav";
 import { SiteHeader } from "@/components/site-header";
 
 import "./globals.css";
@@ -39,10 +40,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       lang={locale}
       className={`${archivo.variable} ${inter.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col font-sans">
+      <body className="flex min-h-full flex-col pb-[var(--bottom-nav-h)] font-sans print:pb-0">
         <NextIntlClientProvider>
           <SiteHeader />
           {children}
+          <BottomNav />
         </NextIntlClientProvider>
       </body>
     </html>

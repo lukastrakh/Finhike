@@ -41,7 +41,7 @@ export default function GearListPage(props: Props) {
 
 function Skeleton() {
   return (
-    <div className="mx-auto max-w-[1200px] px-5 py-12 md:px-8" aria-hidden="true">
+    <div className="page-wrap py-12" aria-hidden="true">
       <div className="h-4 w-40 bg-canopy" />
       <div className="mt-6 h-14 w-2/3 bg-canopy" />
       <div className="mt-12 h-96 bg-forest" />

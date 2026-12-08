@@ -83,7 +83,7 @@ export default function RoutePage(props: Props) {
 
 function RouteSkeleton() {
   return (
-    <div className="mx-auto max-w-[1200px] px-5 py-12 md:px-8" aria-hidden="true">
+    <div className="page-wrap py-12" aria-hidden="true">
       <div className="h-4 w-48 bg-canopy" />
       <div className="mt-6 h-14 w-2/3 bg-canopy" />
       <div className="mt-10 grid grid-cols-2 gap-px md:grid-cols-5">
@@ -140,7 +140,7 @@ async function RouteContent({ params, searchParams }: Pick<Props, "params" | "se
       {/* Header with the aurora glow of the home hero */}
       <header className="relative overflow-hidden border-b border-line">
         <div aria-hidden="true" className="aurora-glow pointer-events-none absolute inset-0" />
-        <div className="relative mx-auto max-w-[1200px] px-5 pb-10 pt-6 md:px-8 md:pb-14 md:pt-10">
+        <div className="relative page-wrap pb-10 pt-6 md:pb-14 md:pt-10">
           <Link
             href={fromSearch ? mapHref : "/kartta"}
             className="inline-flex min-h-11 items-center text-sm text-mist hover:text-ember"
@@ -212,7 +212,7 @@ async function RouteContent({ params, searchParams }: Pick<Props, "params" | "se
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-[1200px] gap-12 px-5 py-12 md:px-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14">
+      <div className="page-wrap grid gap-12 py-12 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14">
         <div className="flex min-w-0 flex-col gap-12">
           <Section title={t("dayByDay")}>
             {route.stages.length > 0 ? (

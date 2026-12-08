@@ -77,6 +77,23 @@
     radial-gradient(ellipse 90% 30% at 90% 0%, rgba(91, 168, 232, 0.1), transparent 70%);
 }
 
+/*
+ * Page container: nearly full width with even side gutters (20 / 32 / 48 px),
+ * capped only on very wide screens (content at most 1792 px).
+ */
+@utility page-wrap {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1888px;
+  padding-inline: 1.25rem;
+  @media (width >= 48rem) {
+    padding-inline: 2rem;
+  }
+  @media (width >= 80rem) {
+    padding-inline: 3rem;
+  }
+}
+
 @utility eyebrow {
   font-size: 0.75rem;
   font-weight: 600;
@@ -87,6 +104,11 @@
 html {
   color-scheme: dark;
   --header-h: 4rem;
+  /* Mobile bottom navigation bar; none from lg (64rem) up. */
+  --bottom-nav-h: calc(4rem + env(safe-area-inset-bottom));
+  @media (width >= 64rem) {
+    --bottom-nav-h: 0px;
+  }
 }
 
 body {
