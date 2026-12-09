@@ -16,7 +16,7 @@ async function main() {
       const t0 = Date.now();
       const r = await c.query(p, p.includes("$1") ? [cfg] : []);
       console.log(`-- ${Date.now() - t0} ms`);
-      console.log(JSON.stringify(r.rows, null, 1).slice(0, 6000));
+      console.log(JSON.stringify(r.rows));
     }
   } catch (e) { console.error("ERR", (e as Error).message, (e as { position?: string }).position ?? ""); }
   await c.query("rollback");

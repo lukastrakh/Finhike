@@ -128,7 +128,7 @@ export const osmPlaceRules: OsmPlaceRule[] = [
 ];
 
 /**
- * Place name cleanup (import and migration 20261214000001_day_shelters.sql):
+ * Place name cleanup (import and migration 20261215000001_day_shelters.sql):
  * " / " becomes ", " and these category words are lower-cased unless they are
  * the first word ("Petikon Laavu" → "Petikon laavu"). Proper nouns stay.
  */
