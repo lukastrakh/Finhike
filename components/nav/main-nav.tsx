@@ -7,8 +7,7 @@ import { Suspense, useEffect, useId, useRef, useState, type ReactNode } from "re
 
 import { ChevronIcon, GuidesIcon, MapIcon, OwnIcon, TripsIcon } from "@/components/nav/nav-icons";
 import { guideTopics, sports } from "@/config/navigation";
-
-const TRIPS_HREF = "/#haku";
+import { planPath } from "@/config/site";
 
 /** Pathname is null in the static prerender (Suspense fallback): nothing is active. */
 function activeMatcher(pathname: string | null) {
@@ -29,8 +28,9 @@ function PathnameReader({ render }: { render: (pathname: string | null) => React
 }
 
 /**
- * Desktop navigation (lg and up): Retket, Kartta, Oppaat ▾, Lajit ▾ on the
- * left next to the logo, Omat retket and Kirjaudu on the right.
+ * Desktop navigation (lg and up): Kartta, Oppaat ▾, Lajit ▾ on the left next
+ * to the logo; Omat retket, Kirjaudu and the ember "Suunnittele retki" button
+ * on the right.
  */
 export function MainNav() {
   return <WithPathname render={(pathname) => <MainNavView pathname={pathname} />} />;
@@ -40,13 +40,10 @@ function MainNavView({ pathname }: { pathname: string | null }) {
   const t = useTranslations("site.nav");
   const isActive = activeMatcher(pathname);
   const link = (active: boolean) =>
-    `flex min-h-11 items-center px-3 text-sm font-medium ${active ? "text-snow" : "text-mist hover:text-ember"}`;
+    `flex min-h-11 items-center px-3 text-sm font-medium ${active ? "text-snow" : "text-mist hover:text-accent"} over-photo:text-white`;
   return (
     <>
       <nav aria-label={t("label")} className="hidden flex-1 items-center gap-1 lg:flex">
-        <Link href={TRIPS_HREF} className={link(isActive("/") || isActive("/reitit"))}>
-          {t("trips")}
-        </Link>
         <Link href="/kartta" className={link(isActive("/kartta"))} aria-current={isActive("/kartta") ? "page" : undefined}>
           {t("map")}
         </Link>
@@ -62,6 +59,13 @@ function MainNavView({ pathname }: { pathname: string | null }) {
           {t("own")}
         </Link>
         <LoginLink />
+        <Link
+          href={planPath}
+          aria-current={isActive(planPath) ? "page" : undefined}
+          className="inline-flex min-h-10 items-center bg-ember px-4 text-sm font-semibold text-ink [text-shadow:none] hover:bg-snow hover:text-night"
+        >
+          {t("plan")}
+        </Link>
       </div>
     </>
   );
@@ -72,7 +76,7 @@ export function LoginLink() {
   return (
     <Link
       href="/kirjaudu"
-      className="inline-flex min-h-10 items-center border border-line-strong px-4 text-sm font-medium text-snow hover:border-snow"
+      className="inline-flex min-h-10 items-center border border-line-strong px-4 text-sm font-medium text-snow hover:border-snow over-photo:border-white over-photo:text-white"
     >
       {t("login")}
     </Link>
@@ -165,7 +169,7 @@ function Dropdown({
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((v) => !v)}
-        className={`flex min-h-11 items-center gap-1.5 px-3 text-sm font-medium ${active || open ? "text-snow" : "text-mist hover:text-ember"}`}
+        className={`flex min-h-11 items-center gap-1.5 px-3 text-sm font-medium ${active || open ? "text-snow" : "text-mist hover:text-accent"} over-photo:text-white`}
       >
         {label}
         <ChevronIcon className={`transition-transform ${open ? "rotate-180" : ""}`} />
@@ -176,7 +180,7 @@ function Dropdown({
         onClick={(e) => {
           if ((e.target as HTMLElement).closest("a")) setOpen(false);
         }}
-        className="absolute left-0 top-full z-30 min-w-64 border border-line-strong bg-forest py-2 shadow-[0_12px_32px_rgba(0,0,0,0.5)]"
+        className="absolute left-0 top-full z-30 min-w-64 border border-line-strong bg-forest py-2 shadow-[0_12px_32px_rgba(0,0,0,0.5)] [text-shadow:none]"
       >
         {children}
       </div>
@@ -184,14 +188,14 @@ function Dropdown({
   );
 }
 
-/** Mobile bottom bar (below lg): Retket, Kartta, Oppaat, Omat. */
+/** Mobile bottom bar (below lg): Suunnittele, Kartta, Oppaat, Omat. */
 export function BottomNav() {
   return <WithPathname render={(pathname) => <BottomNavView pathname={pathname} />} />;
 }
 
 const tabClass = (active: boolean) =>
   `flex h-full w-full flex-col items-center justify-center gap-1 text-[0.6875rem] font-medium ${
-    active ? "text-ember" : "text-mist hover:text-snow"
+    active ? "text-accent" : "text-mist hover:text-snow"
   }`;
 
 function BottomNavView({ pathname }: { pathname: string | null }) {
@@ -223,7 +227,7 @@ function BottomNavView({ pathname }: { pathname: string | null }) {
   }, [guidesOpen]);
 
   const links = [
-    { href: TRIPS_HREF, label: t("trips"), icon: TripsIcon, active: isActive("/") || isActive("/reitit") },
+    { href: planPath, label: t("planShort"), icon: TripsIcon, active: isActive(planPath) || isActive("/reitit") },
     { href: "/kartta", label: t("map"), icon: MapIcon, active: isActive("/kartta") },
   ];
   const close = () => setGuidesOpen(false);
@@ -246,7 +250,7 @@ function BottomNavView({ pathname }: { pathname: string | null }) {
         <div className="mt-1">
           <GuideLinks />
         </div>
-        <Link href="/opas" className="flex min-h-11 items-center px-4 text-sm font-medium text-ember hover:text-snow">
+        <Link href="/opas" className="flex min-h-11 items-center px-4 text-sm font-medium text-accent hover:text-snow">
           {t("allGuides")}
         </Link>
         <h2 className="mt-4 px-4 text-sm font-semibold text-aurora">{t("sports")}</h2>

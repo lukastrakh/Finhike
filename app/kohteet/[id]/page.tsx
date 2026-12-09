@@ -40,7 +40,7 @@ export async function generateMetadata(props: PageProps<"/kohteet/[id]">): Promi
 export default function PlacePage(props: PageProps<"/kohteet/[id]">) {
   return (
     <>
-      <main id="sisalto" className="flex-1">
+      <main id="sisalto" className="theme-light flex-1">
         <Suspense fallback={<PlaceSkeleton />}>
           <PlaceContent params={props.params} />
         </Suspense>
@@ -103,7 +103,7 @@ async function PlaceContent({ params }: Pick<PageProps<"/kohteet/[id]">, "params
     <article className="page-wrap pb-20 pt-8 md:pt-12">
       <JsonLd data={jsonLd} />
 
-      <Link href={`/kartta${mapHash}`} className="inline-flex min-h-11 items-center text-sm text-mist hover:text-ember">
+      <Link href={`/kartta${mapHash}`} className="inline-flex min-h-11 items-center text-sm text-mist hover:text-accent">
         {t("backToMap")}
       </Link>
 
@@ -140,7 +140,7 @@ async function PlaceContent({ params }: Pick<PageProps<"/kohteet/[id]">, "params
                 href={website}
                 rel="noopener noreferrer nofollow"
                 target="_blank"
-                className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-ember hover:text-snow"
+                className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-accent hover:text-snow"
               >
                 {t("website")} ↗
               </a>
@@ -200,7 +200,7 @@ async function PlaceContent({ params }: Pick<PageProps<"/kohteet/[id]">, "params
           />
           <Link
             href={`/kartta${mapHash}`}
-            className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-ember hover:text-snow"
+            className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent hover:text-snow"
           >
             {t("showOnMap")}
           </Link>
@@ -210,7 +210,7 @@ async function PlaceContent({ params }: Pick<PageProps<"/kohteet/[id]">, "params
             <ul className="flex flex-col gap-1 text-sm">
               {sources.map((s) => (
                 <li key={`${s.kind}:${s.id}`}>
-                  <a href={s.url} rel="noopener noreferrer" target="_blank" className="inline-flex min-h-11 items-center text-mist underline decoration-line-strong underline-offset-4 hover:text-ember">
+                  <a href={s.url} rel="noopener noreferrer" target="_blank" className="inline-flex min-h-11 items-center text-mist underline decoration-line-strong underline-offset-4 hover:text-accent">
                     {s.kind === "lipas" ? t("sourceLipas", { id: s.id }) : t("sourceOsm", { id: s.id })} ↗
                   </a>
                 </li>
@@ -246,7 +246,7 @@ function ParkingInfo({ place, distance, t }: { place: PlaceDetails; distance: (m
         <div className="font-semibold">{p.name ?? t("parking")}</div>
         {p.distance_m !== null && <div className="text-sm text-stone">{t("parkingDistance", { distance: distance(p.distance_m) })}</div>}
       </div>
-      <Link href={`/kohteet/${p.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-ember hover:text-snow">
+      <Link href={`/kohteet/${p.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent hover:text-snow">
         {t("parkingOpen")} →
       </Link>
     </div>

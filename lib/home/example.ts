@@ -64,3 +64,23 @@ export async function getHomeExample(key: string): Promise<HomeExample | null> {
   const gear = await getGearList(data.gear_list_token);
   return gear ? { route: route.data, gear } : null;
 }
+
+/**
+ * Which of these routes still exist (generated routes expire). Example plans
+ * link to the route page while it exists and to the same search after that.
+ */
+export async function getLiveRouteSlugs(slugs: string[]): Promise<string[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("featured-examples");
+  const { data, error } = await createSupabasePublicClient()
+    .from("routes")
+    .select("slug")
+    .in("slug", slugs)
+    .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`);
+  if (error) {
+    console.error("example routes:", error.message);
+    return [];
+  }
+  return data.map((r) => r.slug as string);
+}

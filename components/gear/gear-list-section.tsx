@@ -44,7 +44,6 @@ export function GearListSection({
 
   return (
     <section id="varustelista" className="relative scroll-mt-20 overflow-hidden border-t border-line print:hidden">
-      <div aria-hidden="true" className="aurora-glow-band pointer-events-none absolute inset-0" />
       <div className="relative page-wrap py-14 md:py-20">
         <div className="flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
           <div className="max-w-[560px]">
@@ -57,7 +56,7 @@ export function GearListSection({
               onClick={() => setOpen(true)}
               aria-expanded={open}
               aria-controls="varustelista-lomake"
-              className="inline-flex min-h-16 w-full items-center justify-center bg-ember px-10 font-heading text-base font-extrabold text-ink hover:bg-snow md:w-auto md:text-lg"
+              className="inline-flex min-h-16 w-full items-center justify-center bg-ember px-10 font-heading text-base font-extrabold text-ink hover:bg-snow hover:text-night md:w-auto md:text-lg"
             >
               {tr("makeGearList")} →
             </button>
@@ -189,8 +188,8 @@ function GearForm({
             {experienceLevels.map((level) => (
               <label
                 key={level}
-                className={`inline-flex min-h-11 cursor-pointer items-center border px-4 text-sm has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ember ${
-                  experience === level ? "border-snow bg-snow text-ink" : "border-line-strong text-mist hover:border-mist hover:text-snow"
+                className={`inline-flex min-h-11 cursor-pointer items-center border px-4 text-sm has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${
+                  experience === level ? "border-snow bg-snow text-night" : "border-line-strong text-mist hover:border-mist hover:text-snow"
                 }`}
               >
                 <input
@@ -213,7 +212,7 @@ function GearForm({
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex min-h-14 items-center justify-center bg-ember px-10 font-heading text-base font-extrabold text-ink hover:bg-snow disabled:cursor-wait disabled:opacity-70"
+          className="inline-flex min-h-14 items-center justify-center bg-ember px-10 font-heading text-base font-extrabold text-ink hover:bg-snow hover:text-night disabled:cursor-wait disabled:opacity-70"
         >
           {busy ? t("working") : t("submit")}
         </button>
@@ -236,7 +235,7 @@ function GearForm({
             </div>
           </div>
         )}
-        {error && <p className="text-ember">{error}</p>}
+        {error && <p className="text-accent">{error}</p>}
       </div>
     </form>
   );

@@ -201,12 +201,34 @@ export const appConfigSchema = z.object({
     maxZoom: z.number(),
     /** Panning limit [west, south, east, north]. */
     maxBounds: z.tuple([z.number(), z.number(), z.number(), z.number()]),
-    /** Places are grouped into clusters below this zoom; from it on each place is an icon. */
+    /** Overnight places (lean-tos, kotas, huts, camp sites) appear from this zoom; nothing below it but routes and parks. */
+    overnightMinZoom: z.number().int().positive(),
+    /** Other places (campfires, viewpoints, services) appear from this zoom. */
+    otherMinZoom: z.number().int().positive(),
+    /** Dense places may form clusters below this zoom; from it on each place is an icon. */
     clusterMaxZoom: z.number().int().positive(),
-    /** Cluster grid cell size on screen (px). */
-    clusterCellPx: z.number().int().positive(),
-    /** Official routes are drawn from this zoom on (tiles are large below it). */
+    /** Places closer than this on screen (px) to enough others form a cluster. */
+    clusterRadiusPx: z.number().int().positive(),
+    /** Smallest group that becomes a cluster (sparse places stay single icons). */
+    clusterMinPoints: z.number().int().min(2),
+    /** Place names are drawn under the icons from this zoom. */
+    labelsMinZoom: z.number(),
+    /** Official routes are drawn from this zoom on (thin lines at small zooms). */
     routesMinZoom: z.number().int().nonnegative(),
+    /** National park areas and names are drawn from this zoom on. */
+    parksMinZoom: z.number().int().nonnegative(),
+    /** Park outline simplification tolerance on screen (px). */
+    parksSimplifyPx: z.number().positive(),
+    /** "Tällä alueella" list: shown from this zoom, at most this many rows, refreshed after the map rests this long. */
+    listMinZoom: z.number(),
+    listLimit: z.number().int().positive(),
+    listDebounceMs: z.number().int().nonnegative(),
+    /** Unnamed places are named after the municipality of the nearest Lipas place within this distance. */
+    municipalityWithinM: z.number().positive(),
+    /** Place card: the nearest official route within this distance is "on the route". */
+    cardRouteWithinM: z.number().positive(),
+    /** Parks offered as links while the map is zoomed out too far for the list. */
+    suggestedParks: z.array(z.object({ name: z.string(), lon: z.number(), lat: z.number() })),
     /** Route line simplification tolerance on screen (px). */
     routesSimplifyPx: z.number().positive(),
     /** Highest zoom of our place and route tiles (overzoomed above; must be ≥ clusterMaxZoom). */
@@ -217,6 +239,10 @@ export const appConfigSchema = z.object({
     backgroundMaxZoom: z.number().int().positive(),
     /** Zoom used when the map is opened on a single place. */
     placeZoom: z.number(),
+    /** Zoom after a place search on the map page (area around a town or park). */
+    searchedPlaceZoom: z.number(),
+    /** Longest text in that place search. */
+    placeSearchMaxChars: z.number().int().positive(),
     /** Padding when fitting search results on the map (px). */
     fitPaddingPx: z.number().int().nonnegative(),
     /** Highest zoom when fitting search results. */
@@ -320,14 +346,31 @@ export const appConfigSchema = z.object({
   home: z.object({
     /** featured_examples.key of the example route and gear list (scripts/home/pick-example.ts). */
     exampleKey: z.string().min(1),
-    /** Home gear section: categories of the example list shown. */
-    gearExcerptCategories: z.array(z.string()).min(1),
-    /** Example rows shown when a category is cut short. */
-    gearCategoryMaxRows: z.number().int().positive(),
-    /** Shared items named in the "yhteiset varusteet kerran" line. */
-    sharedItemsShown: z.number().int().positive(),
-    /** Typing speed of the example query (ms per character). */
-    typingMsPerChar: z.number().int().positive(),
+    /**
+     * Example plan section: gear rows shown (item keys, in this order). Each
+     * row shows its reason from the list (the item note, or "shared"); rows
+     * missing from the list are filled with other items that have a note.
+     */
+    exampleGearKeys: z.array(z.string()),
+    /** Number of gear rows in the example plan section. */
+    exampleGearRows: z.number().int().positive(),
+    /**
+     * /suunnittele start view: featured_examples keys of the three example plans,
+     * by example chip (scripts/home/pick-example.ts <slug> <date> <key>).
+     */
+    planExampleKeys: z.object({ koli: z.string().min(1), nuuksio: z.string().min(1), tampere: z.string().min(1) }),
+    /** Gear rows (with reasons) on each example plan card. */
+    planExampleGearRows: z.number().int().positive(),
+    /** "Retkeile Suomessa" list: drive time (min, one of search.driveTimesMin) around a national park's centre. */
+    exploreParkDriveTimeMin: z.number().int().positive(),
+    /** Same around a region's centre (config/regions.ts may override per region). */
+    exploreRegionDriveTimeMin: z.number().int().positive(),
+    /** Number of best-scoring official routes listed. */
+    exploreTopRoutes: z.number().int().positive(),
+    /** Shortest official route (km) in that list, so short walks don't crowd out hikes. */
+    exploreMinRouteKm: z.number().nonnegative(),
+    /** Lipas route types in that list (multi-use trails include winter cycling routes marked as summer). */
+    exploreRouteTypes: z.array(z.string()).min(1),
   }),
   seo: z.object({
     /** Place categories left out of sitemap.xml (all places are listed by default). */
@@ -460,25 +503,38 @@ export const defaultAppConfig: AppConfig = {
     minZoom: 4,
     maxZoom: 17,
     maxBounds: [15.0, 58.5, 36.0, 70.6],
-    clusterMaxZoom: 11,
-    clusterCellPx: 72,
-    routesMinZoom: 8,
+    overnightMinZoom: 9,
+    otherMinZoom: 11,
+    clusterMaxZoom: 12,
+    clusterRadiusPx: 44,
+    clusterMinPoints: 4,
+    labelsMinZoom: 13,
+    routesMinZoom: 4,
+    parksMinZoom: 4,
+    parksSimplifyPx: 1,
+    listMinZoom: 9,
+    listLimit: 40,
+    listDebounceMs: 250,
+    municipalityWithinM: 15000,
+    cardRouteWithinM: 150,
+    suggestedParks: [
+      { name: "Nuuksion kansallispuisto", lon: 24.49, lat: 60.31 },
+      { name: "Kolin kansallispuisto", lon: 29.85, lat: 63.1 },
+      { name: "Pallas-Yllästunturin kansallispuisto", lon: 24.1, lat: 68.06 },
+      { name: "Urho Kekkosen kansallispuisto", lon: 28.25, lat: 68.2 },
+      { name: "Oulangan kansallispuisto", lon: 29.4, lat: 66.37 },
+      { name: "Helvetinjärven kansallispuisto", lon: 23.85, lat: 62.03 },
+    ],
     routesSimplifyPx: 1,
     dataTileMaxZoom: 13,
     clusterZoomStep: 2,
     backgroundMaxZoom: 14,
     placeZoom: 13,
+    searchedPlaceZoom: 11,
+    placeSearchMaxChars: 80,
     fitPaddingPx: 48,
     fitMaxZoom: 13,
-    defaultCategories: [
-      "lean_to",
-      "kota",
-      "wilderness_hut",
-      "reservable_hut",
-      "camp_site",
-      "campfire",
-      "viewpoint",
-    ],
+    defaultCategories: ["lean_to", "kota", "wilderness_hut", "reservable_hut", "camp_site"],
     nearbyZoom: 10,
     finlandBounds: [20.5, 59.7, 31.6, 70.1],
     nearbyCategories: ["lean_to", "kota", "wilderness_hut", "reservable_hut"],
@@ -540,10 +596,15 @@ export const defaultAppConfig: AppConfig = {
 
   home: {
     exampleKey: "home",
-    gearExcerptCategories: ["sleeping", "kitchen", "first_aid"],
-    gearCategoryMaxRows: 5,
-    sharedItemsShown: 3,
-    typingMsPerChar: 55,
+    exampleGearKeys: ["sleeping_bag", "mosquito_net", "water_treatment", "water_container", "stove"],
+    exampleGearRows: 5,
+    planExampleKeys: { koli: "home", nuuksio: "plan-nuuksio", tampere: "plan-tampere" },
+    planExampleGearRows: 3,
+    exploreParkDriveTimeMin: 60,
+    exploreRegionDriveTimeMin: 120,
+    exploreTopRoutes: 18,
+    exploreMinRouteKm: 5,
+    exploreRouteTypes: ["hiking_trail", "nature_trail"],
   },
 
   seo: {

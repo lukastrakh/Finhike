@@ -2,45 +2,96 @@
 
 /*
  * Design tokens (SPEC.md, "Sivut ja ulkoasu" → "Visuaalinen pohja").
- * Dark theme from the front-page sketch (decision 7.12.2026): night-forest
- * backgrounds, birch-white text, ember accent, aurora green as a secondary
- * accent, square corners everywhere. Use via Tailwind classes, e.g.
- * bg-night, text-snow, border-line, bg-ember, font-heading.
+ * Two fixed themes on the same components (decision 9.12.2026): dark for the
+ * brand (header, footer, home hero, photo sections, "Minne seuraavaksi?")
+ * and warm off-white for the pages people use (search, routes, places,
+ * gear list, guide, about, map sections). A page or section picks its theme
+ * with the `theme-light` / `theme-dark` class; the user never chooses and
+ * prefers-color-scheme is ignored. All shades live in the two blocks below.
+ *
+ * Token roles: night = page background, forest = panels, canopy = raised /
+ * active surface, line / line-strong = dividers / input borders, snow =
+ * primary text (and inverse buttons), mist = secondary text, stone =
+ * captions, ember = button fill, accent = orange text, links and focus,
+ * ink = text on ember (always dark).
  */
+:root,
+.theme-dark {
+  --night: #0a0f0d;
+  --forest: #0e1512;
+  --canopy: #141c18;
+  --line: #28332c;
+  --line-strong: #3a473f;
+  --snow: #eef1ec;
+  --mist: #b3bdb6;
+  --stone: #7f8b83;
+  --ember: #e8823a;
+  --accent: #e8823a;
+  --aurora: #8fe3c8;
+  --lichen: #c3d1b0;
+  --lake: #5ba8e8;
+  --ink: #0a0f0d;
+  /*
+   * WCAG AA on night: snow 17.0, mist 10.3, stone 5.4, ember/accent 7.1,
+   * aurora 13.0, lake 7.4. On canopy stone is 4.9. ink on ember 7.0.
+   */
+}
+
+.theme-light {
+  --night: #f4f1ea;
+  --forest: #fbf9f4;
+  --canopy: #ffffff;
+  --line: #ddd8cc;
+  --line-strong: #7e857f;
+  --snow: #1a211d;
+  --mist: #5a645d;
+  --stone: #636c65;
+  --ember: #e8823a;
+  /* #b4561a (the first proposal) is 4.3:1 on #f4f1ea; this is 4.9 / 5.3 on surfaces. */
+  --accent: #a84f16;
+  --aurora: #1e6b4f;
+  --lichen: #4a6236;
+  --lake: #1f5f99;
+  --ink: #1a211d;
+  /*
+   * WCAG AA on #f4f1ea / #fbf9f4: snow 14.6 / 15.6, mist 5.5 / 5.8,
+   * stone 4.8 / 5.2, accent 4.9 / 5.3, aurora 5.7, lake 5.9, lichen 6.0.
+   * ink on ember 6.0; line-strong (input borders) 3.2.
+   */
+}
+
+.theme-light,
+.theme-dark {
+  background-color: var(--night);
+  color: var(--snow);
+}
+
+.theme-light {
+  color-scheme: light;
+}
+
+.theme-dark {
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-night: var(--night);
+  --color-forest: var(--forest);
+  --color-canopy: var(--canopy);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-snow: var(--snow);
+  --color-mist: var(--mist);
+  --color-stone: var(--stone);
+  --color-ember: var(--ember);
+  --color-accent: var(--accent);
+  --color-aurora: var(--aurora);
+  --color-lichen: var(--lichen);
+  --color-lake: var(--lake);
+  --color-ink: var(--ink);
+}
+
 @theme {
-  /* Surfaces, darkest first */
-  --color-night: #0a0f0d; /* Page background */
-  --color-forest: #0e1512; /* Panels, cards */
-  --color-canopy: #141c18; /* Raised / active surface */
-  --color-line: #28332c; /* Borders, dividers */
-  --color-line-strong: #3a473f; /* Input and button borders */
-
-  /* Text */
-  --color-snow: #eef1ec; /* Primary text, light buttons */
-  --color-mist: #b3bdb6; /* Secondary text */
-  --color-stone: #7f8b83; /* Captions, labels */
-
-  /* Accents */
-  --color-ember: #e8823a; /* CTA buttons, selected place, routes on map */
-  --color-aurora: #8fe3c8; /* Eyebrows, badges */
-  --color-lichen: #c3d1b0; /* Shelters on map */
-  --color-lake: #5ba8e8; /* Water points */
-  --color-ink: #0a0f0d; /* Text on ember and snow */
-
-  /*
-   * WCAG AA on night (#0a0f0d): snow 17.0, mist 10.3, stone 5.4, ember 7.0,
-   * aurora 13.0, lake 7.4 → all fine for text. On forest stone is 5.1.
-   * Text on ember and snow buttons uses text-ink (7.0 / 17.0).
-   */
-
-  /*
-   * Difficulty colours (green / yellow / red), tuned for the dark background.
-   * Always pair them with a text label, never colour alone.
-   */
-  --color-difficulty-easy: #5cbf6a;
-  --color-difficulty-moderate: #e3b505;
-  --color-difficulty-hard: #ef5b4f;
-
   --font-heading: var(--font-archivo), system-ui, sans-serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
 
@@ -55,7 +106,7 @@
 
 /*
  * Aurora glow from the front-page hero: green with a hint of lake blue,
- * fading into the surface. Used on the hero, the header and the map panel.
+ * fading into the surface. Only in the header and the home "Minne seuraavaksi?" section.
  */
 @utility aurora-glow {
   background-image:
@@ -68,13 +119,6 @@
   background-image:
     radial-gradient(ellipse 55% 260% at 50% 0%, rgba(63, 214, 168, 0.14), transparent 70%),
     radial-gradient(ellipse 30% 220% at 75% 0%, rgba(91, 168, 232, 0.1), transparent 70%);
-}
-
-/* Map side panel: glow rising from the top of a tall, narrow column. */
-@utility aurora-glow-panel {
-  background-image:
-    radial-gradient(ellipse 140% 45% at 30% 0%, rgba(63, 214, 168, 0.16), transparent 70%),
-    radial-gradient(ellipse 90% 30% at 90% 0%, rgba(91, 168, 232, 0.1), transparent 70%);
 }
 
 /*
@@ -94,23 +138,16 @@
   }
 }
 
-/* Small field and group label (sentence case: capitals only in page headings). */
 /*
- * Soft edges for photos outside the hero: the picture fades into the page
- * background on every side. --fade-x / --fade-y set how far the fade reaches.
+ * Header over a top photo (home hero, /suunnittele banner). The page marks the
+ * photo with data-nav-overlay: the header is then fixed and transparent, with
+ * white links, a light text shadow and a soft dark shade (120 px) at the top
+ * of the photo. Once the photo has scrolled under it, HeaderScrollState sets
+ * data-scrolled and the header fades back into the solid dark bar.
  */
-@utility photo-fade {
-  mask-image:
-    linear-gradient(to right, transparent, #000 var(--fade-x, 8%), #000 calc(100% - var(--fade-x, 8%)), transparent),
-    linear-gradient(to bottom, transparent, #000 var(--fade-y, 18%), #000 calc(100% - var(--fade-y, 18%)), transparent);
-  mask-composite: intersect;
-}
+@custom-variant over-photo (body:has([data-nav-overlay]) .site-header:not([data-scrolled]) &);
 
-/* Full-width photo breaks: sharp side edges, short fade at top and bottom only. */
-@utility photo-fade-y {
-  mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-y, 12%), #000 calc(100% - var(--fade-y, 12%)), transparent);
-}
-
+/* Small field and group label (sentence case: capitals only in page headings). */
 @utility label-sm {
   font-size: 0.8125rem;
   font-weight: 600;
@@ -135,7 +172,7 @@ a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 summary:focus-visible {
-  outline: 2px solid var(--color-ember);
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
@@ -169,56 +206,87 @@ summary:focus-visible {
   }
 }
 
-/* Faint contour lines behind the home sections (public/textures/contours.svg). */
-@utility contours {
-  background-image: url("/textures/contours.svg");
-  background-size: 1600px auto;
-  background-position: center top;
+.site-header {
+  transition:
+    background-color 300ms ease,
+    border-color 300ms ease;
+}
+
+.site-header::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 120px;
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0.45), rgb(0 0 0 / 0));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+
+body:has([data-nav-overlay]) .site-header {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+}
+
+body:has([data-nav-overlay]) .site-header:not([data-scrolled]) {
+  background-color: transparent;
+  background-image: none;
+  border-color: transparent;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.55);
+}
+
+body:has([data-nav-overlay]) .site-header:not([data-scrolled])::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header,
+  .site-header::before {
+    transition: none;
+  }
 }
 
 /*
- * Reveal on scroll (components/home/reveal.tsx): the trail line draws, the
- * points and pieces appear. Content is hidden only once the script has
- * marked a section pending, and never with prefers-reduced-motion.
+ * MapLibre controls in the dark map style (all site maps): dark square
+ * buttons, off-white icons. The built-in icons are dark SVG backgrounds,
+ * so they are inverted to off-white.
  */
-@media (prefers-reduced-motion: no-preference) {
-  .trail-line {
-    transform-origin: top;
-    transition: transform 1.2s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-  [data-reveal="pending"] .trail-line {
-    transform: scaleY(0);
-  }
-  @media (width >= 64rem) {
-    .trail-line {
-      transform-origin: left;
-    }
-    [data-reveal="pending"] .trail-line {
-      transform: scaleX(0);
-    }
-  }
-  .trail-dot,
-  .reveal-up {
-    transition:
-      opacity 0.5s ease-out,
-      transform 0.5s ease-out;
-    transition-delay: var(--reveal-delay, 0ms);
-  }
-  [data-reveal="pending"] .trail-dot {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-  [data-reveal="pending"] .reveal-up {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  .typing-caret {
-    animation: caret-blink 1s steps(1) infinite;
-  }
+.maplibregl-ctrl-group:not(:empty) {
+  border-radius: 0;
+  background: #161b18;
+  box-shadow: 0 0 0 1px rgb(232 228 218 / 0.22);
 }
-
-@keyframes caret-blink {
-  50% {
-    opacity: 0;
-  }
+.maplibregl-ctrl-group button {
+  width: 36px;
+  height: 36px;
+}
+.maplibregl-ctrl-group button + button {
+  border-top-color: rgb(232 228 218 / 0.18);
+}
+.maplibregl-ctrl-group button:not(:disabled):hover {
+  background-color: #262b27;
+}
+.maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: invert(0.93) sepia(0.12);
+}
+.maplibregl-ctrl button:focus-visible {
+  box-shadow: 0 0 0 2px #e8823a;
+}
+.maplibregl-ctrl-scale {
+  border-color: rgb(232 228 218 / 0.6);
+  background: rgb(22 27 24 / 0.75);
+  color: #e8e4da;
+}
+.maplibregl-ctrl-attrib.maplibregl-compact,
+.maplibregl-ctrl-attrib.maplibregl-compact-show {
+  background: rgb(22 27 24 / 0.85);
+  color: #e8e4da;
+}
+.maplibregl-ctrl-attrib a {
+  color: #e8e4da;
+}
+.maplibregl-ctrl-attrib-button {
+  filter: invert(0.93);
 }

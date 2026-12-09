@@ -3,7 +3,9 @@
  * database and a real gear list made for it through the app's own API.
  *
  * Usage (dev server running):
- *   npx tsx --env-file=.env.local scripts/home/pick-example.ts <route-slug> <start-date YYYY-MM-DD>
+ *   npx tsx --env-file=.env.local scripts/home/pick-example.ts <route-slug> <start-date YYYY-MM-DD> [key]
+ * key: featured_examples.key, default "home" (the /suunnittele examples use the keys in
+ * config/app-config.ts plan.exampleKeys).
  * Optional BASE_URL (default http://localhost:3000).
  *
  * The route is copied into public.featured_examples because generated routes
@@ -15,9 +17,9 @@ const LINE_SIMPLIFY_DEG = 0.0004; // ~40 m: enough for a small map, keeps the ro
 const GROUP = { adults: 2, children: 0, dog: false, experience: "some" } as const;
 
 async function main() {
-  const [slug, startDate] = process.argv.slice(2);
+  const [slug, startDate, key = "home"] = process.argv.slice(2);
   if (!slug || !/^\d{4}-\d{2}-\d{2}$/.test(startDate ?? "")) {
-    throw new Error("usage: pick-example.ts <route-slug> <YYYY-MM-DD>");
+    throw new Error("usage: pick-example.ts <route-slug> <YYYY-MM-DD> [key]");
   }
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
@@ -80,11 +82,11 @@ async function main() {
       bbox: r.bbox.map(Number),
     };
     await db.query(
-      `insert into public.featured_examples (key, route, gear_list_token) values ('home', $1, $2)
+      `insert into public.featured_examples (key, route, gear_list_token) values ($3, $1, $2)
        on conflict (key) do update set route = excluded.route, gear_list_token = excluded.gear_list_token, created_at = now()`,
-      [route, token],
+      [route, token, key],
     );
-    console.log(`stored home example: ${slug}, ${route.line.length} line points, gear list ${token}`);
+    console.log(`stored example ${key}: ${slug}, ${route.line.length} line points, gear list ${token}`);
   } finally {
     await db.end();
   }

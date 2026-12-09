@@ -34,12 +34,24 @@ export default async function GuidePage() {
 
   return (
     <>
-      <main id="sisalto" className="flex-1">
-        <header className="relative overflow-hidden border-b border-line">
-          <div aria-hidden="true" className="aurora-glow pointer-events-none absolute inset-0" />
-          <div className="relative page-wrap pb-12 pt-12 md:pb-16 md:pt-16">
-            <h1 className="max-w-[900px] font-heading text-[clamp(2rem,5vw,4rem)] font-extrabold uppercase leading-[1.02]">{t("title")}</h1>
-            <p className="mt-6 max-w-[680px] text-lg leading-relaxed text-mist">{t("lead")}</p>
+      <main id="sisalto" className="theme-light flex-1">
+        <header data-nav-overlay className="theme-dark relative flex h-[40svh] min-h-[320px] items-end overflow-hidden md:h-[50svh] md:min-h-[400px]">
+          <Photo
+            slug="nuotio-liekit"
+            priority
+            sources={[{ variant: "wide", media: "(min-width: 768px)" }, { variant: "tall" }]}
+            sizes="100vw"
+            alt={tp("nuotio-liekit")}
+            className="absolute inset-0 block h-full w-full"
+            imgClassName="h-full w-full object-cover"
+          />
+          {/* Dark to the left so the heading stands out from the flames. */}
+          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-night/90 via-night/75 to-night/55 md:via-night/65 md:to-night/10" />
+          <div className="relative page-wrap pb-8 md:pb-12">
+            <h1 className="max-w-[900px] font-heading text-[clamp(2rem,5vw,4rem)] font-extrabold uppercase leading-[1.02] [text-shadow:0_2px_12px_rgb(0_0_0/0.5)]">
+              {t("title")}
+            </h1>
+            <p className="mt-4 max-w-[680px] text-lg leading-relaxed text-snow [text-shadow:0_1px_8px_rgb(0_0_0/0.5)] md:mt-6">{t("lead")}</p>
           </div>
         </header>
 
@@ -56,7 +68,7 @@ export default async function GuidePage() {
               />
             );
           })}
-          <p className="max-w-[760px] border-l-2 border-ember pl-4 text-sm text-mist">{t("checked", { date: checked })}</p>
+          <p className="max-w-[760px] border-l-2 border-accent pl-4 text-sm text-mist">{t("checked", { date: checked })}</p>
         </div>
       </main>
       <SiteFooter />
@@ -88,8 +100,8 @@ function GuideSection({
             sources={[{ variant: "guide" }]}
             sizes="(min-width: 1024px) 33vw, 100vw"
             alt={photo.alt}
-            className="photo-fade mt-6 block max-w-[520px] [--fade-x:12%] [--fade-y:16%]"
-            imgClassName="block aspect-[3/2] h-auto w-full object-cover"
+            className="mt-6 block max-w-[520px]"
+            imgClassName="block h-auto w-full"
           />
         )}
       </div>
@@ -103,7 +115,7 @@ function GuideSection({
         <ul className="mt-2 flex flex-col">
           {data.sources.map((s) => (
             <li key={s.url}>
-              <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center text-sm text-mist underline-offset-4 hover:text-ember hover:underline">
+              <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center text-sm text-mist underline-offset-4 hover:text-accent hover:underline">
                 {s.label} ↗
               </a>
             </li>

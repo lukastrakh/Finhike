@@ -17,3 +17,6 @@ export function absoluteUrl(path: string): string {
 
 export const siteName = "Finhike";
 export const ogLocale = "fi_FI";
+
+/** Trip planning page: the search with results (the home search opens it). */
+export const planPath = "/suunnittele";

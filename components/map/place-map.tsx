@@ -15,7 +15,7 @@ import {
   LAYER_CLUSTERS,
   LAYER_POINTS,
   LAYER_SELECTED,
-  loadDarkStyle,
+  loadMapStyle,
   loadMapLibre,
   mapLocale,
   selectedFilter,
@@ -46,7 +46,7 @@ export function PlaceMap({
       try {
         const [{ Map, NavigationControl, AttributionControl }, style] = await Promise.all([
           loadMapLibre(),
-          loadDarkStyle(),
+          loadMapStyle(),
         ]);
         if (cancelled || !containerRef.current) return;
         map = new Map({
@@ -73,7 +73,7 @@ export function PlaceMap({
           if (!map) return;
           collapseAttribution(map);
           await addIcons(map);
-          addDataLayers(map, config, placeCategories, { showRoutes: true, labelsFromZoom: config.clusterMaxZoom + 1 });
+          addDataLayers(map, config, placeCategories, { showRoutes: true });
           map.setFilter(LAYER_SELECTED, selectedFilter(placeId));
         });
         map.on("click", (e) => {

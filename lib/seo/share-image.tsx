@@ -1,6 +1,3 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-
 import { ImageResponse } from "next/og";
 
 import fi from "@/messages/fi.json";
@@ -10,8 +7,6 @@ export { shareImageAlt, shareImageSize } from "@/lib/seo/share-image-meta";
 
 /** Shared Open Graph / Twitter card: dark hero with the logo, headline and lead. */
 export async function renderShareImage() {
-  const contours = await readFile(join(process.cwd(), "public/textures/contours.svg"), "utf8");
-  const contoursUri = `data:image/svg+xml;base64,${Buffer.from(contours.replace('stroke="#eef1ec"', 'stroke="#eef1ec" stroke-opacity="0.09"')).toString("base64")}`;
   return new ImageResponse(
     (
       <div
@@ -27,8 +22,6 @@ export async function renderShareImage() {
           position: "relative",
         }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse renders plain img only */}
-        <img src={contoursUri} alt="" width={1200} height={750} style={{ position: "absolute", top: 0, left: 0 }} />
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
           <svg width="56" height="56" viewBox="0 0 28 28">
             <path d="M2 25 L14 3 L26 25 Z" fill="none" stroke="#eef1ec" strokeWidth="2" />

@@ -82,9 +82,8 @@ export function GearListView({
     <div className="pb-16">
       {/* Header */}
       <header className="relative overflow-hidden border-b border-line">
-        <div aria-hidden="true" className="aurora-glow pointer-events-none absolute inset-0" />
         <div className="relative page-wrap pb-10 pt-8 md:pb-14 md:pt-12 print:p-0 print:pb-4">
-          <Link href={routeHref} className="inline-flex min-h-11 items-center text-sm text-mist hover:text-ember print:hidden">
+          <Link href={routeHref} className="inline-flex min-h-11 items-center text-sm text-mist hover:text-accent print:hidden">
             {t("backToRoute")}
           </Link>
           <h1 className="mt-4 max-w-[900px] font-heading text-[clamp(1.75rem,5vw,3.5rem)] font-extrabold uppercase leading-[1.02] [overflow-wrap:anywhere]">
@@ -103,7 +102,7 @@ export function GearListView({
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex min-h-12 items-center bg-ember px-6 font-heading text-sm font-extrabold text-ink hover:bg-snow"
+              className="inline-flex min-h-12 items-center bg-ember px-6 font-heading text-sm font-extrabold text-ink hover:bg-snow hover:text-night"
             >
               {t("print")}
             </button>
@@ -172,7 +171,7 @@ export function GearListView({
           <Weather list={list} t={t} format={format} date={date} />
 
           <Panel title={t("weightTitle")}>
-            <p className="font-heading text-4xl font-extrabold tabular-nums text-ember">{weightText(result.totals.packG, t, format)}</p>
+            <p className="font-heading text-4xl font-extrabold tabular-nums text-accent">{weightText(result.totals.packG, t, format)}</p>
             <p className="mt-1 text-sm text-mist">{t("packTotal")}</p>
             <h3 className="label-sm mt-6 text-stone">{t("perPerson")}</h3>
             <ul className="mt-3 flex flex-col gap-3">
@@ -200,7 +199,7 @@ export function GearListView({
               <ol className="flex flex-col gap-4">
                 {result.tips.map((tip, i) => (
                   <li key={i} className="flex gap-3 text-sm leading-relaxed text-mist">
-                    <span aria-hidden="true" className="font-heading font-extrabold text-ember">
+                    <span aria-hidden="true" className="font-heading font-extrabold text-accent">
                       {i + 1}
                     </span>
                     <span>{tip}</span>
@@ -213,7 +212,7 @@ export function GearListView({
       </div>
 
       <footer className="page-wrap mt-14">
-        <p className="border-l-2 border-ember pl-4 text-sm font-medium text-snow">{t("disclaimer")}</p>
+        <p className="border-l-2 border-accent pl-4 text-sm font-medium text-snow">{t("disclaimer")}</p>
         <p className="mt-3 text-xs text-stone">
           {t("aiMade")} · {t("createdAt", { date: format.dateTime(new Date(list.createdAt), { dateStyle: "medium", timeZone: "Europe/Helsinki" }) })}
         </p>
@@ -285,7 +284,7 @@ function Item({
           </span>
           <span className="mt-1 flex flex-wrap items-center gap-2 print:mt-0">
             {item.priority === "essential" && (
-              <span className="border border-ember/60 px-1.5 py-px text-xs font-semibold text-ember">
+              <span className="border border-accent/60 px-1.5 py-px text-xs font-semibold text-accent">
                 {t("priority.essential")}
               </span>
             )}
@@ -383,7 +382,7 @@ function Weather({
         {t("weatherTypical", { max: n(w.typical.maxC), min: n(w.typical.minC), precip: n(w.typical.precipMm), daylight: n(w.typical.daylightH) })}{" "}
         {w.typical.daylightH === 0 && t("weatherPolarNight")} {t(`snow.${w.typical.snow}`)}
       </p>
-      {w.forecastFailed && <p className="mt-3 text-sm text-ember">{t("forecastFailed")}</p>}
+      {w.forecastFailed && <p className="mt-3 text-sm text-accent">{t("forecastFailed")}</p>}
     </Panel>
   );
 }

@@ -18,6 +18,9 @@ export const guideTopics = [
 ] as const;
 export type GuideTopic = (typeof guideTopics)[number];
 
+/** Guide sections linked from the home "Ensimmäinen retki?" section. */
+export const firstTripTopics: GuideTopic[] = ["ensimmainen-yo", "tulenteko", "jokamiehenoikeudet"];
+
 /** Extra section of /opas that is not in the menu. */
 export const guideSafetyId = "turvallisuus";
 

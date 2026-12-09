@@ -2,14 +2,17 @@ import {
   backgroundSourceId,
   ORIGIN_PLACEHOLDER,
   darkMapping,
-  greenTint,
+  hiddenLayers,
   labelHaloColor,
-  layerColorOverrides,
+  layerPaintOverrides,
+  roadLineColor,
+  warmTint,
 } from "@/config/map-style";
 
 /**
- * Recolours an MML style JSON for the dark theme and points its sources at
- * our proxies. `origin` is a placeholder the client replaces with its own
+ * Rewrites an MML style JSON: points its sources at our proxies and, for
+ * the dark theme (used on every map), recolours every layer. The light
+ * theme keeps MML's own background map colours. `origin` is a placeholder the client replaces with its own
  * origin (MapLibre needs absolute tile URLs).
  */
 
@@ -64,8 +67,8 @@ type MappingKind = keyof typeof darkMapping;
 function darken(color: Hsla, kind: MappingKind): Hsla {
   const m = darkMapping[kind];
   const dark = { h: color.h, s: color.s * m.saturation, l: m.minL + (1 - color.l) * m.rangeL, a: color.a };
-  if (kind !== "text" && dark.s < greenTint.greyBelow) {
-    return { ...dark, h: greenTint.hue, s: Math.max(dark.s, greenTint.saturation) };
+  if (kind !== "text" && dark.s < warmTint.greyBelow) {
+    return { ...dark, h: warmTint.hue, s: Math.max(dark.s, warmTint.saturation) };
   }
   return dark;
 }
@@ -86,24 +89,32 @@ function mapValue(value: unknown, kind: MappingKind): unknown {
 type StyleLayer = { id: string; type: string; paint?: Record<string, unknown>; [k: string]: unknown };
 type StyleJson = { layers: StyleLayer[]; sources: Record<string, unknown>; glyphs?: string; [k: string]: unknown };
 
-export function darkenMmlStyle(style: StyleJson, opts: { maxZoom: number }): StyleJson {
-  const layers = style.layers.map((layer) => {
-    if (!layer.paint) return layer;
+export type MapTheme = "light" | "dark";
+
+export function rewriteMmlStyle(style: StyleJson, opts: { maxZoom: number; theme: MapTheme }): StyleJson {
+  const kept = opts.theme === "light" ? style.layers : style.layers.filter((l) => !hiddenLayers.includes(l.id));
+  const layers = kept.map((layer) => {
+    if (!layer.paint || opts.theme === "light") return layer;
+    const overrides: Record<string, unknown> = { ...layerPaintOverrides[layer.id] };
+    const road = layer.type === "line" ? roadLineColor(layer.id) : null;
+    if (road && !overrides["line-color"]) overrides["line-color"] = road;
     const paint: Record<string, unknown> = {};
     for (const [prop, value] of Object.entries(layer.paint)) {
-      const override = layerColorOverrides[layer.id]?.[prop];
-      if (override) paint[prop] = override;
+      const override = overrides[prop];
+      if (override !== undefined) paint[prop] = override;
       else if (prop === "text-halo-color") paint[prop] = labelHaloColor;
       else if (prop === "text-color") paint[prop] = mapValue(value, "text");
       else if (prop.endsWith("-color")) paint[prop] = mapValue(value, layer.type === "line" ? "line" : "fill");
       else paint[prop] = value;
     }
+    // Overrides for properties the MML layer does not set (e.g. line opacity).
+    for (const [prop, value] of Object.entries(overrides)) if (!(prop in paint)) paint[prop] = value;
     return { ...layer, paint };
   });
 
   return {
     version: 8,
-    name: "finhike-dark",
+    name: `finhike-${opts.theme}`,
     sources: {
       [backgroundSourceId]: {
         type: "vector",

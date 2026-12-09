@@ -2,151 +2,127 @@
 
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
+import { useState } from "react";
 
+import { DifficultyMark } from "@/components/difficulty-mark";
+import { RouteSketch } from "@/components/routes/route-sketch";
+import { ResultsMap } from "@/components/search/results-map";
 import type { TripSearch } from "@/components/search/use-trip-search";
-import { toSearchParams } from "@/lib/search/filters";
 import { routeTitle } from "@/lib/routes/title";
+import { toSearchParams } from "@/lib/search/filters";
 import type { RouteResult } from "@/lib/search/types";
 
-const difficultyDot: Record<RouteResult["difficulty"], string> = {
-  easy: "bg-difficulty-easy",
-  moderate: "bg-difficulty-moderate",
-  hard: "bg-difficulty-hard",
-};
+/** Fields the title is made of (search results name their stages differently from the route page). */
+const titleFields = (r: RouteResult) => ({ name: r.name, lengthKm: r.lengthKm, overnights: r.overnights, highlights: r.highlights });
 
-function useRouteTitle() {
-  const t = useTranslations("search");
-  const format = useFormatter();
-  return (r: RouteResult) => routeTitle(r, t, (km) => format.number(km, { maximumFractionDigits: 1 }));
-}
-
-function ResultCard({
+function PlanCard({
   route,
-  routeHref,
-  mapHref,
-  selected,
-  onSelect,
+  href,
+  active,
+  onActivate,
 }: {
   route: RouteResult;
-  routeHref: string;
-  mapHref?: string;
-  selected?: boolean;
-  onSelect?: () => void;
+  href: string;
+  active: boolean;
+  onActivate: () => void;
 }) {
   const t = useTranslations("search");
   const td = useTranslations("difficulty");
   const format = useFormatter();
-  const title = useRouteTitle()(route);
   const km = (v: number) => format.number(v, { maximumFractionDigits: 1 });
-  const places = route.overnights.length
-    ? route.overnights.map((o) => o.name ?? t(`overnightTypes.${o.type as "hut"}`))
-    : route.highlights;
+  const title = routeTitle(titleFields(route), t, km);
+  const nights = route.days - 1;
+  const stopName = (s: RouteResult["stages"][number]) =>
+    s.type === null ? t("dayEnd", { shape: route.shape }) : (s.name ?? t(`overnightTypes.${s.type as "hut"}`));
 
-  const body = (
-    <>
-      <div className="flex items-start justify-between gap-3">
-        <span
-          className={`label-sm ${route.kind === "official" ? "text-aurora" : "text-lichen"}`}
-        >
-          {t(`badge.${route.trustBadge as "official"}`)}
-        </span>
-        {route.score !== null && (
-          <span className="flex flex-col items-end leading-none" aria-label={t("score", { score: Math.round(route.score) })}>
-            <span className="font-heading text-xl font-extrabold">{Math.round(route.score)}</span>
-            <span aria-hidden="true" className="mt-1 text-xs text-stone">
-              {t("scoreLabel")}
-            </span>
-          </span>
-        )}
-      </div>
-      <h3 className="mt-2 font-heading text-base font-bold leading-tight">{title}</h3>
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-mist">
-        <li className="flex items-center gap-2 text-snow">
-          <span aria-hidden="true" className={`inline-block size-2.5 ${difficultyDot[route.difficulty]}`} />
-          {td(route.difficulty)}
-        </li>
-        <li>{t("days", { count: route.days })}</li>
-        <li>{format.number(route.lengthKm, { maximumFractionDigits: 1 })} km</li>
-        {route.ascentM !== null && <li>{t("ascent", { value: format.number(route.ascentM) })}</li>}
-        <li>{t(`shapes.${route.shape}`)}</li>
-      </ul>
-      {places.length > 0 && (
-        <p className="mt-3 text-sm leading-relaxed text-stone">
-          <span className="text-mist">{route.overnights.length ? t("overnights") : t("along")}:</span>{" "}
-          {places.join(", ")}
-        </p>
-      )}
-      <p className="mt-3 flex flex-wrap gap-x-4 text-xs text-stone">
-        {route.distanceKm !== null && <span>{t("distanceAway", { km: km(route.distanceKm) })}</span>}
-        {route.connectorKm > 0 && <span>{t("connector", { km: km(route.connectorKm) })}</span>}
-      </p>
-    </>
-  );
-
-  const frame = `transition-colors ${
-    selected ? "bg-canopy shadow-[inset_3px_0_0_var(--color-ember)]" : "bg-forest/80 hover:bg-canopy"
-  }`;
-  const bodyCls = "block w-full p-4 pb-3 text-left";
   return (
-    <article className={frame}>
-      {onSelect ? (
-        <button type="button" aria-pressed={selected} onClick={onSelect} className={bodyCls} data-route={route.slug}>
-          {body}
-        </button>
-      ) : (
-        <Link href={routeHref} className={bodyCls}>
-          {body}
-        </Link>
-      )}
-      <div className="flex flex-wrap gap-x-5 border-t border-line/70 px-4 py-2 text-sm font-medium">
-        {onSelect ? (
-          <Link href={routeHref} className="inline-flex min-h-10 items-center text-ember hover:text-snow">
-            {t("openRoute")}
-          </Link>
-        ) : (
-          <>
-            <Link href={routeHref} className="inline-flex min-h-10 items-center text-ember hover:text-snow">
-              {t("openRoute")}
+    <article
+      onMouseEnter={onActivate}
+      onFocus={onActivate}
+      className={`relative flex gap-4 bg-canopy p-4 transition-shadow md:p-5 ${active ? "shadow-[inset_3px_0_0_var(--color-accent)]" : ""}`}
+    >
+      <RouteSketch
+        geometry={route.geometry}
+        bbox={route.bbox}
+        points={route.stages.flatMap((s) => (s.point ? [s.point] : []))}
+        className="h-[72px] w-24 shrink-0 lg:hidden"
+      />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="min-w-0 font-heading text-base font-bold leading-tight [overflow-wrap:anywhere] md:text-lg">
+            {/* The whole card opens the plan (stretched link). */}
+            <Link href={href} className="after:absolute after:inset-0 hover:text-accent">
+              {title}
             </Link>
-            {mapHref && (
-              <Link href={mapHref} className="inline-flex min-h-10 items-center text-mist hover:text-snow">
-                {t("showOnMap")}
-              </Link>
+          </h3>
+          {route.score !== null && (
+            <span className="shrink-0 text-sm font-semibold text-accent">{t("score", { score: Math.round(route.score) })}</span>
+          )}
+        </div>
+        <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mist">
+          <span className="inline-flex items-center gap-2 text-snow">
+            <DifficultyMark level={route.difficulty} />
+            {td(route.difficulty)}
+          </span>
+          <span>{t("nightsCount", { count: nights })}</span>
+          <span>{km(route.lengthKm)} km</span>
+          {route.ascentM !== null && <span className="hidden sm:inline">{t("ascent", { value: format.number(route.ascentM) })}</span>}
+        </p>
+
+        {route.stages.length > 1 ? (
+          <ol className="mt-3 flex flex-col gap-1 text-sm">
+            {route.stages.map((s) => (
+              <li key={s.day} className="text-mist">
+                <span className="font-semibold text-snow">{t("day", { day: s.day })}</span>
+                <span className="text-stone"> · {km(s.km)} km → </span>
+                <span className="text-snow">{stopName(s)}</span>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="mt-3 text-sm text-mist">
+            <span className="font-semibold text-snow">{nights ? t("days", { count: route.days }) : t("dayTrip")}</span>
+            <span className="text-stone"> · {t(`shapes.${route.shape}`)}</span>
+            {route.highlights.length > 0 && (
+              <span className="block text-stone">
+                {t("along")}: {route.highlights.join(", ")}
+              </span>
             )}
-          </>
+          </p>
         )}
+
+        <p className="mt-3 flex flex-wrap gap-x-4 text-xs text-stone">
+          <span className={route.kind === "official" ? "text-aurora" : "text-lichen"}>{t(`badge.${route.trustBadge as "official"}`)}</span>
+          {route.distanceKm !== null && route.distanceKm >= 0.1 && <span>{t("distanceAway", { km: km(route.distanceKm) })}</span>}
+          {route.connectorKm >= 0.05 && <span>{t("connector", { km: km(route.connectorKm) })}</span>}
+        </p>
       </div>
     </article>
   );
 }
 
-/** Results for the current filters: loading, empty and error states, then cards. */
-export function SearchResults({
-  search,
-  mapHrefFor,
-  onSelect,
-  layout = "list",
-}: {
-  search: TripSearch;
-  /** Map page link (home page cards). */
-  mapHrefFor?: (route: RouteResult) => string;
-  onSelect?: (route: RouteResult) => void;
-  layout?: "list" | "grid";
-}) {
+/**
+ * /suunnittele results: plans as a list (about 60 %) and, on wide screens, a
+ * map beside it that stays in view and shows only the plan under the pointer
+ * (or last pointed / focused). Phones get a small route drawing in each card.
+ */
+export function SearchResults({ search }: { search: TripSearch }) {
   const t = useTranslations("search");
+  const tp = useTranslations("plan");
   const format = useFormatter();
+  const [activeSlug, setActiveSlug] = useState<string | null>(null);
 
   if (search.status === "idle") return null;
   if (search.status === "loading")
     return (
-      <div role="status" className="bg-forest/80 p-4">
+      <div role="status" className="bg-canopy p-5">
         <p className="text-sm text-snow">{t("loading")}</p>
         <p className="mt-1 text-xs text-stone">{t("loadingHint")}</p>
       </div>
     );
   if (search.status === "error" || !search.data)
     return (
-      <p role="status" className="bg-forest/80 p-4 text-sm text-mist">
+      <p role="status" className="bg-canopy p-5 text-sm text-mist">
         {t("error")}
       </p>
     );
@@ -155,14 +131,17 @@ export function SearchResults({
   // The route page gets the search along: pace of official routes, back link.
   const routeQuery = toSearchParams({ ...search.filters, route: undefined }).toString();
   const routeHref = (r: RouteResult) => `/reitit/${r.slug}${routeQuery ? `?${routeQuery}` : ""}`;
+  const active = routes.find((r) => r.slug === activeSlug) ?? routes[0] ?? null;
+  const name = (r: RouteResult) => routeTitle(titleFields(r), t, (v) => format.number(v, { maximumFractionDigits: 1 }));
+
   return (
-    <section aria-label={t("results")} className="flex flex-col gap-3">
+    <section aria-label={t("results")}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 role="status" className="font-heading text-sm font-extrabold">
+        <h2 role="status" className="font-heading text-lg font-extrabold">
           {t("resultsCount", { count: routes.length })}
         </h2>
         {centre && radiusKm !== null && (
-          <span className="text-xs text-stone">
+          <span className="text-sm text-stone">
             {t("resultsNear", {
               place: centre.label ?? t("myLocation"),
               km: format.number(radiusKm, { maximumFractionDigits: 0 }),
@@ -170,23 +149,30 @@ export function SearchResults({
           </span>
         )}
       </div>
-      {routes.length > 0 && <p className="text-xs leading-relaxed text-mist">{t("resultsLead")}</p>}
-      {routes.length === 0 && <p className="text-sm leading-relaxed text-mist">{t("noResults")}</p>}
-      {timedOut && <p className="text-xs text-stone">{t("timedOut")}</p>}
-      {!built && <p className="text-xs leading-relaxed text-stone">{t("noCentreBuild")}</p>}
-      <ul className={layout === "grid" ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-3" : "flex flex-col gap-3"}>
-        {routes.map((r) => (
-          <li key={r.id}>
-            <ResultCard
-              route={r}
-              routeHref={routeHref(r)}
-              mapHref={mapHrefFor?.(r)}
-              selected={search.filters.route === r.slug}
-              onSelect={onSelect ? () => onSelect(r) : undefined}
-            />
-          </li>
-        ))}
-      </ul>
+      {routes.length > 0 && <p className="mt-1 text-sm leading-relaxed text-mist">{t("resultsLead")}</p>}
+      {routes.length === 0 && <p className="mt-2 max-w-[640px] leading-relaxed text-mist">{t("noResults")}</p>}
+      {timedOut && <p className="mt-1 text-xs text-stone">{t("timedOut")}</p>}
+      {!built && <p className="mt-1 text-xs leading-relaxed text-stone">{t("noCentreBuild")}</p>}
+
+      {routes.length > 0 && (
+        <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <ul className="flex flex-col gap-3">
+            {routes.map((r) => (
+              <li key={r.id}>
+                <PlanCard route={r} href={routeHref(r)} active={active?.id === r.id} onActivate={() => setActiveSlug(r.slug)} />
+              </li>
+            ))}
+          </ul>
+          <div className="hidden lg:block">
+            <div className="sticky top-[calc(var(--header-h)+1.5rem)] flex h-[calc(100dvh-var(--header-h)-3rem)] max-h-[820px] flex-col">
+              <div className="min-h-0 flex-1">
+                <ResultsMap route={active} label={active ? tp("mapLabel", { name: name(active) }) : t("results")} />
+              </div>
+              <p className="mt-2 text-xs text-stone">{tp("mapHint")}</p>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

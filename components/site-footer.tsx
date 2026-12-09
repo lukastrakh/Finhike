@@ -23,7 +23,7 @@ export async function SiteFooter() {
           <ul className="grid grid-cols-2 gap-x-10 sm:grid-cols-3">
             {links.map((l) => (
               <li key={l.key}>
-                <Link href={l.href} className="flex min-h-11 items-center text-mist hover:text-ember">
+                <Link href={l.href} className="flex min-h-11 items-center text-mist hover:text-accent">
                   {t(`footer.links.${l.key}`)}
                 </Link>
               </li>

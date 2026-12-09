@@ -5,18 +5,20 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense, type ReactNode } from "react";
 
 import { CategoryIcon } from "@/components/category-icon";
+import { DifficultyMark } from "@/components/difficulty-mark";
 import { GearListSection } from "@/components/gear/gear-list-section";
 import { ElevationProfile } from "@/components/routes/elevation-profile";
 import { RouteMap } from "@/components/routes/route-map";
 import { JsonLd } from "@/components/seo/json-ld";
 import { SiteFooter } from "@/components/site-footer";
 import type { AppConfig } from "@/config/app-config";
-import { absoluteUrl } from "@/config/site";
+import { absoluteUrl, planPath } from "@/config/site";
 import { getCachedAppConfig } from "@/lib/config/cached-app-config";
 import { descriptionRequest, getRouteDescription } from "@/lib/routes/description";
 import { getRouteDetails, type RouteDetails } from "@/lib/routes/details";
 import { routeTitle } from "@/lib/routes/title";
 import { hasFilters, parseSearchParams, toSearchParams } from "@/lib/search/filters";
+import { mapHashHref } from "@/lib/map/hash";
 import { pageMetadata } from "@/lib/seo/metadata";
 
 /*
@@ -31,7 +33,6 @@ type Props = PageProps<"/reitit/[slug]">;
 type T = Awaited<ReturnType<typeof getTranslations<"route">>>;
 type F = Awaited<ReturnType<typeof getFormatter>>;
 
-const difficultyDot = { easy: "bg-difficulty-easy", moderate: "bg-difficulty-moderate", hard: "bg-difficulty-hard" };
 const OVERNIGHT_CATEGORIES = new Set(["lean_to", "kota", "wilderness_hut", "reservable_hut", "camp_site"]);
 
 /** Search filters in the query string; their duration is the pace for official routes. */
@@ -77,7 +78,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default function RoutePage(props: Props) {
   return (
     <>
-      <main id="sisalto" className="flex-1">
+      <main id="sisalto" className="theme-light flex-1">
         <Suspense fallback={<RouteSkeleton />}>
           <RouteContent params={props.params} searchParams={props.searchParams} />
         </Suspense>
@@ -119,7 +120,9 @@ async function RouteContent({ params, searchParams }: Pick<Props, "params" | "se
 
   const name = routeTitle(route, ts, km);
   const fromSearch = hasFilters(filters);
-  const mapHref = `/kartta?${toSearchParams({ ...filters, route: route.slug }).toString()}`;
+  // Back to the same search on /suunnittele; the map page opens centred on the route.
+  const searchHref = `${planPath}?${toSearchParams({ ...filters, route: undefined }).toString()}`;
+  const mapHref = mapHashHref(route.bbox);
   const region = [
     ...route.protectedAreas.slice(0, 1).map((p) => p.name),
     route.municipality,
@@ -164,11 +167,10 @@ async function RouteContent({ params, searchParams }: Pick<Props, "params" | "se
 
       {/* Header with the aurora glow of the home hero */}
       <header className="relative overflow-hidden border-b border-line">
-        <div aria-hidden="true" className="aurora-glow pointer-events-none absolute inset-0" />
         <div className="relative page-wrap pb-10 pt-6 md:pb-14 md:pt-10">
           <Link
-            href={fromSearch ? mapHref : "/kartta"}
-            className="inline-flex min-h-11 items-center text-sm text-mist hover:text-ember"
+            href={fromSearch ? searchHref : "/kartta"}
+            className="inline-flex min-h-11 items-center text-sm text-mist hover:text-accent"
           >
             {fromSearch ? t("backToSearch") : t("backToMap")}
           </Link>
@@ -203,7 +205,7 @@ async function RouteContent({ params, searchParams }: Pick<Props, "params" | "se
             <Fact label={t("days")}>{route.days === 1 ? t("dayTrip") : ts("days", { count: route.days })}</Fact>
             <Fact label={t("difficulty")}>
               <span className="inline-flex items-center gap-2.5">
-                <span aria-hidden="true" className={`inline-block size-3 ${difficultyDot[route.difficulty]}`} />
+                <DifficultyMark level={route.difficulty} />
                 {td(route.difficulty)}
               </span>
             </Fact>
@@ -216,7 +218,7 @@ async function RouteContent({ params, searchParams }: Pick<Props, "params" | "se
           <div className="mt-8 flex flex-wrap gap-3">
             <a
               href="#varustelista"
-              className="inline-flex min-h-12 items-center bg-ember px-6 text-sm font-semibold text-ink hover:bg-snow"
+              className="inline-flex min-h-12 items-center bg-ember px-6 text-sm font-semibold text-ink hover:bg-snow hover:text-night"
             >
               {t("makeGearList")}
             </a>
@@ -314,7 +316,7 @@ async function RouteContent({ params, searchParams }: Pick<Props, "params" | "se
                 href={`https://www.lipas.fi/liikuntapaikat/${route.official.lipasId}`}
                 rel="noopener noreferrer"
                 target="_blank"
-                className="mt-3 inline-flex min-h-11 items-center text-sm text-mist hover:text-ember"
+                className="mt-3 inline-flex min-h-11 items-center text-sm text-mist hover:text-accent"
               >
                 {t("sourceLipas", { id: route.official.lipasId })} ↗
               </a>
@@ -373,7 +375,7 @@ type TD = Awaited<ReturnType<typeof getTranslations<"difficulty">>>;
 
 function PlaceLink({ place, tc }: { place: { id: string; name: string | null; category: RouteDetails["placesAlong"][number]["category"] }; tc: TC }) {
   return (
-    <Link href={`/kohteet/${place.id}`} className="inline-flex items-center gap-2 font-semibold text-snow hover:text-ember">
+    <Link href={`/kohteet/${place.id}`} className="inline-flex items-center gap-2 font-semibold text-snow hover:text-accent">
       <CategoryIcon category={place.category} size={22} className="shrink-0" />
       <span>
         {place.name ?? tc(place.category)}
@@ -395,7 +397,7 @@ function DayByDay({ route, t, format, tc, td }: { route: RouteDetails; t: T; for
             <div>
               <div className="font-heading text-base font-extrabold">{t("day", { day: s.day })}</div>
               <div className="mt-1 inline-flex items-center gap-2 text-xs text-stone">
-                <span aria-hidden="true" className={`inline-block size-2 ${difficultyDot[s.difficulty]}`} />
+                <DifficultyMark level={s.difficulty} />
                 {td(s.difficulty)}
               </div>
             </div>
@@ -456,7 +458,7 @@ function OfficialDays({ route, t, format, tc }: { route: RouteDetails; t: T; for
       {route.startParking && (
         <p className="text-[0.9375rem] text-mist">
           <span className="mr-3 text-xs text-stone">{t("startParking")}</span>
-          <Link href={`/kohteet/${route.startParking.id}`} className="font-semibold text-snow hover:text-ember">
+          <Link href={`/kohteet/${route.startParking.id}`} className="font-semibold text-snow hover:text-accent">
             {route.startParking.name && !/^\d+$/.test(route.startParking.name) ? route.startParking.name : t("parkingUnnamed")}
           </Link>
           <span className="ml-2 text-xs text-stone">

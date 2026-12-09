@@ -5,7 +5,6 @@ import { Suspense } from "react";
 
 import { MapExplorer } from "@/components/map/map-explorer";
 import { getCachedAppConfig } from "@/lib/config/cached-app-config";
-import { pickSearchClientConfig } from "@/lib/search/client-config";
 import { pageMetadata } from "@/lib/seo/metadata";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,7 +17,7 @@ async function MapWithConfig() {
   // so builds without secrets (CI) still produce the static shell.
   await connection();
   const config = await getCachedAppConfig();
-  return <MapExplorer config={config.map} searchConfig={pickSearchClientConfig(config.search)} />;
+  return <MapExplorer config={config.map} />;
 }
 
 async function MapFallback() {

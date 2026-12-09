@@ -16,7 +16,7 @@ import {
   collapseAttribution,
   LAYER_CLUSTERS,
   LAYER_POINTS,
-  loadDarkStyle,
+  loadMapStyle,
   loadMapLibre,
   mapLocale,
   type MapClientConfig,
@@ -62,7 +62,7 @@ export function NearbyMap({ config }: { config: MapClientConfig }) {
     let map: MapLibreMap | null = null;
     (async () => {
       try {
-        const [{ Map, NavigationControl, AttributionControl }, style] = await Promise.all([loadMapLibre(), loadDarkStyle()]);
+        const [{ Map, NavigationControl, AttributionControl }, style] = await Promise.all([loadMapLibre(), loadMapStyle()]);
         if (cancelled || !containerRef.current) return;
         map = new Map({
           container: containerRef.current,
@@ -86,7 +86,7 @@ export function NearbyMap({ config }: { config: MapClientConfig }) {
           if (!map) return;
           collapseAttribution(map);
           await addIcons(map);
-          addDataLayers(map, config, config.nearbyCategories, { showRoutes: true, labelsFromZoom: config.clusterMaxZoom + 1 });
+          addDataLayers(map, config, config.nearbyCategories, { showRoutes: true });
         });
         map.on("click", (e) => {
           if (!map) return;
@@ -143,11 +143,11 @@ export function NearbyMap({ config }: { config: MapClientConfig }) {
         <p role="status" aria-live="polite" className="text-sm text-mist">
           {status}
         </p>
-        <Link href="/kartta" className="ml-auto inline-flex min-h-11 items-center text-sm font-medium text-mist hover:text-ember">
+        <Link href="/kartta" className="ml-auto inline-flex min-h-11 items-center bg-ember px-5 text-sm font-semibold text-ink hover:bg-snow hover:text-night">
           {t("nearOpenMap")}
         </Link>
       </div>
-      <div ref={wrapRef} className="relative h-[420px] bg-forest md:h-[520px]">
+      <div ref={wrapRef} className="relative h-[420px] bg-forest md:h-[560px]">
         <div ref={containerRef} className="h-full w-full" role="region" aria-label={t("nearMapLabel")} />
         {failed && (
           <p role="status" className="absolute inset-0 flex items-center justify-center text-sm text-mist">

@@ -30,7 +30,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default function GearListPage(props: Props) {
   return (
     <>
-      <main id="sisalto" className="flex-1">
+      <main id="sisalto" className="theme-light flex-1">
         <Suspense fallback={<Skeleton />}>
           <Content params={props.params} />
         </Suspense>

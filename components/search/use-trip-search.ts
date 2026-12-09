@@ -35,7 +35,7 @@ export function geolocate(timeoutMs: number): Promise<{ lat: number; lon: number
  * results are fetched from /api/haku whenever the filters define a search,
  * and the AI search turns free text into filters.
  */
-export function useTripSearch(config: SearchClientConfig) {
+export function useTripSearch(config: SearchClientConfig, opts?: { targetPath?: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -44,15 +44,22 @@ export function useTripSearch(config: SearchClientConfig) {
   const active = hasFilters(filters);
   const key = resultsKey(filters);
 
+  const targetPath = opts?.targetPath;
   const setFilters = useCallback(
-    (next: SearchFilters, opts?: { replace?: boolean }) => {
+    (next: SearchFilters, o?: { replace?: boolean }) => {
+      // Search from another page (home): open the target page with the filters.
+      if (targetPath && targetPath !== pathname) {
+        const qs = toSearchParams(next).toString();
+        router.push(`${targetPath}${qs ? `?${qs}` : ""}`);
+        return;
+      }
       const qs = toSearchParams(next, new URLSearchParams(window.location.search)).toString();
       // Keep the map position (#zoom/lat/lon) on the map page.
       const url = `${pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
-      if (opts?.replace) router.replace(url, { scroll: false });
+      if (o?.replace) router.replace(url, { scroll: false });
       else router.push(url, { scroll: false });
     },
-    [pathname, router],
+    [pathname, router, targetPath],
   );
 
   const [results, setResults] = useState<ResultsState | null>(null);

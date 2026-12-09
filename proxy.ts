@@ -1,19 +1,28 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+
+import { planPath } from "@/config/site";
+import { searchParamKeys } from "@/lib/search/filters";
 
 /**
- * Search result URLs (/?q=…, /kartta?q=…) are not indexed: they depend on
- * free text and the AI. The page itself is the same for everyone; known bots
- * never trigger the AI (lib/bots.ts).
+ * - Old home search URLs (/?q=…, /?kesto=… etc.) moved to /suunnittele:
+ *   permanent redirect with the same parameters.
+ * - Search result URLs (/suunnittele?…, /kartta?q=…) are not indexed: they
+ *   depend on free text and the AI. Known bots never trigger the AI (lib/bots.ts).
  */
-export function proxy() {
+export function proxy(request: NextRequest) {
+  const { pathname, searchParams } = request.nextUrl;
+  if (pathname === "/") {
+    if (!searchParamKeys.some((k) => searchParams.has(k))) return NextResponse.next();
+    const url = request.nextUrl.clone();
+    url.pathname = planPath;
+    return NextResponse.redirect(url, 308);
+  }
+  const isSearch = pathname === planPath ? searchParamKeys.some((k) => searchParams.has(k)) : searchParams.has("q");
   const response = NextResponse.next();
-  response.headers.set("X-Robots-Tag", "noindex, follow");
+  if (isSearch) response.headers.set("X-Robots-Tag", "noindex, follow");
   return response;
 }
 
 export const config = {
-  matcher: [
-    { source: "/", has: [{ type: "query", key: "q" }] },
-    { source: "/kartta", has: [{ type: "query", key: "q" }] },
-  ],
+  matcher: ["/", "/kartta", "/suunnittele"],
 };

@@ -1,12 +1,12 @@
 import type { MetadataRoute } from "next";
 import { cacheLife, cacheTag } from "next/cache";
 
-import { absoluteUrl } from "@/config/site";
+import { absoluteUrl, planPath } from "@/config/site";
 import { getCachedAppConfig } from "@/lib/config/cached-app-config";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 
 /**
- * Permanent pages only (SPEC "Hakukoneoptimointi"): home, guide, about, map,
+ * Permanent pages only (SPEC "Hakukoneoptimointi"): home, trip planning, guide, about, map,
  * every active place and every official route. Generated routes expire and
  * are noindex, so they are left out. Rebuilt daily (the import runs weekly).
  */
@@ -20,6 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const pages: MetadataRoute.Sitemap = [
     { url: absoluteUrl("/"), changeFrequency: "weekly", priority: 1 },
+    { url: absoluteUrl(planPath), changeFrequency: "monthly", priority: 0.9 },
     { url: absoluteUrl("/kartta"), changeFrequency: "weekly", priority: 0.8 },
     { url: absoluteUrl("/opas"), changeFrequency: "monthly", priority: 0.7 },
     { url: absoluteUrl("/tietoa"), changeFrequency: "monthly", priority: 0.5 },

@@ -1,18 +1,22 @@
 /**
- * Browser-side MapLibre setup shared by the full map (/kartta) and the
- * place page mini map: dark MML style, category icons, place and route
- * vector tile sources and their layers.
+ * Browser-side MapLibre setup shared by every map with places (/kartta, the
+ * home map, place and route pages): dark MML style, category icons, place,
+ * route and national park tile sources and their layers (decision 9.12.2026:
+ * small zooms show only routes and parks, places from overnightMinZoom,
+ * round clusters only where places are dense, ember only for routes and the
+ * selected place).
  */
 import type {
   ExpressionSpecification,
   FilterSpecification,
+  GeoJSONSource,
   Map as MapLibreMap,
   StyleSpecification,
 } from "maplibre-gl";
 
 import type { AppConfig } from "@/config/app-config";
 import { placeCategories, type PlaceCategory } from "@/config/place-types";
-import { categoryBadgeSvg, clusterBadgeSvg, mapColors } from "@/lib/map/category-icons";
+import { categoryBadgeSvg, mapColors } from "@/lib/map/category-icons";
 import { ORIGIN_PLACEHOLDER } from "@/config/map-style";
 
 export type MapClientConfig = AppConfig["map"];
@@ -23,6 +27,10 @@ export const LAYER_ROUTES = "routes-line";
 export const LAYER_CLUSTERS = "places-clusters";
 export const LAYER_POINTS = "places-points";
 export const LAYER_SELECTED = "places-selected";
+export const PARKS_SOURCE = "parks";
+export const FOCUS_SOURCE = "focus";
+export const LAYER_FOCUS = "focus-place";
+export const LAYER_HOVER = "focus-hover";
 
 /** Label font available in the MML glyph set. */
 const LABEL_FONT = ["Liberation Sans NLSFI"];
@@ -40,7 +48,8 @@ export async function loadMapLibre(): Promise<typeof import("maplibre-gl")> {
   return maplibre;
 }
 
-export async function loadDarkStyle(): Promise<StyleSpecification> {
+/** Background map style (MML recoloured dark, also on the light pages). */
+export async function loadMapStyle(): Promise<StyleSpecification> {
   const res = await fetch("/api/map/style");
   if (!res.ok) throw new Error(`style ${res.status}`);
   const text = await res.text();
@@ -73,7 +82,6 @@ export async function addIcons(map: MapLibreMap): Promise<void> {
     const variants: [string, string][] = [
       [`place-${cat}`, categoryBadgeSvg(cat)],
       [`place-${cat}-selected`, categoryBadgeSvg(cat, true)],
-      [`cluster-${cat}`, clusterBadgeSvg(cat)],
     ];
     for (const [name, svg] of variants) {
       jobs.push(
@@ -93,14 +101,26 @@ export function selectedFilter(id: string | null): FilterSpecification {
   return ["all", isPoint, ["==", ["get", "id"], id ?? ""]];
 }
 
+/** First symbol layer of the background style: area layers go below its labels. */
+function firstSymbolLayer(map: MapLibreMap): string | undefined {
+  return map.getStyle().layers.find((l) => l.type === "symbol")?.id;
+}
+
 export function addDataLayers(
   map: MapLibreMap,
   config: MapClientConfig,
   categories: Iterable<PlaceCategory>,
-  opts: { showRoutes: boolean; labelsFromZoom: number },
+  opts: { showRoutes: boolean },
 ): void {
   const origin = window.location.origin;
+  const beforeLabels = firstSymbolLayer(map);
 
+  map.addSource(PARKS_SOURCE, {
+    type: "vector",
+    tiles: [`${origin}/api/map/parks/{z}/{x}/{y}`],
+    minzoom: config.parksMinZoom,
+    maxzoom: config.dataTileMaxZoom,
+  });
   map.addSource(ROUTES_SOURCE, {
     type: "vector",
     tiles: [`${origin}/api/map/routes/{z}/{x}/{y}`],
@@ -110,9 +130,31 @@ export function addDataLayers(
   map.addSource(PLACES_SOURCE, {
     type: "vector",
     tiles: [placesTileUrl(categories)],
-    minzoom: 0,
+    minzoom: Math.min(config.overnightMinZoom, config.otherMinZoom),
     maxzoom: config.dataTileMaxZoom,
   });
+
+  // National parks: a faint green area and outline under the map labels.
+  map.addLayer(
+    {
+      id: "parks-fill",
+      type: "fill",
+      source: PARKS_SOURCE,
+      "source-layer": "parks",
+      paint: { "fill-color": mapColors.park, "fill-opacity": 0.09 },
+    },
+    beforeLabels,
+  );
+  map.addLayer(
+    {
+      id: "parks-line",
+      type: "line",
+      source: PARKS_SOURCE,
+      "source-layer": "parks",
+      paint: { "line-color": mapColors.park, "line-opacity": 0.35, "line-width": 1 },
+    },
+    beforeLabels,
+  );
 
   map.addLayer({
     id: LAYER_ROUTES,
@@ -123,31 +165,58 @@ export function addDataLayers(
     layout: { "line-join": "round", "line-cap": "round", visibility: opts.showRoutes ? "visible" : "none" },
     paint: {
       "line-color": mapColors.ember,
-      "line-opacity": 0.85,
-      "line-width": ["interpolate", ["linear"], ["zoom"], config.routesMinZoom, 1.2, 14, 2.6],
+      "line-opacity": ["interpolate", ["linear"], ["zoom"], config.routesMinZoom, 0.7, 10, 0.9],
+      "line-width": ["interpolate", ["linear"], ["zoom"], config.routesMinZoom, 0.8, 8, 1.6, 12, 3, 15, 4.5],
     },
   });
 
-  const countText: ExpressionSpecification = ["to-string", ["get", "count"]];
+  map.addLayer({
+    id: "park-labels",
+    type: "symbol",
+    source: PARKS_SOURCE,
+    "source-layer": "park_labels",
+    layout: {
+      "text-field": ["get", "name"],
+      "text-font": LABEL_FONT,
+      "text-size": ["interpolate", ["linear"], ["zoom"], 5, 11, 10, 13],
+      "text-max-width": 9,
+      "symbol-sort-key": ["-", 0, ["get", "area_km2"]],
+    },
+    paint: { "text-color": mapColors.parkLabel, "text-halo-color": mapColors.night, "text-halo-width": 1.5 },
+  });
+
+  // Clusters: round, dark fill, thin off-white edge, size by count, "99+" at most.
   map.addLayer({
     id: LAYER_CLUSTERS,
+    type: "circle",
+    source: PLACES_SOURCE,
+    "source-layer": "places",
+    filter: isCluster,
+    paint: {
+      "circle-color": mapColors.night,
+      "circle-opacity": 0.92,
+      "circle-stroke-color": mapColors.snow,
+      "circle-stroke-width": 1.5,
+      "circle-radius": ["step", ["get", "count"], 15, 10, 18, 25, 21, 100, 25],
+    },
+  });
+  map.addLayer({
+    id: "places-cluster-count",
     type: "symbol",
     source: PLACES_SOURCE,
     "source-layer": "places",
     filter: isCluster,
     layout: {
-      "icon-image": ["concat", "cluster-", ["get", "category"]],
-      "icon-allow-overlap": true,
-      "text-field": countText,
+      "text-field": ["case", [">", ["get", "count"], 99], "99+", ["to-string", ["get", "count"]]],
       "text-font": LABEL_FONT_BOLD,
-      "text-size": 13,
+      "text-size": 12,
       "text-allow-overlap": true,
-      "text-offset": [0.15, 0.1],
+      "text-ignore-placement": true,
     },
     paint: { "text-color": mapColors.snow },
   });
 
-  const pointIconSize: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 6, 0.7, 12, 0.85, 15, 1];
+  const pointIconSize: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 9, 0.66, 11, 0.8, 13, 0.95, 16, 1.1];
   const pointLayout = { "icon-allow-overlap": true, "icon-size": pointIconSize };
 
   map.addLayer({
@@ -159,16 +228,18 @@ export function addDataLayers(
     layout: {
       ...pointLayout,
       "icon-image": ["concat", "place-", ["get", "category"]],
-      "text-field": ["step", ["zoom"], "", opts.labelsFromZoom, ["coalesce", ["get", "name"], ""]],
+      // Overnight places draw on top of break spots and services.
+      "symbol-sort-key": ["match", ["get", "category"], ["lean_to", "kota", "wilderness_hut", "reservable_hut", "camp_site"], 1, 0],
+      "text-field": ["step", ["zoom"], "", config.labelsMinZoom, ["coalesce", ["get", "name"], ""]],
       "text-font": LABEL_FONT,
       "text-size": 12,
       "text-anchor": "top",
-      "text-offset": [0, 1.3],
+      "text-offset": [0, 1.4],
       "text-optional": true,
       "text-max-width": 10,
     },
     paint: {
-      "text-color": mapColors.mist,
+      "text-color": mapColors.snow,
       "text-halo-color": mapColors.night,
       "text-halo-width": 1.5,
     },
@@ -183,9 +254,56 @@ export function addDataLayers(
     layout: {
       ...pointLayout,
       "icon-image": ["concat", "place-", ["get", "category"], "-selected"],
-      "icon-size": ["interpolate", ["linear"], ["zoom"], 6, 0.9, 12, 1.05, 15, 1.2],
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 9, 1, 13, 1.2, 16, 1.35],
     },
   });
+}
+
+type FocusPlace = { category: PlaceCategory; lon: number; lat: number };
+
+/**
+ * Selected (ember badge, larger) and hovered (ember ring) place drawn from
+ * a GeoJSON source, so they show even where the tile has them in a cluster.
+ */
+export function addFocusLayers(map: MapLibreMap): void {
+  map.addSource(FOCUS_SOURCE, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+  map.addLayer({
+    id: LAYER_HOVER,
+    type: "circle",
+    source: FOCUS_SOURCE,
+    filter: ["==", ["get", "role"], "hover"],
+    paint: {
+      "circle-radius": 20,
+      "circle-color": "rgba(0,0,0,0)",
+      "circle-stroke-color": mapColors.ember,
+      "circle-stroke-width": 3,
+    },
+  });
+  map.addLayer({
+    id: LAYER_FOCUS,
+    type: "symbol",
+    source: FOCUS_SOURCE,
+    filter: ["==", ["get", "role"], "selected"],
+    layout: {
+      "icon-image": ["concat", "place-", ["get", "category"], "-selected"],
+      "icon-size": 1.3,
+      "icon-allow-overlap": true,
+      "icon-ignore-placement": true,
+    },
+  });
+}
+
+export function setFocusPlaces(map: MapLibreMap, selected: FocusPlace | null, hovered: FocusPlace | null): void {
+  const feature = (p: FocusPlace, role: string) => ({
+    type: "Feature" as const,
+    properties: { role, category: p.category },
+    geometry: { type: "Point" as const, coordinates: [p.lon, p.lat] },
+  });
+  const features = [
+    ...(hovered ? [feature(hovered, "hover")] : []),
+    ...(selected ? [feature(selected, "selected")] : []),
+  ];
+  map.getSource<GeoJSONSource>(FOCUS_SOURCE)?.setData({ type: "FeatureCollection", features });
 }
 
 /** Compact attribution starts expanded; start collapsed so it does not cover the map on phones. */

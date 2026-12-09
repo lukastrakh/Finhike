@@ -63,7 +63,7 @@ export function ElevationProfile({
         </span>
       </div>
       <div
-        className="relative mt-2 touch-none outline-none focus-visible:ring-2 focus-visible:ring-ember"
+        className="relative mt-2 touch-none outline-none focus-visible:ring-2 focus-visible:ring-accent"
         tabIndex={0}
         role="img"
         aria-label={t("profileLabel", {

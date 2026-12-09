@@ -16,7 +16,7 @@ import {
   collapseAttribution,
   LAYER_CLUSTERS,
   LAYER_POINTS,
-  loadDarkStyle,
+  loadMapStyle,
   loadMapLibre,
   mapLocale,
   type MapClientConfig,
@@ -49,7 +49,7 @@ export function RouteMap({
       try {
         const [{ Map, NavigationControl, AttributionControl, ScaleControl }, style] = await Promise.all([
           loadMapLibre(),
-          loadDarkStyle(),
+          loadMapStyle(),
         ]);
         if (cancelled || !containerRef.current) return;
         map = new Map({
@@ -82,7 +82,7 @@ export function RouteMap({
           collapseAttribution(map);
           await addIcons(map);
           // Marked routes hidden: the route itself is drawn in their colour.
-          addDataLayers(map, config, placeCategories, { showRoutes: false, labelsFromZoom: config.clusterMaxZoom + 1 });
+          addDataLayers(map, config, placeCategories, { showRoutes: false });
           map.addSource("route", { type: "geojson", data: { type: "Feature", geometry, properties: {} } });
           const layout = { "line-join": "round", "line-cap": "round" } as const;
           map.addLayer(

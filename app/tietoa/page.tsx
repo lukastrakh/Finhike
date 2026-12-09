@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Suspense, type ReactNode } from "react";
 
+import { DifficultyMark } from "@/components/difficulty-mark";
 import { ScrollToHash } from "@/components/scroll-to-hash";
 import { SiteFooter } from "@/components/site-footer";
 import { getCachedAppConfig } from "@/lib/config/cached-app-config";
@@ -15,8 +16,6 @@ import { pageMetadata } from "@/lib/seo/metadata";
 
 type Source = { name: string; use: string; license: string; url: string };
 
-const DIFFICULTY_BG = { easy: "bg-difficulty-easy", moderate: "bg-difficulty-moderate", hard: "bg-difficulty-hard" } as const;
-
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("about");
   return pageMetadata({ title: t("metaTitle"), description: t("metaDescription"), path: "/tietoa" });
@@ -27,9 +26,8 @@ export default async function AboutPage() {
   const sources = t.raw("sources") as Source[];
   return (
     <>
-      <main id="sisalto" className="flex-1">
+      <main id="sisalto" className="theme-light flex-1">
         <header className="relative overflow-hidden border-b border-line">
-          <div aria-hidden="true" className="aurora-glow pointer-events-none absolute inset-0" />
           <div className="relative page-wrap pb-12 pt-12 md:pb-16 md:pt-16">
             <h1 className="max-w-[900px] font-heading text-[clamp(2rem,5vw,4rem)] font-extrabold uppercase leading-[1.02]">{t("title")}</h1>
             <p className="mt-6 max-w-[720px] text-lg leading-relaxed text-mist">{t("lead")}</p>
@@ -62,7 +60,7 @@ export default async function AboutPage() {
                   {sources.map((s) => (
                     <tr key={s.name}>
                       <th scope="row" className="px-4 py-3 font-medium">
-                        <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-snow underline-offset-4 hover:text-ember hover:underline">
+                        <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-snow underline-offset-4 hover:text-accent hover:underline">
                           {s.name} ↗
                         </a>
                       </th>
@@ -121,7 +119,7 @@ async function ScoreAndDifficulty() {
         <div className="mt-4 grid gap-4 md:grid-cols-3">
           {parts.map((p) => (
             <div key={p.key} className="bg-forest p-5">
-              <p className="font-heading text-3xl font-extrabold tabular-nums text-ember">{pct(p.weight)} %</p>
+              <p className="font-heading text-3xl font-extrabold tabular-nums text-accent">{pct(p.weight)} %</p>
               <h3 className="mt-2 font-heading text-sm font-extrabold">{t(`parts.${p.key}.name`)}</h3>
               <p className="mt-2 text-sm leading-relaxed text-mist">{t(`parts.${p.key}.text`, p.values)}</p>
             </div>
@@ -147,7 +145,7 @@ async function ScoreAndDifficulty() {
                 <tr key={r.level}>
                   <th scope="row" className="px-4 py-3 font-medium">
                     <span className="inline-flex items-center gap-2">
-                      <span aria-hidden="true" className={`size-2.5 ${DIFFICULTY_BG[r.level]}`} />
+                      <DifficultyMark level={r.level} />
                       {td(r.level)}
                     </span>
                   </th>
@@ -162,7 +160,7 @@ async function ScoreAndDifficulty() {
         <p className="mt-4 max-w-[820px] text-sm leading-relaxed text-stone">
           {t("difficultyWinter", { percent: pct(d.winterDistanceMultiplier) })}
         </p>
-        <div className="mt-8 max-w-[820px] border-l-2 border-ember pl-4">
+        <div className="mt-8 max-w-[820px] border-l-2 border-accent pl-4">
           <h3 className="font-heading text-sm font-extrabold">{t("reliabilityTitle")}</h3>
           <p className="mt-2 leading-relaxed text-mist">{t("reliability")}</p>
         </div>

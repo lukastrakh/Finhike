@@ -11,7 +11,6 @@
     "skipToContent": "Siirry sisältöön",
     "nav": {
       "label": "Päävalikko",
-      "trips": "Retket",
       "map": "Kartta",
       "guides": "Oppaat",
       "sports": "Lajit",
@@ -19,6 +18,8 @@
       "own": "Omat retket",
       "ownShort": "Omat",
       "login": "Kirjaudu",
+      "plan": "Suunnittele retki",
+      "planShort": "Suunnittele",
       "allGuides": "Avaa kaikki oppaat →"
     },
     "footer": {
@@ -37,67 +38,58 @@
   "home": {
     "breaks": {
       "trailTitle": "Polku on jo valmiina.",
-      "trailText": "Sinun tarvitsee vain lähteä.",
-      "packTitle": "Reppu painaa vähemmän, kun tietää mitä siihen kuuluu."
+      "trailText": "Sinun tarvitsee vain lähteä."
     },
     "title": "Retki, joka on tehty sinulle.",
     "lead": "Kerro mihin ja kuinka pitkäksi aikaa. Me etsimme reitin, yöpaikat ja sen, mitä reppuun pakataan.",
     "routeCount": "{formatted} {count, plural, one {merkitty reitti} other {merkittyä reittiä}} koko Suomesta.",
     "routeCountText": "Haku jakaa ne päivämatkoiksi, jotka päättyvät laavulle, kodalle tai tuvalle.",
-    "nearTitle": "Mitä lähellä on?",
+    "nearTitle": "Laavut ja tuvat kartalla",
     "nearLead": "Laavut, kodat, tuvat ja reitit kartalla. Salli sijainti, niin kartta siirtyy lähellesi.",
     "nearLocate": "Näytä lähelläni",
     "nearLocating": "Haetaan sijaintia…",
     "nearLocated": "Näytetään sijaintisi ympäristö.",
     "nearDenied": "Sijaintia ei saatu, joten näet koko Suomen.",
-    "nearOpenMap": "Avaa koko kartta →",
+    "nearOpenMap": "Avaa koko kartta",
     "nearMapLabel": "Kartta lähimmistä yöpymispaikoista ja reiteistä",
-    "how": {
-      "title": "Toiveesta reitiksi",
-      "ask": {
-        "title": "Kirjoita, mitä haluat",
-        "text": "Montako yötä, missä ja missä haluat nukkua. Kirjoita niin kuin kertoisit kaverille.",
-        "query": "2 yön retki Kolilla, yöt kodassa tai tuvassa",
-        "fieldLabel": "Esimerkkihaku",
-        "submit": "Hae",
-        "tryIt": "Kokeile samaa hakua →"
-      },
-      "plan": {
-        "title": "Saat reitin yöpaikkoineen",
-        "text": "Merkityt reitit jaetaan päivämatkoiksi. Jokainen päivä päättyy kodalle, laavulle tai tuvalle. Reitti saa pisteet ja vaikeustason.",
-        "facts": "{nights, plural, one {# yö} other {# yötä}} · {km} km · {difficulty}",
-        "score": "{score}/100 pistettä",
-        "night": "Yö {day}",
-        "atKm": "{km} km",
-        "mapLabel": "Kartta esimerkkireitistä {name}"
-      },
-      "note": "Tämä on oikea reitti, jonka Finhike kokosi yllä olevalla haulla."
+    "ticks": {
+      "days": "Reitti päivämatkoina",
+      "nights": "Yöpaikka joka yölle",
+      "gear": "Varustelista säähän ja porukkaan"
     },
-    "gearSection": {
-      "title": "Mitä reppuun?",
-      "lead": "Reitille tulee mukaan varustelista. Se katsoo sään, päivien määrän ja yöpaikat, joten turhat tavarat jäävät kotiin.",
-      "factors": {
-        "weather": "Sää",
-        "season": "Valoisa aika",
-        "duration": "Kesto",
-        "overnight": "Yöpaikat",
-        "group": "Porukka",
-        "shared": "Yhteiset tavarat"
-      },
-      "examples": {
-        "weather": "{month}, {region}: yleensä {min}…{max} °C",
-        "season": "Noin {hours} tuntia valoisaa",
-        "duration": "{days} päivää, {nights, plural, one {# yö} other {# yötä}}",
-        "overnight": "{places}",
-        "group": "{adults, plural, one {# aikuinen} other {# aikuista}}",
-        "shared": "Yksi koko porukalle: {items}"
-      },
-      "weatherNote": "Kun lähtöön on alle 10 päivää, lista tehdään sääennusteen mukaan. Muuten se käyttää kuukauden tavallista säätä.",
-      "listTitle": "Esimerkkilista: {title}",
-      "listMeta": "Lähtö {date} · {adults, plural, one {# aikuinen} other {# aikuista}} · reppujen paino yhteensä {weight}",
-      "moreInCategory": "+ {count, plural, one {# varuste} other {# varustetta}} lisää",
-      "fullList": "Avaa koko lista",
-      "cta": "Hae oma retki"
+    "plan": {
+      "title": "Esimerkki: kaksi yötä Kolilla",
+      "lead": "Tämä on oikea suunnitelma yhdestä hausta. Saat saman omaan toiveeseesi.",
+      "query": "2 yön retki Kolilla, yöt kodassa tai tuvassa",
+      "queryLabel": "Esimerkkihaku",
+      "search": "Suunnittele retki",
+      "meta": "Lähtö {month} · {adults, plural, one {# aikuinen} other {# aikuista}}",
+      "facts": "{nights, plural, one {# yö} other {# yötä}} · {km} km · {difficulty}",
+      "score": "{score}/100 pistettä",
+      "mapLabel": "Kartta esimerkkireitistä {name}",
+      "day": "Päivä {day}",
+      "start": "Lähtöpaikka",
+      "end": "{shape, select, point_to_point {Reitin loppu} other {Paluu lähtöpaikalle}}",
+      "dayKm": "{km} km",
+      "gearTitle": "Varustelista tälle retkelle",
+      "shared": "yhteinen {count, plural, =2 {kahdelle} =3 {kolmelle} =4 {neljälle} other {koko porukalle}}",
+      "weight": "Reppujen yhteispaino {weight}",
+      "fullList": "Katso koko lista →"
+    },
+    "firstTrip": {
+      "title": "Ensimmäinen retki?",
+      "lead": "Lyhyet oppaat viranomaisten ohjeiden pohjalta."
+    },
+    "explore": {
+      "title": "Retkeile Suomessa",
+      "parks": "Kansallispuistot",
+      "regions": "Maakunnat",
+      "routes": "Suosituimmat reitit"
+    },
+    "next": {
+      "title": "Minne seuraavaksi?",
+      "lead": "Kirjoita paikka ja retken pituus. Saat reitin, yöpaikat ja varustelistan.",
+      "cta": "Suunnittele retki"
     }
   },
   "photos": {
@@ -106,8 +98,11 @@
     "talvinen-tunturi": "Lumen peittämää metsää ja vaaroja tunturin laelta nähtynä kirkkaana talvipäivänä",
     "retkeilija-pitkospuilla": "Retkeilijä sinisen rinkan kanssa nojaa puiseen kaiteeseen järven rannalla",
     "kivikkoinen-tunturi": "Jäkälän peittämää kivikkoa tunturin laella pilvisenä syyspäivänä",
+    "nuotio-liekit": "Liekit nuolevat hiiltyneitä halkoja nuotiossa",
+    "loimulohi-nuotio": "Lohifilee paistuu laudalla nuotion yllä, taustalla metsää ja järvi",
     "retkikeitin-pannukakku": "Pannukakku paistumassa retkikeittimen päällä ulkona puupöydällä",
-    "tykkylumi-auringonlasku": "Tykkylumen peittämiä kuusia tunturissa, kun talviaurinko laskee horisonttiin"
+    "tykkylumi-auringonlasku": "Tykkylumen peittämiä kuusia tunturissa, kun talviaurinko laskee horisonttiin",
+    "vuoret-vuono": "Teräviä vuorenhuippuja pilvisen taivaan alla, niiden edessä vihreitä rinteitä ja vuono"
   },
   "difficulty": {
     "easy": "Helppo",
@@ -139,21 +134,14 @@
   },
   "map": {
     "metaTitle": "Kartta: laavut, kodat, autiotuvat ja retkireitit",
-    "metaDescription": "Laavut, kodat, autiotuvat, tulipaikat ja merkityt retkireitit kartalla koko Suomesta. Hae reittiä ja yöpaikkoja suoraan kartalta.",
+    "metaDescription": "Laavut, kodat, autiotuvat, tulipaikat ja merkityt retkireitit kartalla koko Suomesta. Hae paikka ja suunnittele retki sen ympäriltä.",
     "title": "Kartta",
     "mapLabel": "Kartta retkikohteista",
     "loading": "Ladataan karttaa…",
     "loadError": "Karttaa ei saatu ladattua. Yritä hetken päästä uudelleen.",
     "layers": "Kartan tasot",
     "routes": "Merkityt reitit",
-    "routesHint": "Näkyvät, kun lähennät karttaa",
-    "showAll": "Näytä kaikki",
-    "reset": "Palauta oletukset",
-    "zoomHint": "Lähennä karttaa nähdäksesi yksittäiset kohteet. Numero kertoo, montako kohdetta alueella on.",
-    "panelOpen": "Näytä tasot",
-    "panelClose": "Piilota tasot",
-    "selected": "Valittu kohde",
-    "openPlace": "Avaa kohdesivu →",
+    "openPlace": "Avaa kohdesivu",
     "closeSelection": "Sulje valinta",
     "unnamed": "Nimetön {category}",
     "attributionLipas": "Lipas / Jyväskylän yliopisto",
@@ -170,7 +158,50 @@
       "zoomOut": "Loitonna",
       "resetBearing": "Palauta pohjoinen ylös",
       "mapTitle": "Kartta"
-    }
+    },
+    "placeSearchLabel": "Hae paikkaa kartalta",
+    "placeSearchPlaceholder": "Hae paikkaa, esim. Nuuksio",
+    "placeSearchSubmit": "Hae",
+    "placeNotFound": "Paikkaa ”{place}” ei löytynyt.",
+    "placeError": "Paikan haku epäonnistui. Yritä uudelleen.",
+    "planHere": "Suunnittele retki tältä alueelta",
+    "searchedPlace": "Haettu paikka",
+    "panelLabel": "Paikan haku ja kohteet",
+    "layerGroups": {
+      "overnight": "Yöpaikat",
+      "campfire": "Tulipaikat",
+      "routes": "Reitit",
+      "services": "Palvelut",
+      "more": "Lisää"
+    },
+    "moreTitle": "Näytä kartalla",
+    "moreClose": "Valmis",
+    "otherZoomHint": "Tulipaikat ja palvelut näkyvät, kun lähennät karttaa.",
+    "listTitle": "Tällä alueella {count, plural, =0 {ei yöpymispaikkoja} one {# yöpymispaikka} other {# yöpymispaikkaa}}",
+    "listTitleUnknown": "Tällä alueella",
+    "listNearest": "Lähimmät {count} kartan keskeltä",
+    "listEmpty": "Siirrä tai loitonna karttaa nähdäksesi lisää kohteita.",
+    "listError": "Kohteita ei saatu haettua. Siirrä karttaa yrittääksesi uudelleen.",
+    "listZoomIn": "Lähennä karttaa nähdäksesi kohteet",
+    "listParks": "Kansallispuistoja",
+    "fromCenter": "{distance} keskeltä",
+    "meters": "{distance} m",
+    "kilometers": "{distance} km",
+    "unnamedNear": "{category}, {place}",
+    "cardType": "Tyyppi",
+    "cardRoute": "Reitti",
+    "cardRouteNone": "Ei merkityn reitin varrella",
+    "cardRouteUnnamed": "Nimetön merkitty reitti",
+    "cardParking": "Pysäköinti",
+    "cardParkingDistance": "{distance} linnuntietä",
+    "cardParkingNone": "Ei tiedossa lähellä",
+    "cardSource": "Lähde",
+    "sourceLipas": "Lipas",
+    "sourceOsm": "OpenStreetMap",
+    "planToHere": "Suunnittele retki tänne",
+    "sheetExpand": "Suurenna paneeli",
+    "sheetCollapse": "Pienennä paneeli",
+    "listLoading": "Haetaan kohteita…"
   },
   "place": {
     "notFoundTitle": "Kohdetta ei löytynyt",
@@ -232,8 +263,8 @@
   "search": {
     "label": "Retkihaku",
     "inputLabel": "Kuvaile retki",
-    "placeholder": "Esim. kahden yön helppo vaellus Tampereen lähellä, laavuja järven rannalla",
-    "submit": "Hae",
+    "placeholder": "Esim. 2 yötä Kolilla, yöt laavulla",
+    "submit": "Suunnittele retki",
     "submitting": "Tulkitaan…",
     "notTrip": "Tämä ei näytä retkihaulta. Kerro esimerkiksi kesto, paikka tai vaikeus, tai valitse suodattimet käsin.",
     "rateLimited": "Päivän tekoälyhaut ovat tältä osoitteelta käytetty. Voit silti hakea suodattimilla.",
@@ -252,7 +283,7 @@
       "3": "3+ yötä"
     },
     "difficulty": "Vaikeus",
-    "overnight": "Yöpymistapa",
+    "overnight": "Yöpyminen",
     "overnightOptions": {
       "tent": "Teltta",
       "hut": "Autiotupa",
@@ -302,7 +333,6 @@
     "noResults": "Näillä suodattimilla ei löytynyt reittejä. Kokeile pidempää ajoaikaa, eri vaikeutta tai poista jokin suodatin.",
     "timedOut": "Kaikkia reittejä ei ehditty koota. Tuloksia voi olla enemmän.",
     "noCentreBuild": "Valitse paikka ja kesto, niin kokoamme myös uusia monipäiväisiä reittejä.",
-    "start": "Kirjoita, millaista retkeä etsit, tai valitse suodattimet.",
     "badge": {
       "official": "Virallinen reitti",
       "generated": "Finhiken kokoama reitti",
@@ -332,7 +362,18 @@
     "panelOpen": "Näytä haku",
     "panelClose": "Piilota haku",
     "openRoute": "Reittisivu →",
-    "resultsLead": "Reitit sopivat hakuusi. Uudet reitit on koottu merkityistä reiteistä ja yöpaikoista."
+    "resultsLead": "Reitit sopivat hakuusi. Uudet reitit on koottu merkityistä reiteistä ja yöpaikoista.",
+    "more": "Lisää",
+    "moreCount": "Lisää ({count})",
+    "overnightMany": "{count} valittu",
+    "showResults": "Näytä tulokset",
+    "filtersCount": "Suodattimet ({count})",
+    "closeFilters": "Sulje suodattimet",
+    "day": "Päivä {day}",
+    "dayEnd": "{shape, select, point_to_point {reitin loppu} other {paluu lähtöpaikalle}}",
+    "dayTrip": "Päivämatka",
+    "nightsCount": "{count, plural, =0 {päiväretki} one {# yö} other {# yötä}}",
+    "showRouteOnMap": "Näytä kartalla"
   },
   "route": {
     "metaTitle": "{name}{place, select, none {} other {, {place}}} – retkireitti {length} km",
@@ -345,7 +386,7 @@
     "showOnMap": "Näytä kartalla",
     "downloadGpx": "Lataa GPX",
     "makeGearList": "Tee varustelista",
-    "gearBandTitle": "Valmistaudu retkeen",
+    "gearBandTitle": "Varustelista",
     "gearBandText": "Lista tehdään tämän reitin päivämatkojen, yöpaikkojen, sään ja porukkasi mukaan.",
     "score": "Pisteet",
     "scoreOutOf": "/ 100",
@@ -738,7 +779,7 @@
   "about": {
     "metaTitle": "Tietoa palvelusta: datalähteet ja reittien pisteytys",
     "metaDescription": "Miten Finhike kokoaa retkireitit, mistä laavujen ja vaellusreittien tiedot tulevat ja miten pisteet ja vaikeus lasketaan.",
-    "title": "Retket koko Suomesta",
+    "title": "Tietoa Finhikesta",
     "lead": "Finhike kokoaa koko Suomen laavut, kodat, tuvat ja merkityt reitit yhdelle kartalle ja tekee niistä monipäiväisiä retkiä. Kerro, millaista retkeä etsit, niin saat reitin yöpaikkoineen ja varustelistan.",
     "whatTitle": "Mitä palvelu tekee",
     "what": [
@@ -835,5 +876,25 @@
     "difficultyWinter": "Talvella matkarajat ovat {percent} % kesän rajoista. Tunturi- ja suomaastosta ei vielä ole dataa, joten ne eivät vielä vaikuta vaikeuteen.",
     "reliabilityTitle": "Kootut reitit ovat ehdotuksia",
     "reliability": "Kootut reitit kulkevat merkittyjä reittejä pitkin, mutta yöpymispaikoille voi johtaa lyhyt merkitsemätön yhdyspolku. Sen pituus näkyy aina reittisivulla. Tarkista reitti, sää ja paikalliset säännöt ennen lähtöä."
+  },
+  "plan": {
+    "metaTitle": "Suunnittele retki",
+    "metaDescription": "Kerro mihin, milloin ja kuinka pitkäksi aikaa. Finhike etsii merkityt reitit, jakaa ne päivämatkoiksi yöpaikkoineen ja tekee varustelistan.",
+    "title": "Minne lähdet?",
+    "lead": "Kirjoita, mihin haluat ja kuinka pitkäksi aikaa. Saat reitit päivämatkoina, yöpaikat ja varustelistan.",
+    "submit": "Suunnittele retki",
+    "examplesTitle": "Esimerkkihakuja",
+    "examples": {
+      "koli": "2 yötä Kolilla",
+      "nuuksio": "Helppo yö Nuuksiossa",
+      "tampere": "Laavuyö Tampereen lähellä"
+    },
+    "emptyHint": "Kirjoita ensin, mihin ja kuinka pitkäksi aikaa haluat lähteä.",
+    "examplePlansTitle": "Valmiita suunnitelmia",
+    "examplePlansLead": "Oikeita suunnitelmia näillä hauilla: päivämatkat, yöpaikat ja varusteet.",
+    "exampleOpen": "Avaa suunnitelma →",
+    "gearTitle": "Varusteita",
+    "mapLabel": "Kartta reitistä {name}",
+    "mapHint": "Vie hiiri suunnitelman päälle, niin reitti näkyy kartalla."
   }
 }

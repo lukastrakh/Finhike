@@ -62,3 +62,6 @@ __pycache__/
 
 # Original photos (only optimised copies in public/kuvat are committed)
 /kuvat/
+
+# Personal Obsidian notes (decisions, tasks, ideas, work log): only on the owner's machine
+/muistio/

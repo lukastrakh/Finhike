@@ -6,8 +6,9 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { routeOutline } from "@/components/routes/route-sketch";
 import { useInView } from "@/components/use-in-view";
-import { collapseAttribution, loadDarkStyle, loadMapLibre, mapLocale } from "@/lib/map/setup";
+import { collapseAttribution, loadMapStyle, loadMapLibre, mapLocale } from "@/lib/map/setup";
 
 type LonLat = [number, number];
 
@@ -19,18 +20,7 @@ const SVG_H = 260;
 
 /** Route outline in SVG (shown at once, and until the map has loaded). */
 function useOutline(line: LonLat[], bbox: [number, number, number, number]) {
-  return useMemo(() => {
-    const [minLon, minLat, maxLon, maxLat] = bbox;
-    const k = Math.cos((((minLat + maxLat) / 2) * Math.PI) / 180);
-    const w = (maxLon - minLon) * k || 1e-6;
-    const h = maxLat - minLat || 1e-6;
-    const scale = Math.min((SVG_W - FIT_PADDING * 2) / w, (SVG_H - FIT_PADDING * 2) / h);
-    const ox = (SVG_W - w * scale) / 2;
-    const oy = (SVG_H - h * scale) / 2;
-    const project = ([lon, lat]: LonLat) => [ox + (lon - minLon) * k * scale, oy + (maxLat - lat) * scale] as const;
-    const d = line.map((p, i) => `${i ? "L" : "M"}${project(p).map((v) => v.toFixed(1)).join(" ")}`).join("");
-    return { d, project };
-  }, [line, bbox]);
+  return useMemo(() => routeOutline([line], bbox, SVG_W, SVG_H, FIT_PADDING), [line, bbox]);
 }
 
 /**
@@ -61,7 +51,7 @@ export function ExampleRouteMap({
     let map: MapLibreMap | null = null;
     (async () => {
       try {
-        const [{ Map, AttributionControl }, style] = await Promise.all([loadMapLibre(), loadDarkStyle()]);
+        const [{ Map, AttributionControl }, style] = await Promise.all([loadMapLibre(), loadMapStyle()]);
         if (cancelled || !containerRef.current) return;
         map = new Map({
           container: containerRef.current,
