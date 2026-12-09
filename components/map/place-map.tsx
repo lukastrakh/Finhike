@@ -38,6 +38,7 @@ export function PlaceMap({
   const router = useRouter();
   const containerRef = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
+  const [lon, lat] = center;
 
   useEffect(() => {
     let cancelled = false;
@@ -52,7 +53,7 @@ export function PlaceMap({
         map = new Map({
           container: containerRef.current,
           style,
-          center,
+          center: [lon, lat],
           zoom: config.placeZoom,
           minZoom: config.minZoom,
           maxZoom: config.maxZoom,
@@ -69,6 +70,8 @@ export function PlaceMap({
           }),
           "bottom-right",
         );
+        // Size may change after first layout (short pages, full-page captures).
+        map.once("load", () => map?.resize());
         map.once("style.load", async () => {
           if (!map) return;
           collapseAttribution(map);
@@ -95,7 +98,7 @@ export function PlaceMap({
       cancelled = true;
       map?.remove();
     };
-  }, [config, placeId, center, router, t]);
+  }, [config, placeId, lon, lat, router, t]);
 
   return (
     <div className="relative h-72 bg-forest md:h-96">

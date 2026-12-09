@@ -27,13 +27,17 @@ def fetch_layer(layer: str, cache_dir: Path) -> list[dict]:
     return feats
 
 
-def apply_text_rules(category: str, text: str, rules: list[dict] | None) -> tuple[str, dict]:
+def apply_text_rules(category: str, text: str, rules: list[dict] | None, name: str = "") -> tuple[str, dict]:
+    """First matching rule wins. nameOnly rules match the name only; `unless` is checked against name + description."""
     attrs: dict = {}
     for rule in rules or []:
-        if re.search(rule["pattern"], text):
-            category = rule.get("category", category)
-            attrs.update(rule.get("attributes", {}))
-            break
+        if not re.search(rule["pattern"], name.lower() if rule.get("nameOnly") else text):
+            continue
+        if rule.get("unless") and re.search(rule["unless"], text):
+            continue
+        category = rule.get("category", category)
+        attrs.update(rule.get("attributes", {}))
+        break
     return category, attrs
 
 
@@ -46,7 +50,7 @@ def places(place_types: list[dict], cache_dir: Path) -> list[dict]:
                 continue
             name = (p.get("nimi_fi") or "").strip() or None
             desc = (p.get("lisatieto_fi") or "").strip() or None
-            category, attrs = apply_text_rules(pt["category"], f"{name or ''} {desc or ''}".lower(), pt.get("rules"))
+            category, attrs = apply_text_rules(pt["category"], f"{name or ''} {desc or ''}".lower(), pt.get("rules"), name or "")
             for src, dst in ATTRIBUTE_FIELDS.items():
                 v = p.get(src)
                 if v not in (None, "", "Ei tietoa"):

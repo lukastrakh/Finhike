@@ -290,3 +290,12 @@ body:has([data-nav-overlay]) .site-header:not([data-no-overlay], [data-scrolled]
 .maplibregl-ctrl-attrib-button {
   filter: invert(0.93);
 }
+
+/* Cooperative-gestures hint ("press Ctrl and scroll"): solid dark panel so it reads over routes. */
+.maplibregl-map .maplibregl-cooperative-gesture-screen {
+  background: rgb(15 18 16 / 0.88);
+  color: #f2efe6;
+  font-size: 1rem;
+  font-weight: 500;
+  text-shadow: none;
+}

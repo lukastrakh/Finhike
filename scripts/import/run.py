@@ -21,6 +21,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 import traceback
@@ -106,6 +107,9 @@ def main() -> int:
         # 4. Places and graph
         for rec in lipas_places + o.places:
             rec["name"] = clean_place_name(rec["name"], pt["placeNameCategoryWords"])
+            if rec["category"] in pt["nearRouteOnlyCategories"] and rec["name"] and \
+                    re.search(pt["signTextNamePattern"], rec["name"].lower()):
+                rec["name"] = None  # sign text, not a place name (V30)
         merged = places_mod.merge_duplicates(lipas_places + o.places, pt["duplicateGroups"],
                                              imp["duplicateMergeDistanceM"])
         sites = [p for p in merged if p["category"] in overnight]

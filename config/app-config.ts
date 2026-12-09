@@ -107,6 +107,8 @@ export const appConfigSchema = z.object({
     searchTimeoutMs: z.number().int().positive(),
     /** Part of searchTimeoutMs kept for scoring and storing: candidate search stops this much earlier. */
     searchFinishReserveMs: z.number().int().nonnegative(),
+    /** A search that ran out of time is cached only this long (min), so a cold first run is retried soon. */
+    timedOutCacheMinutes: z.number().int().positive(),
     maxNights: z.number().int().nonnegative(),
     /** Parkings considered (nearest first) before the graph reachability check keeps maxStartPoints. */
     startCandidates: z.number().int().positive(),
@@ -295,10 +297,11 @@ export const appConfigSchema = z.object({
     nearBuildRadiusKm: z.number().positive(),
     /** Official routes of these Lipas route types are offered for multi-day searches. */
     multiDayRouteTypes: z.array(z.string()).min(1),
-    /** Day split of multi-part official routes: parts are chained across gaps up to this (m) … */
-    officialStageChainGapM: z.number().positive(),
-    /** … and the chain must cover this share of the route length. */
-    officialStageMinCoverage: z.number().min(0).max(1),
+    /**
+     * Official routes whose name matches one of these (Postgres regex, case-insensitive) are winter
+     * routes (skating, ski tracks, snowmobile, winter walking) and are left out of non-winter searches.
+     */
+    winterRouteNamePatterns: z.array(z.string()),
     /** Result geometries sent to the browser are simplified to this tolerance (m). */
     resultGeometrySimplifyM: z.number().nonnegative(),
     /** "Near water" for day trips: share of the route within scoring.nearWaterM of water. */
@@ -314,6 +317,10 @@ export const appConfigSchema = z.object({
     minScoreStep: z.number().int().positive(),
     /** Browser geolocation request timeout (ms). */
     geolocationTimeoutMs: z.number().int().positive(),
+    /** Whole search request (geocoding, route builder, results) should answer within this (ms). */
+    requestBudgetMs: z.number().int().positive(),
+    /** Part of requestBudgetMs kept for the results query: the route builder is not waited for past it (ms). */
+    resultsReserveMs: z.number().int().nonnegative(),
   }),
 
   /** Route page (/reitit/[slug]). */
@@ -462,8 +469,10 @@ export const defaultAppConfig: AppConfig = {
     maxResults: 20,
     generatedRouteCacheDays: 7,
     maxSearchRadiusKm: 50,
-    searchTimeoutMs: 8000,
-    searchFinishReserveMs: 2000,
+    // Under the API role's 8 s statement timeout; scoring + storing take 2–3.5 s (V09).
+    searchTimeoutMs: 6000,
+    searchFinishReserveMs: 3500,
+    timedOutCacheMinutes: 30,
     maxNights: 5,
     startCandidates: 150,
     pointToPointMinGapKm: 2,
@@ -593,8 +602,14 @@ export const defaultAppConfig: AppConfig = {
     nearFirstKm: 10,
     nearBuildRadiusKm: 15,
     multiDayRouteTypes: ["hiking_trail", "nature_trail"],
-    officialStageChainGapM: 1000,
-    officialStageMinCoverage: 0.8,
+    winterRouteNamePatterns: [
+      "luistelu",
+      "hiihto",
+      "kelkka",
+      "talvi(reitti|polku|kävely|pyöräily|ura|kierros|ulkoilu|kunnossa|retkeily|nen)",
+      // a ski track alone ("Aurinkolatu", "Palonurmen latu"), not "reitti / latu"
+      "^[^/,]*latu$",
+    ],
     resultGeometrySimplifyM: 15,
     dayTripNearWaterShare: 0.5,
     queryMaxChars: 300,
@@ -603,6 +618,8 @@ export const defaultAppConfig: AppConfig = {
     geocodeMatchKm: 30,
     minScoreStep: 5,
     geolocationTimeoutMs: 10000,
+    requestBudgetMs: 9000,
+    resultsReserveMs: 3000,
   },
 
   routePage: {

@@ -211,7 +211,7 @@ async function RouteContent({ params, searchParams }: Pick<Props, "params" | "se
           </div>
 
           {/* Key facts */}
-          <dl aria-label={t("facts")} className="mt-10 grid grid-cols-2 border-l border-t border-line sm:grid-cols-3 xl:grid-cols-5">
+          <dl aria-label={t("facts")} className="mt-10 grid grid-cols-2 gap-1 sm:grid-cols-3 xl:grid-cols-5">
             <Fact label={t("length")}>{t("kmValue", { value: km(route.lengthKm) })}</Fact>
             <Fact label={t("days")}>{route.days === 1 ? t("dayTrip") : ts("days", { count: route.days })}</Fact>
             <Fact label={t("difficulty")}>
@@ -226,23 +226,23 @@ async function RouteContent({ params, searchParams }: Pick<Props, "params" | "se
             </Fact>
           </dl>
 
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-8 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
             <a
               href="#varustelista"
-              className="inline-flex min-h-12 items-center bg-ember px-6 text-sm font-semibold text-ink hover:bg-snow hover:text-night"
+              className="col-span-2 inline-flex min-h-12 items-center justify-center bg-ember px-6 sm:justify-start text-sm font-semibold text-ink hover:bg-snow hover:text-night"
             >
               {t("makeGearList")}
             </a>
             <Link
               href={mapHref}
-              className="inline-flex min-h-12 items-center border border-line-strong bg-night/60 px-5 text-sm font-medium text-snow hover:border-snow"
+              className="inline-flex min-h-12 items-center justify-center border border-line-strong bg-night/60 px-4 sm:justify-start sm:px-5 text-sm font-medium text-snow hover:border-snow"
             >
               {t("showOnMap")}
             </Link>
             <a
               href={`/reitit/${route.slug}/gpx`}
               download
-              className="inline-flex min-h-12 items-center border border-line-strong bg-night/60 px-5 text-sm font-medium text-snow hover:border-snow"
+              className="inline-flex min-h-12 items-center justify-center border border-line-strong bg-night/60 px-4 sm:justify-start sm:px-5 text-sm font-medium text-snow hover:border-snow"
             >
               {t("downloadGpx")}
             </a>
@@ -372,7 +372,7 @@ function Section({ title, muted, children }: { title: string; muted?: boolean; c
 
 function Fact({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
   return (
-    <div className={`border-b border-r border-line bg-night/50 px-4 py-4 md:px-5 ${wide ? "col-span-2 sm:col-span-1" : ""}`}>
+    <div className={`bg-night/60 px-4 py-4 md:px-5 ${wide ? "col-span-2 sm:col-span-1" : ""}`}>
       <dt className="text-xs text-stone">{label}</dt>
       <dd className="mt-1.5 font-heading text-base font-bold leading-tight hyphens-auto md:text-lg">{children}</dd>
     </div>

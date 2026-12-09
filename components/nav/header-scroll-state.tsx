@@ -30,7 +30,9 @@ function Watcher() {
       const photo =
         [...document.querySelectorAll<HTMLElement>("[data-nav-overlay]")].find((el) => el.getClientRects().length > 0) ?? null;
       header.toggleAttribute("data-no-overlay", !photo);
-      const past = !photo || photo.getBoundingClientRect().bottom <= header.offsetHeight;
+      // Solid as soon as the page has scrolled by a header height (page text would
+      // otherwise show through the transparent bar), or the photo is gone.
+      const past = !photo || window.scrollY >= header.offsetHeight || photo.getBoundingClientRect().bottom <= header.offsetHeight;
       header.toggleAttribute("data-scrolled", past);
     };
     const schedule = () => {

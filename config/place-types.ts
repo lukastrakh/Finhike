@@ -65,16 +65,39 @@ export const nearRouteOnlyCategories: PlaceCategory[] = ["parking", "toilet", "w
  */
 type TextRule = {
   pattern: string;
+  /** Match the pattern against the name only (default: name + description). */
+  nameOnly?: boolean;
+  /** The rule does not apply when name + description match this (e.g. an overnight word). */
+  unless?: string;
   category?: PlaceCategory;
   attributes?: Record<string, string | number | boolean>;
 };
+
+/**
+ * Names of places that are not overnight places although the source files them
+ * under laavu/tupa/camp site (V30: "Parkin Grilli", "Kiviniemen retkisauna").
+ * Matched against the name only and skipped when the name or description has an
+ * overnight word, so "Saunalahden laavu" stays a laavu. Migration
+ * 20261216000001_overnight_names.sql applies the same patterns to existing rows.
+ */
+const overnightWordsPattern =
+  "laavu|tupa|kämppä|mökki|(^|[^a-zäö])maja([^a-zäö]|$)|pirtti|(^|[^a-zäö])kota([^a-zäö]|$)|kammi|varaus|vuokra|yöpy|majoit|autio|camping|leirintä|telttail|teltta|leiri";
+/** Cooking and grill places. */
+export const campfireNamePattern = "grilli|keittokatos|nuotiopaikka|tulipaikka";
+/** Saunas, weather shelters, swimming spots, cafés, toilets and other day facilities. */
+export const dayFacilityNamePattern =
+  "sauna(?![a-zäö])|sääsuoja|uimaranta|uimapaikka|käymälä|kahvila|kahvio|ravintola|kioski|pukukoppi|varasto|opastus|infotaulu|bussikatos|odotuskatos|pysäkki";
+const nonOvernightNameRules: TextRule[] = [
+  { pattern: campfireNamePattern, nameOnly: true, unless: overnightWordsPattern, category: "campfire" },
+  { pattern: dayFacilityNamePattern, nameOnly: true, unless: overnightWordsPattern, category: "day_shelter" },
+];
 
 const kotaRule: TextRule = { pattern: "\\bkota\\b|kota$|kodan\\b|kammi", category: "kota" };
 /** Taukotupa and päivätupa are day-use rest places: nobody plans a night there. */
 const dayHutRule: TextRule = { pattern: "päivätupa|taukotupa", category: "day_shelter", attributes: { day_use: true } };
 /** Lipas 301 (laavu/kota/kammi) and 302 (tupa) mix types: a kota stays a kota and a taukotupa is a day shelter in both. */
-const shelterRules: TextRule[] = [kotaRule, dayHutRule];
-const hutRules: TextRule[] = [{ pattern: "varaus|varattava|vuokra", category: "reservable_hut" }, dayHutRule];
+const shelterRules: TextRule[] = [...nonOvernightNameRules, kotaRule, dayHutRule];
+const hutRules: TextRule[] = [...nonOvernightNameRules, { pattern: "varaus|varattava|vuokra", category: "reservable_hut" }, dayHutRule];
 const lipasHutRules: TextRule[] = [kotaRule, ...hutRules];
 
 export type LipasPlaceType = {
@@ -88,7 +111,7 @@ export type LipasPlaceType = {
 export const lipasPlaceTypes: LipasPlaceType[] = [
   { typeCode: 301, layer: "lipas_301_laavu_kota_kammi", category: "lean_to", rules: shelterRules },
   { typeCode: 302, layer: "lipas_302_tupa", category: "wilderness_hut", rules: lipasHutRules },
-  { typeCode: 202, layer: "lipas_202_telttailu_ja_leiriytyminen", category: "camp_site" },
+  { typeCode: 202, layer: "lipas_202_telttailu_ja_leiriytyminen", category: "camp_site", rules: nonOvernightNameRules },
   { typeCode: 206, layer: "lipas_206_ruoanlaittopaikka", category: "campfire" },
   { typeCode: 204, layer: "lipas_204_luontotorni", category: "viewpoint" },
 ];
@@ -119,13 +142,21 @@ export const osmPlaceRules: OsmPlaceRule[] = [
   // Weather and picnic shelters are rest places, not overnight places; other types (public_transport, ...) are not imported.
   { tags: { amenity: "shelter", shelter_type: nonOvernightShelterTypes }, category: "day_shelter", rules: [kotaRule] },
   { tags: { amenity: "shelter", shelter_type: "lean_to" }, category: "lean_to", rules: shelterRules },
-  { tags: { tourism: "camp_site" }, category: "camp_site" },
+  { tags: { tourism: "camp_site" }, category: "camp_site", rules: nonOvernightNameRules },
   { tags: { leisure: "firepit" }, category: "campfire" },
   { tags: { tourism: "viewpoint" }, category: "viewpoint" },
   { tags: { amenity: "parking" }, category: "parking" },
   { tags: { amenity: "toilets" }, category: "toilet" },
   { tags: { amenity: "drinking_water" }, category: "water" },
 ];
+
+/**
+ * Service places (nearRouteOnlyCategories) whose OSM name is the text of a sign
+ * ("Haukkalammen pysäköintialueen sisääntulotaulu") get no name: stages and
+ * place lists then fall back to the category label. V30; the migration
+ * 20261216000001_overnight_names.sql clears existing names.
+ */
+export const signTextNamePattern = "taulu|kyltti|opaste";
 
 /**
  * Place name cleanup (import and migration 20261215000001_day_shelters.sql):

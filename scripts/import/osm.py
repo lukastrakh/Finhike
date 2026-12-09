@@ -106,7 +106,7 @@ class MainPass(osmium.SimpleHandler):
             return None
         name = tags.get("name")
         desc = tags.get("description")
-        category, attrs = apply_text_rules(rule["category"], f"{name or ''} {desc or ''}".lower(), rule.get("rules"))
+        category, attrs = apply_text_rules(rule["category"], f"{name or ''} {desc or ''}".lower(), rule.get("rules"), name or "")
         for t in self.attr_tags:
             if t in tags:
                 attrs[t] = tags[t]
