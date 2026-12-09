@@ -126,7 +126,7 @@ async function PlaceContent({ params }: Pick<PageProps<"/kohteet/[id]">, "params
       </header>
 
       <div className="mt-10 grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-        <div className="flex flex-col gap-10">
+        <div className="flex flex-col gap-14">
           <Section title={t("facilities")}>
             {facilities.length > 0 ? (
               <ul className="grid grid-cols-1 border-t border-line sm:grid-cols-2">
@@ -219,7 +219,7 @@ async function PlaceContent({ params }: Pick<PageProps<"/kohteet/[id]">, "params
           </Link>
           <p className="bg-forest p-4 text-sm text-stone">{t("photosComing")}</p>
 
-          <Section title={t("sources")}>
+          <Section title={t("sources")} muted>
             <ul className="flex flex-col gap-1 text-sm">
               {sources.map((s) => (
                 <li key={`${s.kind}:${s.id}`}>
@@ -241,10 +241,10 @@ async function PlaceContent({ params }: Pick<PageProps<"/kohteet/[id]">, "params
 
 type T = Awaited<ReturnType<typeof getTranslations<"place">>>;
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, muted, children }: { title: string; muted?: boolean; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="label-sm mb-4 text-stone">{title}</h2>
+      <h2 className={muted ? "label-sm mb-4 text-stone" : "mb-5 font-heading text-xl font-bold leading-tight text-accent md:text-[1.375rem]"}>{title}</h2>
       {children}
     </section>
   );

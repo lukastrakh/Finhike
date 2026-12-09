@@ -25,7 +25,11 @@ function Watcher() {
     let frame = 0;
     const update = () => {
       frame = 0;
-      const photo = document.querySelector<HTMLElement>("[data-nav-overlay]");
+      // Cache Components keeps earlier pages in the DOM, hidden: only a visible
+      // overlay counts (otherwise the header stays fixed over a normal page).
+      const photo =
+        [...document.querySelectorAll<HTMLElement>("[data-nav-overlay]")].find((el) => el.getClientRects().length > 0) ?? null;
+      header.toggleAttribute("data-no-overlay", !photo);
       const past = !photo || photo.getBoundingClientRect().bottom <= header.offsetHeight;
       header.toggleAttribute("data-scrolled", past);
     };

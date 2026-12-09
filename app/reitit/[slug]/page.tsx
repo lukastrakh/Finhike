@@ -248,7 +248,7 @@ async function RouteContent({ params, searchParams }: Pick<Props, "params" | "se
       </header>
 
       <div className="page-wrap grid gap-12 py-12 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14">
-        <div className="flex min-w-0 flex-col gap-12">
+        <div className="flex min-w-0 flex-col gap-16">
           <Section title={t("dayByDay")}>
             {route.stages.length > 0 ? (
               <DayByDay route={route} t={t} format={format} tc={tc} td={td} />
@@ -284,7 +284,7 @@ async function RouteContent({ params, searchParams }: Pick<Props, "params" | "se
           </Section>
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-10">
+        <aside className="flex min-w-0 flex-col gap-14">
           <Scores route={route} config={config} t={t} format={format} />
 
           <Section title={t("notes")}>
@@ -324,7 +324,7 @@ async function RouteContent({ params, searchParams }: Pick<Props, "params" | "se
             )}
           </Section>
 
-          <Section title={t("sources")}>
+          <Section title={t("sources")} muted>
             <p className="text-xs leading-relaxed text-stone">{t("sourcesText")}</p>
             {route.official && (
               <a
@@ -358,10 +358,10 @@ async function RouteContent({ params, searchParams }: Pick<Props, "params" | "se
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, muted, children }: { title: string; muted?: boolean; children: ReactNode }) {
   return (
     <section>
-      <h2 className="label-sm mb-4 text-stone">{title}</h2>
+      <h2 className={muted ? "label-sm mb-4 text-stone" : "mb-5 font-heading text-xl font-bold leading-tight text-accent md:text-[1.375rem]"}>{title}</h2>
       {children}
     </section>
   );
@@ -484,7 +484,7 @@ function OfficialDays({ route, t, format, tc }: { route: RouteDetails; t: T; for
         </p>
       )}
       <div>
-        <h3 className="mb-2 text-sm font-semibold text-snow">{t("overnightAlong")}</h3>
+        <h3 className="mb-3 font-heading text-xl font-bold leading-tight text-accent md:text-[1.375rem]">{t("overnightAlong")}</h3>
         {overnights.length ? (
           <ul className="border-t border-line">
             {overnights.map((p) => (
