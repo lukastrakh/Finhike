@@ -92,6 +92,13 @@ export const appConfigSchema = z.object({
      * this distance of each other (Hausdorff, m) is retraced: out_and_back.
      */
     officialOutAndBackMatchM: z.number().positive(),
+    /**
+     * Official route parts this close end to end are chained (m); a chain whose
+     * ends are within min(this, length × officialLoopGapShare) is a loop (Lipas
+     * lines often stop short of the start).
+     */
+    officialLoopGapM: z.number().positive(),
+    officialLoopGapShare: z.number().min(0).max(1),
     /** Two routes sharing more than this share of geometry are duplicates. */
     similarityThreshold: z.number().min(0).max(1),
     maxResults: z.number().int().positive(),
@@ -288,6 +295,10 @@ export const appConfigSchema = z.object({
     nearBuildRadiusKm: z.number().positive(),
     /** Official routes of these Lipas route types are offered for multi-day searches. */
     multiDayRouteTypes: z.array(z.string()).min(1),
+    /** Day split of multi-part official routes: parts are chained across gaps up to this (m) … */
+    officialStageChainGapM: z.number().positive(),
+    /** … and the chain must cover this share of the route length. */
+    officialStageMinCoverage: z.number().min(0).max(1),
     /** Result geometries sent to the browser are simplified to this tolerance (m). */
     resultGeometrySimplifyM: z.number().nonnegative(),
     /** "Near water" for day trips: share of the route within scoring.nearWaterM of water. */
@@ -445,6 +456,8 @@ export const defaultAppConfig: AppConfig = {
     loopReusePenalty: 4,
     officialLoopEndpointM: 200,
     officialOutAndBackMatchM: 50,
+    officialLoopGapM: 500,
+    officialLoopGapShare: 0.15,
     similarityThreshold: 0.7,
     maxResults: 20,
     generatedRouteCacheDays: 7,
@@ -580,6 +593,8 @@ export const defaultAppConfig: AppConfig = {
     nearFirstKm: 10,
     nearBuildRadiusKm: 15,
     multiDayRouteTypes: ["hiking_trail", "nature_trail"],
+    officialStageChainGapM: 1000,
+    officialStageMinCoverage: 0.8,
     resultGeometrySimplifyM: 15,
     dayTripNearWaterShare: 0.5,
     queryMaxChars: 300,

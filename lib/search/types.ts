@@ -16,7 +16,7 @@ export type RouteResult = {
   subscores: { scenery: number | null; tranquility: number | null; services: number | null };
   distanceKm: number | null;
   overnights: { type: string; name: string | null }[];
-  /** Day split of built routes (empty for official routes): the last day has no overnight. */
+  /** Day split (official routes: empty when their overnight places do not allow one): the last day has no overnight. */
   stages: { day: number; km: number; type: string | null; name: string | null; point: [number, number] | null }[];
   highlights: string[];
   bbox: [number, number, number, number];

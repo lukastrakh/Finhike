@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { AppConfig } from "@/config/app-config";
+import { overnightCategories, type PlaceCategory } from "@/config/place-types";
 import type { OvernightType } from "@/lib/routes/params";
 import { searchRoutes } from "@/lib/routes/search";
 import type { SearchFilters } from "@/lib/search/filters";
@@ -16,6 +17,29 @@ const overnightTypes: Record<string, OvernightType[]> = {
   lean_to: ["lean_to"],
 };
 const allOvernight: OvernightType[] = ["hut", "lean_to", "camp_site", "wild_camp"];
+
+/** Place categories each overnight type accepts; a kota counts only without an overnight filter. */
+const overnightTypeCategories: Record<OvernightType, PlaceCategory[]> = {
+  hut: ["wilderness_hut", "reservable_hut"],
+  lean_to: ["lean_to"],
+  camp_site: ["camp_site"],
+  wild_camp: ["camp_site"],
+};
+/** Overnight type shown in a day split for a place category (the builder types a kota as lean_to). */
+const categoryOvernightType: Partial<Record<PlaceCategory, OvernightType>> = {
+  lean_to: "lean_to",
+  kota: "lean_to",
+  wilderness_hut: "hut",
+  reservable_hut: "hut",
+  camp_site: "camp_site",
+};
+
+/** Overnight place categories a search accepts: always a subset of overnightCategories. */
+function acceptedCategories(filter: OvernightType[] | null): PlaceCategory[] {
+  if (!filter) return [...overnightCategories];
+  const wanted = new Set(filter.flatMap((t) => overnightTypeCategories[t]));
+  return overnightCategories.filter((c) => wanted.has(c));
+}
 
 /**
  * Results for a search: routes built for it around the centre (one builder
@@ -89,6 +113,8 @@ export async function searchResults(f: SearchFilters, config: AppConfig): Promis
       nightsAtLeast: f.nights === 3,
       difficulty: f.difficulty ?? null,
       overnight: f.overnight?.length ? overnight : null,
+      acceptedCategories: acceptedCategories(f.overnight?.length ? overnight : null),
+      categoryTypes: categoryOvernightType,
       shapes: f.shapes?.length ? f.shapes : null,
       season: f.season ?? "summer",
       minScore: f.minScore ?? 0,
