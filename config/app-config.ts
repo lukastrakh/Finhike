@@ -87,6 +87,11 @@ export const appConfigSchema = z.object({
     loopReusePenalty: z.number().min(1),
     /** An official route whose ends are this close to each other is a loop (m). */
     officialLoopEndpointM: z.number().positive(),
+    /**
+     * An official route whose first half and reversed second half stay within
+     * this distance of each other (Hausdorff, m) is retraced: out_and_back.
+     */
+    officialOutAndBackMatchM: z.number().positive(),
     /** Two routes sharing more than this share of geometry are duplicates. */
     similarityThreshold: z.number().min(0).max(1),
     maxResults: z.number().int().positive(),
@@ -273,6 +278,12 @@ export const appConfigSchema = z.object({
     /** "3+ nights" builds routes with this many nights. */
     multiNightBuildNights: z.number().int().positive(),
     resultsLimit: z.number().int().positive(),
+    /** Routes whose nearest point is within this distance of the searched place are listed before farther ones (km). */
+    nearFirstKm: z.number().positive(),
+    /** The route builder first runs over this radius around the place (km), so its own routes are found before the time limit. */
+    nearBuildRadiusKm: z.number().positive(),
+    /** Official routes of these Lipas route types are offered for multi-day searches. */
+    multiDayRouteTypes: z.array(z.string()).min(1),
     /** Result geometries sent to the browser are simplified to this tolerance (m). */
     resultGeometrySimplifyM: z.number().nonnegative(),
     /** "Near water" for day trips: share of the route within scoring.nearWaterM of water. */
@@ -423,6 +434,7 @@ export const defaultAppConfig: AppConfig = {
     outAndBackMinReuse: 0.9,
     loopReusePenalty: 4,
     officialLoopEndpointM: 200,
+    officialOutAndBackMatchM: 50,
     similarityThreshold: 0.7,
     maxResults: 20,
     generatedRouteCacheDays: 7,
@@ -553,6 +565,9 @@ export const defaultAppConfig: AppConfig = {
     defaultDriveTimeMin: 60,
     multiNightBuildNights: 3,
     resultsLimit: 30,
+    nearFirstKm: 10,
+    nearBuildRadiusKm: 15,
+    multiDayRouteTypes: ["hiking_trail", "nature_trail"],
     resultGeometrySimplifyM: 15,
     dayTripNearWaterShare: 0.5,
     queryMaxChars: 300,

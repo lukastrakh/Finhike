@@ -65,10 +65,17 @@ type TextRule = {
 };
 
 const shelterRules: TextRule[] = [{ pattern: "\\bkota\\b|kota$|kodan\\b|kammi", category: "kota" }];
+const dayHutPattern = "päivätupa|taukotupa";
 const hutRules: TextRule[] = [
   { pattern: "varaus|varattava|vuokra", category: "reservable_hut" },
-  { pattern: "päivätupa", attributes: { day_use: true } },
+  { pattern: dayHutPattern, attributes: { day_use: true } },
 ];
+/** Lipas 301 (laavu/kota/kammi) and 302 (tupa) mix types: a kota stays a kota and a taukotupa is a day hut in both. */
+const lipasShelterRules: TextRule[] = [
+  ...shelterRules,
+  { pattern: dayHutPattern, category: "wilderness_hut", attributes: { day_use: true } },
+];
+const lipasHutRules: TextRule[] = [...shelterRules, ...hutRules];
 
 export type LipasPlaceType = {
   typeCode: number;
@@ -79,8 +86,8 @@ export type LipasPlaceType = {
 
 /** Not imported: 304 ulkoilumaja/hiihtomaja (day-use buildings), 207 opastuspiste. */
 export const lipasPlaceTypes: LipasPlaceType[] = [
-  { typeCode: 301, layer: "lipas_301_laavu_kota_kammi", category: "lean_to", rules: shelterRules },
-  { typeCode: 302, layer: "lipas_302_tupa", category: "wilderness_hut", rules: hutRules },
+  { typeCode: 301, layer: "lipas_301_laavu_kota_kammi", category: "lean_to", rules: lipasShelterRules },
+  { typeCode: 302, layer: "lipas_302_tupa", category: "wilderness_hut", rules: lipasHutRules },
   { typeCode: 202, layer: "lipas_202_telttailu_ja_leiriytyminen", category: "camp_site" },
   { typeCode: 206, layer: "lipas_206_ruoanlaittopaikka", category: "campfire" },
   { typeCode: 204, layer: "lipas_204_luontotorni", category: "viewpoint" },

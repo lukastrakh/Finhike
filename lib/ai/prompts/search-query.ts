@@ -81,7 +81,7 @@ Today is ${today}. Return only what the text says or clearly implies; use null /
 - isTripSearch: false if the text is not about finding a hike, trip, route, shelter or outdoor destination in Finland (then all other fields null/false).
 - nights: number of nights. "päiväretki", "päivän retki", "iltapäivä" = 0; "viikonloppu" = 1 unless more is said; "yön retki" = 1; "kahden yön" = 2.
 - difficulty: "helppo", "kevyt", "aloittelija", "lapset" → easy; "keskivaativa", "kohtalainen" → moderate; "vaativa", "raskas", "haastava" → hard.
-- overnight: "teltta", "telttailu", "leiriytyminen" → tent; "autiotupa", "tupa", "mökki" → hut; "laavu", "kota" → lean_to.
+- overnight: "teltta", "telttailu", "leiriytyminen" → tent; "autiotupa", "tupa", "mökki" → hut; "laavu" → lean_to ("kota" alone sets no overnight filter).
 - place: the place the trip should start near (town, village, national park, area, fell) with your best approximate WGS84 coordinates. Use the Finnish name as written in the base form ("Tampereelta" → "Tampere", "Kolilla" → "Koli", "Nuuksiossa" → "Nuuksio"). null if none.
 - nearMe: true for "lähellä minua", "läheltä", "kotoa" without a named place.
 - driveTimeMin: travel time to the start if stated, rounded up to one of ${driveTimes.join(", ")} minutes.

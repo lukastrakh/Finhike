@@ -47,13 +47,17 @@ export async function searchResults(f: SearchFilters, config: AppConfig): Promis
     const nights = f.nights === 3 ? config.search.multiNightBuildNights : f.nights;
     // No difficulty chosen: one builder run over the widest day window (classified per route).
     const difficulties = [f.difficulty ?? ("any" as const)];
+    // The widest radius may time out before reaching the place itself, so the area
+    // around the place is built in its own run first (cached and stored separately).
+    const fullRadiusKm = Math.min(radiusKm ?? config.routing.maxSearchRadiusKm, config.routing.maxSearchRadiusKm);
+    const radii = [...new Set([Math.min(config.search.nearBuildRadiusKm, fullRadiusKm), fullRadiusKm])];
     const runs = await Promise.allSettled(
-      difficulties.map((difficulty) =>
+      radii.flatMap((buildRadiusKm) => difficulties.map((difficulty) => ({ buildRadiusKm, difficulty }))).map(({ buildRadiusKm, difficulty }) =>
         searchRoutes(
           {
             lon: centre.lon,
             lat: centre.lat,
-            radiusKm: Math.min(radiusKm ?? config.routing.maxSearchRadiusKm, config.routing.maxSearchRadiusKm),
+            radiusKm: buildRadiusKm,
             nights,
             difficulty,
             overnightTypes: overnight,
