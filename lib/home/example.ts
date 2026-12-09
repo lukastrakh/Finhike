@@ -3,8 +3,11 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { z } from "zod";
 
+import { getCachedAppConfig } from "@/lib/config/cached-app-config";
 import { getGearList } from "@/lib/gear/service";
 import type { GearList } from "@/lib/gear/types";
+import { getRouteDetails } from "@/lib/routes/details";
+import { startPlaceHint } from "@/lib/routes/start-name";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 
 const lonLat = z.tuple([z.number(), z.number()]);
@@ -37,7 +40,8 @@ const exampleRouteSchema = z.object({
 });
 
 export type ExampleRoute = z.infer<typeof exampleRouteSchema>;
-export type HomeExample = { route: ExampleRoute; gear: GearList };
+/** startPlace: a name for the unnamed start (nearest named place or the municipality), null if unknown or the route has expired. */
+export type HomeExample = { route: ExampleRoute; gear: GearList; startPlace: string | null };
 
 /**
  * The home page example: a real route and the real gear list made for it.
@@ -62,7 +66,15 @@ export async function getHomeExample(key: string): Promise<HomeExample | null> {
     return null;
   }
   const gear = await getGearList(data.gear_list_token);
-  return gear ? { route: route.data, gear } : null;
+  if (!gear) return null;
+  let startPlace: string | null = null;
+  try {
+    const details = await getRouteDetails(route.data.slug, null);
+    if (details) startPlace = startPlaceHint(details, (await getCachedAppConfig()).routePage.startNameWithinKm);
+  } catch (e) {
+    console.error("featured example start name:", e instanceof Error ? e.message : e);
+  }
+  return { route: route.data, gear, startPlace };
 }
 
 /**

@@ -39,7 +39,7 @@ type ListState =
   | { status: "loading"; data: AreaPlaces | null }
   | { status: "ready"; data: AreaPlaces }
   | { status: "error" };
-type Snap = "peek" | "half" | "full";
+type Snap = "collapsed" | "peek" | "half" | "full";
 
 /** /suunnittele with the place filled in (its results open at once). */
 function planHref(place: string | null, lon: number, lat: number) {
@@ -51,7 +51,7 @@ const STORAGE_KEY = "finhike.map.layers.v2";
 /** Layer buttons on the map; "Lisää" has every category on its own. */
 const layerGroups: { key: "overnight" | "campfire" | "services"; items: PlaceCategory[] }[] = [
   { key: "overnight", items: [...overnightCategories] },
-  { key: "campfire", items: ["campfire"] },
+  { key: "campfire", items: ["day_shelter", "campfire"] },
   { key: "services", items: ["parking", "toilet", "water"] },
 ];
 
@@ -79,8 +79,10 @@ function writeStored(value: StoredLayers) {
 
 /** Mobile sheet heights: peek shows the handle and the search. */
 const PEEK_PX = 136;
+/** Collapsed: only the handle and a one-line title stay, the map is almost full screen. */
+const COLLAPSED_PX = 56;
 const sheetHeight = (snap: Snap, containerH: number) =>
-  snap === "peek" ? PEEK_PX : snap === "half" ? Math.round(containerH * 0.5) : containerH - 56;
+  snap === "collapsed" ? COLLAPSED_PX : snap === "peek" ? PEEK_PX : snap === "half" ? Math.round(containerH * 0.5) : containerH - 56;
 
 /**
  * /kartta: dark map with layer buttons; light side panel (a bottom sheet on
@@ -371,6 +373,7 @@ export function MapExplorer({ config }: { config: MapClientConfig }) {
   // Mobile sheet drag: follows the pointer, snaps to the nearest height on release; a tap steps through the heights.
   const dragRef = useRef<{ startY: number; startH: number; moved: boolean } | null>(null);
   const currentSheetH = dragH ?? sheetHeight(snap, rootH);
+  const sheetCollapsed = currentSheetH <= COLLAPSED_PX;
   const onHandleDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
     dragRef.current = { startY: e.clientY, startH: currentSheetH, moved: false };
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -380,18 +383,18 @@ export function MapExplorer({ config }: { config: MapClientConfig }) {
     if (!d) return;
     const dy = d.startY - e.clientY;
     if (Math.abs(dy) > 4) d.moved = true;
-    if (d.moved) setDragH(Math.min(Math.max(d.startH + dy, PEEK_PX), sheetHeight("full", rootH)));
+    if (d.moved) setDragH(Math.min(Math.max(d.startH + dy, COLLAPSED_PX), sheetHeight("full", rootH)));
   };
   const onHandleUp = () => {
     const d = dragRef.current;
     dragRef.current = null;
     if (!d) return;
     if (!d.moved) {
-      setSnap((s) => (s === "peek" ? "half" : s === "half" ? "full" : "peek"));
+      setSnap((s) => (s === "collapsed" ? "peek" : s === "peek" ? "half" : s === "half" ? "full" : "peek"));
       return;
     }
     const h = dragH ?? d.startH;
-    const snaps: Snap[] = ["peek", "half", "full"];
+    const snaps: Snap[] = ["collapsed", "peek", "half", "full"];
     setSnap(snaps.reduce((a, b) => (Math.abs(sheetHeight(a, rootH) - h) <= Math.abs(sheetHeight(b, rootH) - h) ? a : b)));
     setDragH(null);
   };
@@ -415,7 +418,9 @@ export function MapExplorer({ config }: { config: MapClientConfig }) {
       <aside
         aria-label={t("panelLabel")}
         style={{ ["--sheet-h" as string]: `${currentSheetH}px` }}
-        className={`theme-light absolute inset-x-0 bottom-0 z-20 flex h-[var(--sheet-h)] flex-col bg-night text-snow shadow-[0_-8px_24px_rgb(0_0_0/0.35)] md:static md:z-auto md:h-auto md:w-[400px] md:shrink-0 md:shadow-none ${
+        data-testid="map-sheet"
+        data-sheet-snap={snap}
+        className={`theme-light absolute inset-x-0 bottom-0 z-20 flex h-[var(--sheet-h)] flex-col bg-night text-snow shadow-[0_-8px_24px_rgb(0_0_0/0.35)] md:static md:z-auto md:h-auto md:w-[400px] md:shrink-0 md:shadow-none max-md:overflow-hidden ${
           dragH === null ? "transition-[height] duration-200 motion-reduce:transition-none" : ""
         }`}
       >
@@ -426,12 +431,16 @@ export function MapExplorer({ config }: { config: MapClientConfig }) {
           onPointerUp={onHandleUp}
           onPointerCancel={onHandleUp}
           aria-label={snap === "full" ? t("sheetCollapse") : t("sheetExpand")}
-          className="flex h-7 w-full shrink-0 touch-none items-center justify-center md:hidden"
+          data-testid="map-sheet-handle"
+          className={`flex w-full shrink-0 touch-none flex-col items-center justify-center md:hidden ${
+            sheetCollapsed ? "h-14 gap-1" : "h-7"
+          }`}
         >
           <span aria-hidden="true" className="h-1 w-10 bg-line-strong" />
+          {sheetCollapsed && <span className="text-sm font-semibold text-snow">{t("sheetCollapsedTitle")}</span>}
         </button>
 
-        <div className="px-5 pb-3 md:pt-6">
+        <div inert={sheetCollapsed} className="px-5 pb-3 md:pt-6">
           <h1 className="sr-only font-heading text-xl font-extrabold uppercase tracking-wide md:not-sr-only md:mb-4">
             {t("title")}
           </h1>
@@ -476,7 +485,7 @@ export function MapExplorer({ config }: { config: MapClientConfig }) {
           </form>
         </div>
 
-        <div ref={panelScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">
+        <div ref={panelScrollRef} inert={sheetCollapsed} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">
           {selected ? (
             <section aria-labelledby="place-card-title" className="bg-forest p-5">
               <div className="flex items-start justify-between gap-3">
@@ -614,6 +623,17 @@ export function MapExplorer({ config }: { config: MapClientConfig }) {
 
       <div className="relative min-h-0 flex-1 md:order-2">
         <div ref={containerRef} className="h-full w-full" role="region" aria-label={t("mapLabel")} />
+
+        {/* Visible even when the phone sheet covers the panel hint. */}
+        {otherOn && zoom < config.otherMinZoom && (
+          <p
+            role="status"
+            data-testid="map-other-zoom-hint"
+            className="theme-dark pointer-events-none absolute top-16 right-14 left-3 z-10 w-fit max-w-full bg-night/90 px-3 py-2 text-sm text-snow"
+          >
+            {t("otherZoomHint")}
+          </p>
+        )}
 
         {/* Layer buttons on the map (scroll sideways on phones). */}
         {/* Dark-theme colours for the buttons, but no theme background over the map. */}

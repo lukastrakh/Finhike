@@ -12,6 +12,7 @@ export const placeCategories = [
   "kota",
   "wilderness_hut",
   "reservable_hut",
+  "day_shelter",
   "campfire",
   "camp_site",
   "viewpoint",
@@ -21,7 +22,10 @@ export const placeCategories = [
 ] as const;
 export type PlaceCategory = (typeof placeCategories)[number];
 
-/** Categories that can be a night stop of a generated route. */
+/**
+ * Categories that can be a night stop of a generated route. day_shelter
+ * (taukotupa, päivätupa, weather shelters) is a rest place, never one of these.
+ */
 export const overnightCategories: PlaceCategory[] = [
   "lean_to",
   "kota",
@@ -40,6 +44,7 @@ export const duplicateGroups: Record<PlaceCategory, string> = {
   kota: "shelter",
   wilderness_hut: "hut",
   reservable_hut: "hut",
+  day_shelter: "shelter",
   campfire: "campfire",
   camp_site: "camp_site",
   viewpoint: "viewpoint",
@@ -64,18 +69,13 @@ type TextRule = {
   attributes?: Record<string, string | number | boolean>;
 };
 
-const shelterRules: TextRule[] = [{ pattern: "\\bkota\\b|kota$|kodan\\b|kammi", category: "kota" }];
-const dayHutPattern = "päivätupa|taukotupa";
-const hutRules: TextRule[] = [
-  { pattern: "varaus|varattava|vuokra", category: "reservable_hut" },
-  { pattern: dayHutPattern, attributes: { day_use: true } },
-];
-/** Lipas 301 (laavu/kota/kammi) and 302 (tupa) mix types: a kota stays a kota and a taukotupa is a day hut in both. */
-const lipasShelterRules: TextRule[] = [
-  ...shelterRules,
-  { pattern: dayHutPattern, category: "wilderness_hut", attributes: { day_use: true } },
-];
-const lipasHutRules: TextRule[] = [...shelterRules, ...hutRules];
+const kotaRule: TextRule = { pattern: "\\bkota\\b|kota$|kodan\\b|kammi", category: "kota" };
+/** Taukotupa and päivätupa are day-use rest places: nobody plans a night there. */
+const dayHutRule: TextRule = { pattern: "päivätupa|taukotupa", category: "day_shelter", attributes: { day_use: true } };
+/** Lipas 301 (laavu/kota/kammi) and 302 (tupa) mix types: a kota stays a kota and a taukotupa is a day shelter in both. */
+const shelterRules: TextRule[] = [kotaRule, dayHutRule];
+const hutRules: TextRule[] = [{ pattern: "varaus|varattava|vuokra", category: "reservable_hut" }, dayHutRule];
+const lipasHutRules: TextRule[] = [kotaRule, ...hutRules];
 
 export type LipasPlaceType = {
   typeCode: number;
@@ -86,7 +86,7 @@ export type LipasPlaceType = {
 
 /** Not imported: 304 ulkoilumaja/hiihtomaja (day-use buildings), 207 opastuspiste. */
 export const lipasPlaceTypes: LipasPlaceType[] = [
-  { typeCode: 301, layer: "lipas_301_laavu_kota_kammi", category: "lean_to", rules: lipasShelterRules },
+  { typeCode: 301, layer: "lipas_301_laavu_kota_kammi", category: "lean_to", rules: shelterRules },
   { typeCode: 302, layer: "lipas_302_tupa", category: "wilderness_hut", rules: lipasHutRules },
   { typeCode: 202, layer: "lipas_202_telttailu_ja_leiriytyminen", category: "camp_site" },
   { typeCode: 206, layer: "lipas_206_ruoanlaittopaikka", category: "campfire" },
@@ -101,6 +101,9 @@ export const lipasRouteTypes = [
   { typeCode: 4403, layer: "lipas_4403_kavelyreitti", routeType: "walking_route" },
 ];
 
+/** OSM shelter_type values that are rest places only. */
+const nonOvernightShelterTypes = ["weather_shelter", "picnic_shelter"];
+
 export type OsmPlaceRule = {
   /** All must match; an array means "any of". */
   tags: Record<string, string | string[]>;
@@ -112,14 +115,42 @@ export type OsmPlaceRule = {
 export const osmPlaceRules: OsmPlaceRule[] = [
   { tags: { tourism: "wilderness_hut", reservation: "required" }, category: "reservable_hut" },
   { tags: { tourism: "wilderness_hut" }, category: "wilderness_hut", rules: hutRules },
-  { tags: { amenity: "shelter", shelter_type: "basic_hut" }, category: "wilderness_hut", rules: [...shelterRules, ...hutRules] },
-  { tags: { amenity: "shelter", shelter_type: ["lean_to", "weather_shelter"] }, category: "lean_to", rules: shelterRules },
+  { tags: { amenity: "shelter", shelter_type: "basic_hut" }, category: "wilderness_hut", rules: lipasHutRules },
+  // Weather and picnic shelters are rest places, not overnight places; other types (public_transport, ...) are not imported.
+  { tags: { amenity: "shelter", shelter_type: nonOvernightShelterTypes }, category: "day_shelter", rules: [kotaRule] },
+  { tags: { amenity: "shelter", shelter_type: "lean_to" }, category: "lean_to", rules: shelterRules },
   { tags: { tourism: "camp_site" }, category: "camp_site" },
   { tags: { leisure: "firepit" }, category: "campfire" },
   { tags: { tourism: "viewpoint" }, category: "viewpoint" },
   { tags: { amenity: "parking" }, category: "parking" },
   { tags: { amenity: "toilets" }, category: "toilet" },
   { tags: { amenity: "drinking_water" }, category: "water" },
+];
+
+/**
+ * Place name cleanup (import and migration 20261214000001_day_shelters.sql):
+ * " / " becomes ", " and these category words are lower-cased unless they are
+ * the first word ("Petikon Laavu" → "Petikon laavu"). Proper nouns stay.
+ */
+export const placeNameCategoryWords = [
+  "laavu",
+  "kota",
+  "taukotupa",
+  "päivätupa",
+  "autiotupa",
+  "varaustupa",
+  "tupa",
+  "nuotiopaikka",
+  "tulipaikka",
+  "telttailualue",
+  "telttapaikka",
+  "taukopaikka",
+  "sääsuoja",
+  "kammi",
+  "grillikatos",
+  "leiripaikka",
+  "keittokatos",
+  "grillipaikka",
 ];
 
 /** OSM tags copied into places.attributes when present. */

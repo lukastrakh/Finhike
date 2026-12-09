@@ -1,6 +1,7 @@
 """Shared helpers for the import pipeline."""
 
 import json
+import re
 import ssl
 import time
 import urllib.request
@@ -72,3 +73,13 @@ def wfs_fetch_all(base: str, type_name: str, sort_by: str, srs: str = "EPSG:4326
         if len(batch) < page:
             break
     return json.dumps({"type": "FeatureCollection", "features": feats}).encode()
+
+
+def clean_place_name(name: str | None, words: list[str]) -> str | None:
+    """Separator slash becomes a comma; category words that are not the first word are lower-cased."""
+    if not name:
+        return name
+    out = re.sub(r"\s+/\s+", ", ", name.strip())
+    for w in words:
+        out = re.sub(rf"(\S\s){re.escape(w.capitalize())}(?=[\s,.)]|$)", rf"\g<1>{w}", out)
+    return out or None

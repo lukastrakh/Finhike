@@ -100,7 +100,7 @@ function GuideSection({
             sources={[{ variant: "guide" }]}
             sizes="(min-width: 1024px) 33vw, 100vw"
             alt={photo.alt}
-            className="mt-6 block max-w-[520px]"
+            className="mt-6 hidden max-w-[520px] md:block"
             imgClassName="block h-auto w-full"
           />
         )}

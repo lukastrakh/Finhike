@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { placeCategories } from "@/config/place-types";
 import { getCachedAppConfig } from "@/lib/config/cached-app-config";
+import { PLACE_ID_PATTERN } from "@/lib/not-found/exists";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 
 const placeDetailsSchema = z.object({
@@ -45,14 +46,12 @@ const placeDetailsSchema = z.object({
 
 export type PlaceDetails = z.infer<typeof placeDetailsSchema>;
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 /** Place page data, cached for a day (the import runs weekly). Null if unknown or removed. */
 export async function getPlaceDetails(id: string): Promise<PlaceDetails | null> {
   "use cache";
   cacheLife("days");
   cacheTag("places", `place:${id}`);
-  if (!UUID.test(id)) return null;
+  if (!PLACE_ID_PATTERN.test(id)) return null;
   const config = await getCachedAppConfig();
   const { data, error } = await createSupabasePublicClient().rpc("place_details", {
     p_id: id,

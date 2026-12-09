@@ -196,7 +196,9 @@ export function addDataLayers(
     type: "symbol",
     source: PARKS_SOURCE,
     "source-layer": "park_labels",
+    minzoom: config.parkLabelsMinZoom,
     layout: {
+      "text-padding": config.parkLabelPaddingPx,
       "text-field": ["get", "name"],
       "text-font": LABEL_FONT,
       "text-size": ["interpolate", ["linear"], ["zoom"], 5, 11, 10, 13],

@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { placeCategories } from "@/config/place-types";
 import { getCachedAppConfig } from "@/lib/config/cached-app-config";
+import { ROUTE_SLUG_PATTERN } from "@/lib/not-found/exists";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 const difficulty = z.enum(["easy", "moderate", "hard"]);
@@ -77,10 +78,8 @@ const routeDetailsSchema = z.object({
 
 export type RouteDetails = z.infer<typeof routeDetailsSchema>;
 
-const SLUG = /^[a-z0-9-]{1,120}$/;
-
 async function load(slug: string, nights: number | null, fullGeometry: boolean): Promise<RouteDetails | null> {
-  if (!SLUG.test(slug)) return null;
+  if (!ROUTE_SLUG_PATTERN.test(slug)) return null;
   const config = await getCachedAppConfig();
   const { data, error } = await createSupabaseAdminClient().rpc("route_details", {
     p_slug: slug,

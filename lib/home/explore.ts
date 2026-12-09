@@ -8,7 +8,7 @@ import { createSupabasePublicClient } from "@/lib/supabase/public";
 export type ExplorePark = { name: string; lat: number; lon: number };
 export type ExploreRoute = { slug: string; name: string };
 
-/** National parks with at least one official route (public.national_parks_with_routes). */
+/** All national parks (public.national_parks_with_routes). */
 export async function getParksWithRoutes(): Promise<ExplorePark[]> {
   "use cache";
   cacheLife("days");
@@ -19,6 +19,15 @@ export async function getParksWithRoutes(): Promise<ExplorePark[]> {
     return [];
   }
   return (data ?? []) as ExplorePark[];
+}
+
+/** Tidy a Lipas route name: drop a "/Place" suffix, capitalise acronyms. */
+function cleanRouteName(name: string, config: AppConfig["home"]): string {
+  let out = name.split("/")[0].trim();
+  for (const a of config.exploreNameAcronyms) {
+    out = out.replace(new RegExp(`\\b${a}\\b`, "gi"), a);
+  }
+  return out;
 }
 
 /**
@@ -40,17 +49,20 @@ export async function getTopRoutes(config: AppConfig["home"]): Promise<ExploreRo
     .gte("length_km", config.exploreMinRouteKm)
     .in("official_routes.route_type", config.exploreRouteTypes)
     .order("score_final", { ascending: false })
-    .limit(config.exploreTopRoutes * 2);
+    .limit(config.exploreTopRoutes * 4);
   if (error) {
     console.error("top routes:", error.message);
     return [];
   }
   const seen = new Set<string>();
   const out: ExploreRoute[] = [];
+  const excluded = config.exploreExcludeNameWords.map((w) => w.toLowerCase());
   for (const r of (data ?? []) as ExploreRoute[]) {
-    if (seen.has(r.name)) continue;
-    seen.add(r.name);
-    out.push(r);
+    if (excluded.some((w) => r.name.toLowerCase().includes(w))) continue;
+    const name = cleanRouteName(r.name, config);
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    out.push({ slug: r.slug, name });
     if (out.length >= config.exploreTopRoutes) break;
   }
   return out;

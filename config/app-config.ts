@@ -224,6 +224,10 @@ export const appConfigSchema = z.object({
     routesMinZoom: z.number().int().nonnegative(),
     /** National park areas and names are drawn from this zoom on. */
     parksMinZoom: z.number().int().nonnegative(),
+    /** National park names are drawn from this zoom on (areas show earlier); keeps names from piling up in the whole-Finland view. */
+    parkLabelsMinZoom: z.number().nonnegative(),
+    /** Space kept around park names so close ones thin out (px). */
+    parkLabelPaddingPx: z.number().nonnegative(),
     /** Park outline simplification tolerance on screen (px). */
     parksSimplifyPx: z.number().positive(),
     /** "Tällä alueella" list: shown from this zoom, at most this many rows, refreshed after the map rests this long. */
@@ -313,6 +317,8 @@ export const appConfigSchema = z.object({
     startParkingWithinM: z.number().positive(),
     /** Generated routes: municipality of the nearest place with one, within this distance of the start (km). */
     municipalityWithinKm: z.number().positive(),
+    /** An unnamed start or parking is named after the nearest named place this close to the start (km). */
+    startNameWithinKm: z.number().positive(),
     /** Protected areas named in the page header and description. */
     protectedAreasMax: z.number().int().positive(),
     /** AI route description length (SPEC "Reittikuvaus"). */
@@ -384,6 +390,10 @@ export const appConfigSchema = z.object({
     exploreMinRouteKm: z.number().nonnegative(),
     /** Lipas route types in that list (multi-use trails include winter cycling routes marked as summer). */
     exploreRouteTypes: z.array(z.string()).min(1),
+    /** Route names containing one of these words (case-insensitive) are not routes (e.g. nature reserves) and are left out of that list. */
+    exploreExcludeNameWords: z.array(z.string()),
+    /** Acronyms written in capitals in route names ("Ukk-reitti" becomes "UKK-reitti"). */
+    exploreNameAcronyms: z.array(z.string()),
   }),
   seo: z.object({
     /** Place categories left out of sitemap.xml (all places are listed by default). */
@@ -526,6 +536,8 @@ export const defaultAppConfig: AppConfig = {
     routesMinZoom: 4,
     routeLabelsMinZoom: 12,
     parksMinZoom: 4,
+    parkLabelsMinZoom: 7,
+    parkLabelPaddingPx: 8,
     parksSimplifyPx: 1,
     listMinZoom: 9,
     listLimit: 40,
@@ -584,6 +596,7 @@ export const defaultAppConfig: AppConfig = {
     profileMinSpanM: 200,
     startParkingWithinM: 1000,
     municipalityWithinKm: 15,
+    startNameWithinKm: 2,
     protectedAreasMax: 3,
     descriptionMinWords: 80,
     descriptionMaxWords: 150,
@@ -623,6 +636,8 @@ export const defaultAppConfig: AppConfig = {
     exploreTopRoutes: 18,
     exploreMinRouteKm: 5,
     exploreRouteTypes: ["hiking_trail", "nature_trail"],
+    exploreExcludeNameWords: ["luonnonsuojelualue", "kansallispuisto", "suojelualue"],
+    exploreNameAcronyms: ["UKK"],
   },
 
   seo: {

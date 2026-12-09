@@ -37,6 +37,8 @@ export const categoryIcons: Record<PlaceCategory, IconDef> = {
   reservable_hut: {
     glyph: "M4 11 L12 4.5 L20 11 V19 H4 Z M10 11 H14 V13 L13 14 V17 H11 V14 L10 13 Z",
   },
+  // Day shelter (taukotupa, weather shelter): flat roof on two posts.
+  day_shelter: { glyph: "M3.5 8 H20.5 V11.5 H3.5 Z M5.5 11.5 H8 V19 H5.5 Z M16 11.5 H18.5 V19 H16 Z" },
   // Campfire: flame diamond on a log.
   campfire: { glyph: "M12 3.5 L16.5 11 L12 16 L7.5 11 Z M5 17.5 H19 V20 H5 Z" },
   // Camp site: tent with a door.

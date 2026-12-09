@@ -25,7 +25,7 @@ export async function ExamplePlan({ example, config }: { example: HomeExample; c
   const td = await getTranslations("difficulty");
   const tg = await getTranslations("gear");
   const format = await getFormatter();
-  const { route, gear } = example;
+  const { route, gear, startPlace } = example;
   const { inputs, result } = gear;
   const km = (v: number) => format.number(v, { maximumFractionDigits: 1 });
   const title = routeTitle({ name: route.name, lengthKm: route.lengthKm, overnights: route.overnights }, ts, km);
@@ -61,11 +61,11 @@ export async function ExamplePlan({ example, config }: { example: HomeExample; c
         <p className="mt-4 max-w-[620px] text-lg leading-relaxed text-mist">{t("lead")}</p>
 
         {/* The search as it was typed (same look as the real search box). */}
-        <div className="mt-10 flex w-full max-w-[860px] border border-line-strong bg-night/80">
-          <p aria-label={t("queryLabel")} className="flex min-h-16 min-w-0 flex-1 items-center px-4 text-base text-snow md:px-6 md:text-lg">
+        <div className="mt-10 flex w-full max-w-[860px] flex-col border border-line-strong bg-night/80 sm:flex-row">
+          <p aria-label={t("queryLabel")} className="flex min-h-16 min-w-0 flex-1 items-center px-4 py-3 text-base text-snow md:px-6 md:text-lg">
             {query}
           </p>
-          <Link href={searchHref} className="flex min-h-16 shrink-0 items-center bg-ember px-6 font-semibold text-ink hover:bg-snow hover:text-night md:px-8">
+          <Link href={searchHref} className="flex min-h-16 shrink-0 items-center justify-center bg-ember px-6 font-semibold text-ink hover:bg-snow hover:text-night md:px-8">
             {t("search")}
           </Link>
         </div>
@@ -85,7 +85,7 @@ export async function ExamplePlan({ example, config }: { example: HomeExample; c
                   <span aria-hidden="true" className="absolute -left-[5px] top-1.5 size-[9px] bg-ember" />
                   <p className="text-sm font-semibold text-stone">{t("day", { day: d.day })}</p>
                   <p className="mt-1 leading-relaxed text-mist">
-                    {d.from ? placeName(d.from) : <span className="text-snow">{t("start")}</span>}
+                    {d.from ? placeName(d.from) : <span className="text-snow">{startPlace ? t("startNear", { place: startPlace }) : t("start")}</span>}
                     <span className="text-stone"> → {t("dayKm", { km: km(d.km) })} → </span>
                     {d.to ? placeName(d.to) : <span className="text-snow">{t("end", { shape: route.shape })}</span>}
                   </p>

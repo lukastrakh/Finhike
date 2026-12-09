@@ -13,6 +13,7 @@ import { GEAR_FEATURE, generateGearList } from "@/lib/gear/generate";
 import { gearRouteInput, routeCentre } from "@/lib/gear/input";
 import { experienceLevels, type GearInputs, type GearList, type GearResult } from "@/lib/gear/types";
 import { daysBetween, gearWeather, todayInFinland } from "@/lib/gear/weather";
+import { GEAR_TOKEN_PATTERN } from "@/lib/not-found/exists";
 import { ipKey } from "@/lib/request-ip";
 import { getRouteDetails } from "@/lib/routes/details";
 import { routeTitle } from "@/lib/routes/title";
@@ -20,7 +21,6 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 const LOCALE = "fi";
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const TOKEN = /^[A-Za-z0-9_-]{8,64}$/;
 
 export function gearRequestSchema(config: AppConfig) {
   const g = config.gearList;
@@ -116,7 +116,7 @@ export async function getGearList(token: string): Promise<GearList | null> {
   "use cache";
   cacheLife("days");
   cacheTag("gear-lists", `gear-list:${token}`);
-  if (!TOKEN.test(token)) return null;
+  if (!GEAR_TOKEN_PATTERN.test(token)) return null;
   const { data, error } = await createSupabaseAdminClient()
     .from("gear_lists")
     .select("inputs, result, created_at, provider, model, share_token")

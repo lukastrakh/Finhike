@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { routeOutline } from "@/components/routes/route-sketch";
 import { useInView } from "@/components/use-in-view";
+import { darkPalette } from "@/config/map-style";
 import { collapseAttribution, loadMapStyle, loadMapLibre, mapLocale } from "@/lib/map/setup";
 
 type LonLat = [number, number];
@@ -84,8 +85,10 @@ export function ExampleRouteMap({
             source: "example-sites",
             paint: { "circle-radius": 6, "circle-color": "#0a0f0d", "circle-stroke-color": SITE_COLOR, "circle-stroke-width": 3 },
           });
+          // Show the map at once with the dark land colour; tiles fill in as they arrive.
+          // (Waiting for "idle" kept the SVG on screen when a tile was slow or failed, e.g. on phones.)
+          if (!cancelled) setLoaded(true);
         });
-        map.once("idle", () => !cancelled && setLoaded(true));
       } catch (err) {
         console.error(err);
       }
@@ -97,7 +100,7 @@ export function ExampleRouteMap({
   }, [inView, bbox, line, overnights, tm]);
 
   return (
-    <div ref={ref} role="figure" aria-label={label} className="relative aspect-[400/260] w-full overflow-hidden bg-forest">
+    <div ref={ref} role="figure" aria-label={label} className="relative aspect-[400/260] w-full overflow-hidden" style={{ backgroundColor: darkPalette.land }}>
       <svg
         aria-hidden="true"
         viewBox={`0 0 ${SVG_W} ${SVG_H}`}

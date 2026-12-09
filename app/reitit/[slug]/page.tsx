@@ -14,6 +14,7 @@ import { SiteFooter } from "@/components/site-footer";
 import type { AppConfig } from "@/config/app-config";
 import { absoluteUrl, planPath } from "@/config/site";
 import { getCachedAppConfig } from "@/lib/config/cached-app-config";
+import { isRealName, startPlaceHint } from "@/lib/routes/start-name";
 import { descriptionRequest, getRouteDescription } from "@/lib/routes/description";
 import { getRouteDetails, type RouteDetails } from "@/lib/routes/details";
 import { routeTitle } from "@/lib/routes/title";
@@ -118,6 +119,8 @@ async function RouteContent({ params, searchParams }: Pick<Props, "params" | "se
   const tc = await getTranslations("categories");
   const format = await getFormatter();
   const km = (v: number) => format.number(v, { maximumFractionDigits: 1 });
+  const startHint = startPlaceHint(route, config.routePage.startNameWithinKm);
+  const unnamedParking = startHint ? t("parkingNear", { place: startHint }) : t("parkingUnnamed");
 
   const name = routeTitle(route, ts, km);
   const fromSearch = hasFilters(filters);
@@ -251,9 +254,9 @@ async function RouteContent({ params, searchParams }: Pick<Props, "params" | "se
         <div className="flex min-w-0 flex-col gap-16">
           <Section title={t("dayByDay")}>
             {route.stages.length > 0 ? (
-              <DayByDay route={route} t={t} format={format} tc={tc} td={td} />
+              <DayByDay route={route} t={t} format={format} tc={tc} td={td} unnamedParking={unnamedParking} />
             ) : (
-              <OfficialDays route={route} t={t} format={format} tc={tc} />
+              <OfficialDays route={route} t={t} format={format} tc={tc} unnamedParking={unnamedParking} />
             )}
           </Section>
 
@@ -400,7 +403,7 @@ function PlaceLink({ place, tc }: { place: { id: string; name: string | null; ca
   );
 }
 
-function DayByDay({ route, t, format, tc, td }: { route: RouteDetails; t: T; format: F; tc: TC; td: TD }) {
+function DayByDay({ route, t, format, tc, td, unnamedParking }: { route: RouteDetails; t: T; format: F; tc: TC; td: TD; unnamedParking: string }) {
   const km = (v: number) => format.number(v, { maximumFractionDigits: 1 });
   const last = route.stages.length;
   return (
@@ -421,7 +424,7 @@ function DayByDay({ route, t, format, tc, td }: { route: RouteDetails; t: T; for
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="w-20 shrink-0 text-xs text-stone">{t("from")}</span>
                   {s.from.category === "parking" ? (
-                    <span className="text-mist">{s.from.name && !/^\d+$/.test(s.from.name) ? s.from.name : t("parkingUnnamed")}</span>
+                    <span className="text-mist">{isRealName(s.from.name) ? s.from.name : unnamedParking}</span>
                   ) : (
                     <PlaceLink place={s.from} tc={tc} />
                   )}
@@ -444,7 +447,7 @@ function DayByDay({ route, t, format, tc, td }: { route: RouteDetails; t: T; for
                   <PlaceLink place={s.to} tc={tc} />
                 ) : (
                   <span className="text-mist">
-                    {isLast && route.shape !== "point_to_point" ? t("returnToStart") : (s.to?.name && !/^\d+$/.test(s.to.name) ? s.to.name : t("parkingUnnamed"))}
+                    {isLast && route.shape !== "point_to_point" ? t("returnToStart") : (isRealName(s.to?.name) ? s.to.name : unnamedParking)}
                   </span>
                 )}
               </div>
@@ -462,7 +465,7 @@ function DayByDay({ route, t, format, tc, td }: { route: RouteDetails; t: T; for
   );
 }
 
-function OfficialDays({ route, t, format, tc }: { route: RouteDetails; t: T; format: F; tc: TC }) {
+function OfficialDays({ route, t, format, tc, unnamedParking }: { route: RouteDetails; t: T; format: F; tc: TC; unnamedParking: string }) {
   const km = (v: number) => format.number(v, { maximumFractionDigits: 1 });
   const overnights = route.placesAlong.filter((p) => OVERNIGHT_CATEGORIES.has(p.category));
   return (
@@ -474,7 +477,7 @@ function OfficialDays({ route, t, format, tc }: { route: RouteDetails; t: T; for
         <p className="text-[0.9375rem] text-mist">
           <span className="mr-3 text-xs text-stone">{t("startParking")}</span>
           <Link href={`/kohteet/${route.startParking.id}`} className="font-semibold text-snow hover:text-accent">
-            {route.startParking.name && !/^\d+$/.test(route.startParking.name) ? route.startParking.name : t("parkingUnnamed")}
+            {isRealName(route.startParking.name) ? route.startParking.name : unnamedParking}
           </Link>
           <span className="ml-2 text-xs text-stone">
             {t("startParkingDistance", {
@@ -509,23 +512,26 @@ function Scores({ route, config, t, format }: { route: RouteDetails; config: App
   const pct = (v: number | null | undefined) => (v === null || v === undefined ? null : format.number(Math.round(v * 100)));
   const n = (v: number | null | undefined) =>
     v === null || v === undefined ? null : format.number(v, { maximumFractionDigits: 1 });
+  // Numeric (rounded to one decimal) so the ICU plural in the message picks the right form.
+  const count = (v: number | null | undefined) =>
+    v === null || v === undefined ? null : Math.round(v * 10) / 10;
   const rows = (
     [
       ["scenery", [
         pct(raw.near_water_share) !== null && t("raw.nearWater", { share: pct(raw.near_water_share)! }),
-        n(raw.viewpoints_per_10km) !== null && t("raw.viewpoints", { value: n(raw.viewpoints_per_10km)! }),
+        n(raw.viewpoints_per_10km) !== null && t("raw.viewpoints", { value: count(raw.viewpoints_per_10km)! }),
         pct(raw.protected_share) !== null && t("raw.protected", { share: pct(raw.protected_share)! }),
       ]],
       ["tranquility", [
         pct(raw.off_road_share) !== null && t("raw.offRoad", { share: pct(raw.off_road_share)! }),
         n(raw.settlement_m) !== null && t("raw.settlement", { value: format.number(Math.round(raw.settlement_m!)) }),
-        n(raw.crossings_per_10km) !== null && t("raw.crossings", { value: n(raw.crossings_per_10km)! }),
+        n(raw.crossings_per_10km) !== null && t("raw.crossings", { value: count(raw.crossings_per_10km)! }),
       ]],
       ["services", [
-        n(raw.sites_per_10km) !== null && t("raw.sites", { value: n(raw.sites_per_10km)! }),
-        n(raw.campfires_per_10km) !== null && t("raw.campfires", { value: n(raw.campfires_per_10km)! }),
-        n(raw.water_per_10km) !== null && t("raw.water", { value: n(raw.water_per_10km)! }),
-        n(raw.toilets_per_10km) !== null && t("raw.toilets", { value: n(raw.toilets_per_10km)! }),
+        n(raw.sites_per_10km) !== null && t("raw.sites", { value: count(raw.sites_per_10km)! }),
+        n(raw.campfires_per_10km) !== null && t("raw.campfires", { value: count(raw.campfires_per_10km)! }),
+        n(raw.water_per_10km) !== null && t("raw.water", { value: count(raw.water_per_10km)! }),
+        n(raw.toilets_per_10km) !== null && t("raw.toilets", { value: count(raw.toilets_per_10km)! }),
       ]],
     ] as const
   ).map(([key, lines]) => ({ key, value: sub[key] ?? null, lines: lines.filter((l): l is string => Boolean(l)) }));

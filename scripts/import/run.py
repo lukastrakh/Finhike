@@ -40,7 +40,7 @@ import lipas  # noqa: E402
 import osm  # noqa: E402
 import places as places_mod  # noqa: E402
 import syke  # noqa: E402
-from common import TO_3067, TO_4326, log, proj  # noqa: E402
+from common import TO_3067, TO_4326, clean_place_name, log, proj  # noqa: E402
 
 
 def ewkt(g) -> str:
@@ -104,6 +104,8 @@ def main() -> int:
                             "osm_route_ways": len(o.route_lines)}
 
         # 4. Places and graph
+        for rec in lipas_places + o.places:
+            rec["name"] = clean_place_name(rec["name"], pt["placeNameCategoryWords"])
         merged = places_mod.merge_duplicates(lipas_places + o.places, pt["duplicateGroups"],
                                              imp["duplicateMergeDistanceM"])
         sites = [p for p in merged if p["category"] in overnight]

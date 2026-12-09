@@ -1,4 +1,10 @@
 {
+  "notFound": {
+    "title": "Sivua ei löytynyt",
+    "text": "Osoite voi olla väärin, tai sivu on poistunut.",
+    "toHome": "Etusivulle",
+    "toSearch": "Suunnittele retki"
+  },
   "metadata": {
     "title": "Finhike – retkireitit, vaellusreitit ja laavut koko Suomessa",
     "description": "Retkireitit yöpaikkoineen ja varustelista koko Suomesta. Laavut, kodat, autiotuvat ja vaellusreitit samalla kartalla.",
@@ -69,6 +75,7 @@
       "mapLabel": "Kartta esimerkkireitistä {name}",
       "day": "Päivä {day}",
       "start": "Lähtöpaikka",
+      "startNear": "Pysäköinti, {place}",
       "end": "{shape, select, point_to_point {Reitin loppu} other {Paluu lähtöpaikalle}}",
       "dayKm": "{km} km",
       "gearTitle": "Varustelista tälle retkelle",
@@ -84,7 +91,7 @@
       "title": "Retkeile Suomessa",
       "parks": "Kansallispuistot",
       "regions": "Maakunnat",
-      "routes": "Suosituimmat reitit"
+      "routes": "Parhaiten pisteytetyt reitit"
     },
     "next": {
       "title": "Minne seuraavaksi?",
@@ -114,6 +121,7 @@
     "kota": "Kota",
     "wilderness_hut": "Autiotupa",
     "reservable_hut": "Varaustupa",
+    "day_shelter": "Taukopaikka",
     "campfire": "Tulipaikka",
     "camp_site": "Leiripaikka",
     "viewpoint": "Näköalapaikka",
@@ -169,14 +177,14 @@
     "panelLabel": "Paikan haku ja kohteet",
     "layerGroups": {
       "overnight": "Yöpaikat",
-      "campfire": "Tulipaikat",
+      "campfire": "Taukopaikat",
       "routes": "Reitit",
       "services": "Palvelut",
       "more": "Lisää"
     },
     "moreTitle": "Näytä kartalla",
     "moreClose": "Valmis",
-    "otherZoomHint": "Tulipaikat ja palvelut näkyvät, kun lähennät karttaa.",
+    "otherZoomHint": "Taukopaikat ja palvelut näkyvät, kun lähennät karttaa lähemmäs.",
     "listTitle": "Tällä alueella {count, plural, =0 {ei yöpymispaikkoja} one {# yöpymispaikka} other {# yöpymispaikkaa}}",
     "listTitleUnknown": "Tällä alueella",
     "listNearest": "Lähimmät {count} kartan keskeltä",
@@ -201,6 +209,7 @@
     "planToHere": "Suunnittele retki tänne",
     "sheetExpand": "Suurenna paneeli",
     "sheetCollapse": "Pienennä paneeli",
+    "sheetCollapsedTitle": "Kohteet ja haku",
     "listLoading": "Haetaan kohteita…"
   },
   "place": {
@@ -418,6 +427,7 @@
     "startParking": "Lähtöpaikan pysäköinti",
     "startParkingDistance": "{distance} reitin alusta",
     "parkingUnnamed": "Pysäköintipaikka",
+    "parkingNear": "Pysäköinti, {place}",
     "map": "Reitti kartalla",
     "mapLabel": "Kartta reitistä {name}",
     "profile": "Korkeusprofiili",
@@ -433,15 +443,15 @@
     },
     "raw": {
       "nearWater": "{share} % reitistä alle 200 m vesistöstä",
-      "viewpoints": "{value} näköalapaikkaa / 10 km",
+      "viewpoints": "{value, plural, one {# näköalapaikka} other {# näköalapaikkaa}} / 10 km",
       "protected": "{share} % suojelualueella",
       "offRoad": "{share} % muualla kuin autotiellä",
       "settlement": "keskimäärin {value} m asutuksesta",
-      "crossings": "{value} tienylitystä / 10 km",
-      "sites": "{value} tauko- tai yöpymispaikkaa / 10 km",
-      "campfires": "{value} tulipaikkaa / 10 km",
-      "water": "{value} vesipistettä / 10 km",
-      "toilets": "{value} WC:tä / 10 km"
+      "crossings": "{value, plural, one {# tienylitys} other {# tienylitystä}} / 10 km",
+      "sites": "{value, plural, one {# tauko- tai yöpymispaikka} other {# tauko- tai yöpymispaikkaa}} / 10 km",
+      "campfires": "{value, plural, one {# tulipaikka} other {# tulipaikkaa}} / 10 km",
+      "water": "{value, plural, one {# vesipiste} other {# vesipistettä}} / 10 km",
+      "toilets": "{value, plural, one {# WC} other {# WC:tä}} / 10 km"
     },
     "scoreExplain": "Osapisteet verrataan kaikkiin Suomen merkittyihin reitteihin. Laskettu piste on maiseman, rauhallisuuden ja palveluiden painotettu keskiarvo.",
     "trust": "Luotettavuus",
