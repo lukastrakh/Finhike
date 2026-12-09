@@ -28,3 +28,9 @@ export const aiApiKeyEnv: Record<AiProvider, string> = {
   openai: "OPENAI_API_KEY",
   anthropic: "ANTHROPIC_API_KEY",
 };
+
+/**
+ * Search query parsing is a small extraction task: without reasoning the fast
+ * model answers in ~1.7 s instead of ~5 s (V09, target < 3 s; measured 2026-12-09).
+ */
+export const searchQueryReasoningEffort = "none" as const;

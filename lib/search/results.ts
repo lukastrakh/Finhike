@@ -11,6 +11,15 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export type { RouteResult, SearchResponse };
 
+/** Resolves to null after ms (the work itself keeps running and stores its result for the next search). */
+function within<T>(work: Promise<T>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), Math.max(0, ms));
+  });
+  return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
+}
+
 const overnightTypes: Record<string, OvernightType[]> = {
   tent: ["camp_site", "wild_camp"],
   hut: ["hut"],
@@ -47,6 +56,9 @@ function acceptedCategories(filter: OvernightType[] | null): PlaceCategory[] {
  * within the drive-time radius, filtered and ordered by score in Postgres.
  */
 export async function searchResults(f: SearchFilters, config: AppConfig): Promise<SearchResponse> {
+  // One time budget for the whole request (V09): the route builder is not waited
+  // for past the point where the results query still fits in search.requestBudgetMs.
+  const deadline = Date.now() + config.search.requestBudgetMs;
   let centre: SearchResponse["centre"] = null;
   if (f.lat !== undefined && f.lon !== undefined) centre = { label: f.place ?? null, lat: f.lat, lon: f.lon };
   else if (f.place) {
@@ -75,6 +87,7 @@ export async function searchResults(f: SearchFilters, config: AppConfig): Promis
     // around the place is built in its own run first (cached and stored separately).
     const fullRadiusKm = Math.min(radiusKm ?? config.routing.maxSearchRadiusKm, config.routing.maxSearchRadiusKm);
     const radii = [...new Set([Math.min(config.search.nearBuildRadiusKm, fullRadiusKm), fullRadiusKm])];
+    const builderMs = deadline - config.search.resultsReserveMs - Date.now();
     const runs = await Promise.allSettled(
       radii.flatMap((buildRadiusKm) => difficulties.map((difficulty) => ({ buildRadiusKm, difficulty }))).map(({ buildRadiusKm, difficulty }) =>
         searchRoutes(
@@ -91,12 +104,13 @@ export async function searchResults(f: SearchFilters, config: AppConfig): Promis
           },
           config,
         ),
-      ),
+      ).map((run) => within(run, builderMs)),
     );
     for (const r of runs) {
       if (r.status === "fulfilled") {
-        ids = ids.concat(r.value.routeIds);
-        timedOut ||= r.value.timedOut;
+        // null: still running in the database; its routes are cached for the next search.
+        ids = ids.concat(r.value?.routeIds ?? []);
+        timedOut ||= r.value?.timedOut ?? true;
       } else {
         console.error("route builder failed:", r.reason instanceof Error ? r.reason.message : r.reason);
         timedOut = true;
@@ -104,26 +118,33 @@ export async function searchResults(f: SearchFilters, config: AppConfig): Promis
     }
   }
 
-  const { data, error } = await createSupabaseAdminClient().rpc("search_route_results", {
-    p_filters: {
-      lon: centre?.lon ?? null,
-      lat: centre?.lat ?? null,
-      radiusKm,
-      nights: f.nights ?? null,
-      nightsAtLeast: f.nights === 3,
-      difficulty: f.difficulty ?? null,
-      overnight: f.overnight?.length ? overnight : null,
-      acceptedCategories: acceptedCategories(f.overnight?.length ? overnight : null),
-      categoryTypes: categoryOvernightType,
-      shapes: f.shapes?.length ? f.shapes : null,
-      season: f.season ?? "summer",
-      minScore: f.minScore ?? 0,
-      nearWater: Boolean(f.nearWater),
-      protectedArea: Boolean(f.protectedArea),
-    },
-    p_generated: ids,
-    p_cfg: config,
-  });
+  const query = () =>
+    createSupabaseAdminClient().rpc("search_route_results", {
+      p_filters: {
+        lon: centre?.lon ?? null,
+        lat: centre?.lat ?? null,
+        radiusKm,
+        nights: f.nights ?? null,
+        nightsAtLeast: f.nights === 3,
+        difficulty: f.difficulty ?? null,
+        overnight: f.overnight?.length ? overnight : null,
+        acceptedCategories: acceptedCategories(f.overnight?.length ? overnight : null),
+        categoryTypes: categoryOvernightType,
+        shapes: f.shapes?.length ? f.shapes : null,
+        season: f.season ?? "summer",
+        minScore: f.minScore ?? 0,
+        nearWater: Boolean(f.nearWater),
+        protectedArea: Boolean(f.protectedArea),
+      },
+      p_generated: ids,
+      p_cfg: config,
+    });
+  let { data, error } = await query();
+  // A cold database may time out once; the second try runs warm.
+  if (error && Date.now() < deadline) {
+    console.error("search_route_results failed, retrying:", error.message);
+    ({ data, error } = await query());
+  }
   if (error) throw new Error(`search_route_results: ${error.message}`);
   return { routes: (data ?? []) as RouteResult[], centre, radiusKm, built, timedOut };
 }

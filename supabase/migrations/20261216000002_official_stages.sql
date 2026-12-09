@@ -276,6 +276,7 @@ as $$
     -- Measured line through all parts of the route (km along the parts walked).
     cross join lateral (
       select case when md.multi then public.official_route_measure_line(r.geom) end as line
+      offset 0 -- computed once per route, not inlined into every place row
     ) ln
     -- Overnight places of an accepted type near the route (by water when asked)
     -- and where along it they are (km from the start, scaled to the route length).
@@ -303,6 +304,7 @@ as $$
       select case when md.multi and r.length_km / x.eff_days between c.day_min_km and c.day_max_km then
         public.official_route_stages(o.places, r.length_km, x.eff_days, c.day_min_km, c.day_max_km, c.category_types)
       end as stages
+      offset 0
     ) st
     where r.kind = 'official'
       and c.season = 'summer'

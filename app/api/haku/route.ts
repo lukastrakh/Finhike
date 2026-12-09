@@ -4,7 +4,7 @@ import { getCachedAppConfig } from "@/lib/config/cached-app-config";
 import { parseSearchParams } from "@/lib/search/filters";
 import { searchResults } from "@/lib/search/results";
 
-// The route builder may take up to routing.searchTimeoutMs per run.
+// searchResults answers within search.requestBudgetMs; this is only a safety cap.
 export const maxDuration = 30;
 
 /** Trip search results for the filters in the query string (same parameters as the page URL). */

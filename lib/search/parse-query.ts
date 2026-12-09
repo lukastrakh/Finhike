@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
+import { searchQueryReasoningEffort } from "@/config/ai";
 import type { AppConfig } from "@/config/app-config";
 import { currentModel, generateStructured } from "@/lib/ai";
 import {
@@ -39,6 +40,7 @@ export async function parseQuery(text: string, headers: Headers, config: AppConf
   const supabase = createSupabaseAdminClient();
 
   let result: SearchQueryResult | null = null;
+  let cacheWrite: PromiseLike<unknown> = Promise.resolve();
   const { data: cached } = await supabase
     .from("ai_cache")
     .select("result")
@@ -70,19 +72,26 @@ export async function parseQuery(text: string, headers: Headers, config: AppConf
         schemaName: "trip_search_filters",
         schema: searchQuerySchema(config.search.driveTimesMin, config.routing.maxNights),
         maxOutputTokens: MAX_OUTPUT_TOKENS,
+        reasoningEffort: searchQueryReasoningEffort,
       },
       searchQueryZod,
     );
     result = out.data;
-    await supabase.from("ai_cache").upsert({
-      key,
-      feature: FEATURE,
-      result,
-      expires_at: new Date(Date.now() + config.aiCache.searchHours * 3600_000).toISOString(),
-    });
+    // Stored while the place is geocoded below (Promise.resolve starts the lazy query now).
+    cacheWrite = Promise.resolve(
+      supabase.from("ai_cache").upsert({
+        key,
+        feature: FEATURE,
+        result,
+        expires_at: new Date(Date.now() + config.aiCache.searchHours * 3600_000).toISOString(),
+      }),
+    );
   }
 
-  if (!result.isTripSearch) return { status: "not_trip" };
+  if (!result.isTripSearch) {
+    await cacheWrite;
+    return { status: "not_trip" };
+  }
 
   const f: SearchFilters = { q };
   if (result.nights !== null) f.nights = Math.min(result.nights, 3) as Nights;
@@ -105,5 +114,6 @@ export async function parseQuery(text: string, headers: Headers, config: AppConf
   if (result.minScore) f.minScore = result.minScore;
   if (result.nearWater) f.nearWater = true;
   if (result.protectedArea) f.protectedArea = true;
+  await cacheWrite;
   return { status: "ok", filters: f, needsLocation: result.nearMe && !f.place };
 }

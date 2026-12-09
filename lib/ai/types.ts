@@ -14,7 +14,8 @@ export type StructuredRequest = {
   schema: JsonSchema;
   maxOutputTokens: number;
   /** Reasoning models: less reasoning = faster. Providers without the setting ignore it. */
-  reasoningEffort?: "low" | "medium" | "high";
+  /** "none" is OpenAI-only (no reasoning tokens); Anthropic ignores the field. */
+  reasoningEffort?: "none" | "low" | "medium" | "high";
   /** Streams the output: called with the text so far (for progress). Providers may call it only once at the end. */
   onText?: (textSoFar: string) => void;
 };
