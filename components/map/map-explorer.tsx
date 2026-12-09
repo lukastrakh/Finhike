@@ -19,6 +19,7 @@ import {
   isPlaceCategory,
   LAYER_CLUSTERS,
   LAYER_POINTS,
+  LAYER_ROUTE_LABELS,
   LAYER_ROUTES,
   loadMapStyle,
   loadMapLibre,
@@ -303,7 +304,9 @@ export function MapExplorer({ config }: { config: MapClientConfig }) {
   useEffect(() => {
     if (status !== "ready") return;
     const map = mapRef.current;
-    if (map?.getLayer(LAYER_ROUTES)) map.setLayoutProperty(LAYER_ROUTES, "visibility", showRoutes ? "visible" : "none");
+    for (const layer of [LAYER_ROUTES, LAYER_ROUTE_LABELS]) {
+      if (map?.getLayer(layer)) map.setLayoutProperty(layer, "visibility", showRoutes ? "visible" : "none");
+    }
   }, [showRoutes, status]);
 
   useEffect(() => {

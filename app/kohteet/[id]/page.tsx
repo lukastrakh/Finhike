@@ -11,6 +11,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { absoluteUrl } from "@/config/site";
 import { getCachedAppConfig } from "@/lib/config/cached-app-config";
 import { facilitiesFrom, sourceLinks, websiteFrom, type Facility } from "@/lib/places/attributes";
+import { luontoonParkUrl } from "@/lib/parks/luontoon";
 import { getPlaceDetails, type PlaceDetails } from "@/lib/places/details";
 import { pageMetadata } from "@/lib/seo/metadata";
 
@@ -79,6 +80,10 @@ async function PlaceContent({ params }: Pick<PageProps<"/kohteet/[id]">, "params
       : format.number(m / 1000, { style: "unit", unit: "kilometer", maximumFractionDigits: 1 });
 
   const name = place.name ?? tm("unnamed", { category: tc(place.category).toLowerCase() });
+  const parkUrl =
+    place.protected_area?.kind === "national_park" && place.protected_area.name
+      ? luontoonParkUrl(place.protected_area.name)
+      : null;
   const municipality = typeof place.attributes.municipality === "string" ? place.attributes.municipality : null;
   const facilities = facilitiesFrom(place.attributes);
   const website = websiteFrom(place.attributes);
@@ -157,6 +162,14 @@ async function PlaceContent({ params }: Pick<PageProps<"/kohteet/[id]">, "params
             <ul className="flex flex-col gap-2 text-[0.9375rem] text-mist">
               {place.protected_area && (
                 <li>{protectedAreaLabel(place.protected_area, t)}</li>
+              )}
+              {parkUrl && place.protected_area?.name && (
+                <li>
+                  {/* Only a link to the park page on luontoon.fi, never content from there. */}
+                  <a href={parkUrl} className="text-accent underline underline-offset-4 hover:no-underline" rel="noopener">
+                    {t("luontoonLink", { park: place.protected_area.name })}
+                  </a>
+                </li>
               )}
               {place.near_water_m !== null && <li>{t("nearWater", { distance: distance(place.near_water_m) })}</li>}
               <li>

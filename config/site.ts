@@ -20,3 +20,15 @@ export const ogLocale = "fi_FI";
 
 /** Trip planning page: the search with results (the home search opens it). */
 export const planPath = "/suunnittele";
+
+/**
+ * "Lisätietoa luontoon.fi:ssä" links on route and place pages in a national
+ * park: only a link to the park's page, no content from there (Metsähallitus
+ * material needs their permission). The slug is the park name in lower case
+ * without accents or a trailing "(…)"; exceptions here, null = no page found
+ * (all 42 parks checked 9.12.2026).
+ */
+export const luontoon = {
+  parkBaseUrl: "https://www.luontoon.fi/fi/kohteet/",
+  slugOverrides: { "Puurijärven ja Isonsuon kansallispuisto": null } as Record<string, string | null>,
+};

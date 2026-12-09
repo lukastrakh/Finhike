@@ -4,7 +4,7 @@
 
 **[SPEC.md](SPEC.md) is the source of truth for this project.** Read it before any work. Build in the order of its "Vaiheistus ja hyväksymiskriteerit" section and don't start a phase before the previous one's acceptance criteria pass. If SPEC.md conflicts with reality (an API changed, a free-tier limit is exceeded, a model is retired), stop and ask. Never work around it silently.
 
-**Project notes (`muistio/`, Obsidian, git-ignored, only on the owner's machine):** at the start of every task read `muistio/Home.md` and `muistio/Päätökset.md`. At the end of every task update `muistio/Lokikirja/YYYY-MM-DD.md` (one file per work day: what was done), `muistio/Tehtävät.md` (open fixes and next steps) and `muistio/Päätökset.md` (design and product decisions with dates). Write the notes in Finnish as plain markdown linked with `[[links]]`. SPEC.md stays the technical specification; the notes hold decisions, tasks and ideas (`muistio/Ideat.md`). If `muistio/` is missing (e.g. a fresh clone), skip this.
+**Project notes (`muistio/`, Obsidian, git-ignored, only on the owner's machine):** at the start of every task read `muistio/Home.md` and `muistio/Päätökset.md`. At the end of every task update `muistio/Lokikirja/YYYY-MM-DD.md` (one file per work day: what was done), `muistio/Tehtävät.md` (open fixes and next steps) and `muistio/Päätökset.md` (design and product decisions with dates). Write the notes in Finnish as plain markdown linked with `[[links]]`. Bugs and gaps found on the site are tracked one per note in `muistio/Viat/` (index `muistio/Viat.md`): when you fix one, set its status to korjattu with the date and a short description of the fix (commit), tick it in `Viat.md` and move it under *Korjatut*; add newly found bugs as new notes with the next number. SPEC.md stays the technical specification; the notes hold decisions, tasks and ideas (`muistio/Ideat.md`). If `muistio/` is missing (e.g. a fresh clone), skip this.
 
 Finhike.fi is a Finland-wide hiking service: shelters and huts on a map, automatically built and scored multi-day routes, and an AI-generated gear list.
 
@@ -68,3 +68,15 @@ npm run test:gear [scenario-id…]
 - MapLibre CSS sets `.maplibregl-map { position: relative }`: size map containers with `h-full w-full`, not `absolute inset-0`.
 - Wrap browser storage access in try/catch.
 - Before finishing a change: `npm run lint && npm run typecheck && npm run build`.
+
+## Working with subagents (keep usage low)
+
+Project subagents live in `.claude/agents/`. The main session plans and delegates; it does not read long files or logs itself.
+
+- `etsija` (Haiku, read-only): find where code lives before editing.
+- `korjaaja` (Sonnet): implement one scoped fix (e.g. one `muistio/Viat` item). Several can run in parallel only when their files do not overlap.
+- `tarkastaja` (Haiku): lint + typecheck + build, reports only failures. Run once after a batch of fixes, not after every edit.
+- `ulkoasu` (Sonnet, low effort): screenshots and design-rule check, only when visible UI changed.
+- `kirjuri` (Haiku): update `muistio/` (Viat, Lokikirja, Tehtävät, Päätökset) at the end of the task.
+
+Rules: batch related fixes into one task; no screenshots or browser checks unless UI changed or the user asks; keep replies to the user short (what changed, what is left); start a new session for a new topic instead of continuing a long one. Use Opus only for hard algorithmic work (route builder, search ranking, SQL performance); everything else runs on Sonnet or Haiku.

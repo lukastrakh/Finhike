@@ -19,6 +19,7 @@ import { getRouteDetails, type RouteDetails } from "@/lib/routes/details";
 import { routeTitle } from "@/lib/routes/title";
 import { hasFilters, parseSearchParams, toSearchParams } from "@/lib/search/filters";
 import { mapHashHref } from "@/lib/map/hash";
+import { luontoonParkUrl } from "@/lib/parks/luontoon";
 import { pageMetadata } from "@/lib/seo/metadata";
 
 /*
@@ -127,6 +128,13 @@ async function RouteContent({ params, searchParams }: Pick<Props, "params" | "se
     ...route.protectedAreas.slice(0, 1).map((p) => p.name),
     route.municipality,
   ].filter((v): v is string => Boolean(v));
+  // Only a link to the park page on luontoon.fi, never content from there.
+  const parkLinks = route.protectedAreas
+    .filter((p) => p.kind === "national_park")
+    .flatMap((p) => {
+      const url = luontoonParkUrl(p.name);
+      return url ? [{ name: p.name, url }] : [];
+    });
   const wildCamp = route.stages.some((s) => s.overnightType === "wild_camp");
   const dayBreaks = route.stages.slice(0, -1).reduce<number[]>((acc, s) => {
     acc.push((acc.at(-1) ?? 0) + s.lengthKm);
@@ -293,6 +301,13 @@ async function RouteContent({ params, searchParams }: Pick<Props, "params" | "se
                   </span>
                 </Note>
               )}
+              {parkLinks.map((p) => (
+                <Note key={p.url}>
+                  <a href={p.url} className="text-accent underline underline-offset-4 hover:no-underline" rel="noopener">
+                    {t("luontoonLink", { park: p.name })}
+                  </a>
+                </Note>
+              ))}
               {route.season === "winter" && <Note>{t("winterNote")}</Note>}
             </ul>
           </Section>

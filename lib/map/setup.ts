@@ -24,6 +24,7 @@ export type MapClientConfig = AppConfig["map"];
 export const PLACES_SOURCE = "places";
 export const ROUTES_SOURCE = "routes";
 export const LAYER_ROUTES = "routes-line";
+export const LAYER_ROUTE_LABELS = "routes-label";
 export const LAYER_CLUSTERS = "places-clusters";
 export const LAYER_POINTS = "places-points";
 export const LAYER_SELECTED = "places-selected";
@@ -168,6 +169,26 @@ export function addDataLayers(
       "line-opacity": ["interpolate", ["linear"], ["zoom"], config.routesMinZoom, 0.7, 10, 0.9],
       "line-width": ["interpolate", ["linear"], ["zoom"], config.routesMinZoom, 0.8, 8, 1.6, 12, 3, 15, 4.5],
     },
+  });
+
+  // Route names (Lipas or OSM) along the line when zoomed in.
+  map.addLayer({
+    id: LAYER_ROUTE_LABELS,
+    type: "symbol",
+    source: ROUTES_SOURCE,
+    "source-layer": "routes",
+    minzoom: config.routeLabelsMinZoom,
+    filter: ["has", "name"],
+    layout: {
+      visibility: opts.showRoutes ? "visible" : "none",
+      "symbol-placement": "line",
+      "text-field": ["get", "name"],
+      "text-font": LABEL_FONT,
+      "text-size": 11,
+      "text-offset": [0, 0.9],
+      "symbol-spacing": 400,
+    },
+    paint: { "text-color": mapColors.ember, "text-halo-color": mapColors.night, "text-halo-width": 1.5 },
   });
 
   map.addLayer({

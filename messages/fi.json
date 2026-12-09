@@ -23,7 +23,7 @@
       "allGuides": "Avaa kaikki oppaat →"
     },
     "footer": {
-      "sources": "Kohdetiedot: Lipas (Jyväskylän yliopisto, CC BY 4.0), © OpenStreetMap-tekijät (ODbL), suojelualueet SYKE (CC BY 4.0), taustakartta ja korkeusmalli © Maanmittauslaitos (CC BY 4.0).",
+      "sources": "Kohde- ja reittitiedot: Lipas (Jyväskylän yliopisto, CC BY 4.0), © OpenStreetMap-tekijät (ODbL), suojelualueet SYKE (CC BY 4.0), taustakartta ja korkeusmalli © Maanmittauslaitos (CC BY 4.0).",
       "label": "Alatunnisteen linkit",
       "links": {
         "about": "Tietoa palvelusta",
@@ -254,7 +254,8 @@
       "phone": "Puhelin: {phone}"
     },
     "metaTitle": "{name}{municipality, select, none {} other {, {municipality}}} – kartta ja reitit",
-    "metaDescription": "{category} {name}{municipality, select, none {} other { ({municipality})}}. Sijainti kartalla, varusteet, lähin pysäköinti ja ohi kulkevat retkireitit. Suunnittele retki yöpaikkoineen."
+    "metaDescription": "{category} {name}{municipality, select, none {} other { ({municipality})}}. Sijainti kartalla, varusteet, lähin pysäköinti ja ohi kulkevat retkireitit. Suunnittele retki yöpaikkoineen.",
+    "luontoonLink": "Lisätietoa luontoon.fi:ssä: {park}"
   },
   "units": {
     "m": "{value} m",
@@ -474,7 +475,8 @@
       "strict_reserve": "luonnonpuisto",
       "nature_reserve": "luonnonsuojelualue"
     },
-    "profileRange": "{min}–{max} m mpy"
+    "profileRange": "{min}–{max} m mpy",
+    "luontoonLink": "Lisätietoa luontoon.fi:ssä: {park}"
   },
   "gear": {
     "formTitle": "Varustelista tälle reitille",
@@ -804,7 +806,7 @@
       },
       {
         "name": "© OpenStreetMap-tekijät",
-        "use": "Täydentävät kohteet, merkityt reitit, polut yhdyspolkujen laskentaan, vesistöt, WC:t ja vesipisteet",
+        "use": "Täydentävät kohteet, merkityt retkeily- ja ulkoilureitit (kartalla ja reittien kokoamisessa; nimi OSM:stä, pituus ja nousu lasketaan itse), polut yhdyspolkujen laskentaan, vesistöt, WC:t ja vesipisteet",
         "license": "ODbL",
         "url": "https://www.openstreetmap.org/copyright"
       },

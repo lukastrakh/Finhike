@@ -213,7 +213,9 @@ export const appConfigSchema = z.object({
     clusterMinPoints: z.number().int().min(2),
     /** Place names are drawn under the icons from this zoom. */
     labelsMinZoom: z.number(),
-    /** Official routes are drawn from this zoom on (thin lines at small zooms). */
+    /** Route names are drawn along the lines from this zoom. */
+    routeLabelsMinZoom: z.number(),
+    /** Marked routes (Lipas and OSM route relations) are drawn from this zoom on (thin lines at small zooms). */
     routesMinZoom: z.number().int().nonnegative(),
     /** National park areas and names are drawn from this zoom on. */
     parksMinZoom: z.number().int().nonnegative(),
@@ -510,6 +512,7 @@ export const defaultAppConfig: AppConfig = {
     clusterMinPoints: 4,
     labelsMinZoom: 13,
     routesMinZoom: 4,
+    routeLabelsMinZoom: 12,
     parksMinZoom: 4,
     parksSimplifyPx: 1,
     listMinZoom: 9,

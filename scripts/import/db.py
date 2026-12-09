@@ -45,10 +45,12 @@ def previous_counts(conn) -> dict:
              and exists (select 1 from unnest(source_refs) r where r like 'osm:%')),
           (select count(*) from public.official_routes where status = 'active'),
           (select count(*) from public.protected_areas),
-          (select count(*) from public.path_edges)
+          (select count(*) from public.path_edges),
+          (select count(*) from public.osm_routes)
     """).fetchone()
     conn.rollback()
-    return dict(zip(["lipas_places", "osm_places", "official_routes", "protected_areas", "path_edges"], row))
+    return dict(zip(["lipas_places", "osm_places", "official_routes", "protected_areas", "path_edges", "osm_routes"],
+                    row))
 
 
 def load_reuse(conn) -> dict:
@@ -68,7 +70,7 @@ def _copy(cur, sql: str, rows) -> int:
 
 
 def write_all(conn, places: list[dict], routes: list[dict], protected: list[dict], vertices: list, edges: list,
-              wild_spots: list) -> dict:
+              wild_spots: list, osm_routes: list) -> dict:
     stats: dict = {}
     with conn.transaction(), conn.cursor() as cur:
         cur.execute("set local statement_timeout = 0")
@@ -86,6 +88,11 @@ def write_all(conn, places: list[dict], routes: list[dict], protected: list[dict
         cur.execute("truncate public.protected_areas")
         _copy(cur, "copy public.protected_areas (source_key, name, kind, type_code, type_name, geom) from stdin",
               ((p["source_key"], p["name"], p["kind"], p["type_code"], p["type_name"], p["ewkt"]) for p in protected))
+
+        # OSM route relations (map layer): replaced as a whole.
+        cur.execute("truncate public.osm_routes")
+        stats["osm_routes"] = _copy(cur, "copy public.osm_routes (osm_id, name, route, geom, length_m) from stdin",
+                                    osm_routes)
 
         # Official routes: upsert by Lipas id, mark missing ones removed.
         cur.execute("""create temp table stage_routes (lipas_id int, name text, geom extensions.geometry,
@@ -159,6 +166,6 @@ def write_all(conn, places: list[dict], routes: list[dict], protected: list[dict
         stats["places_removed"] = cur.rowcount
         cur.execute("analyze public.places; analyze public.path_edges; analyze public.path_vertices;"
                     " analyze public.wild_camp_spots;"
-                    " analyze public.official_routes; analyze public.protected_areas")
+                    " analyze public.official_routes; analyze public.protected_areas; analyze public.osm_routes")
     log(f"db: {stats}")
     return stats

@@ -191,6 +191,21 @@ def main() -> int:
             ml = proj(shapely.MultiLineString(r["lines"]), TO_3067)
             r["length_m"] = round(ml.length, 1)
             r["ewkt"] = ewkt(proj(ml.simplify(imp["simplifyM"]["officialRoutes"]), TO_4326))
+        # OSM route relations for the map route layer (name from OSM; length from our own geometry).
+        osm_route_rows = []
+        for rid, rel in o.route_relations.items():
+            parts = [o.route_way_coords[w] for w in rel["ways"] if w in o.route_way_coords]
+            if not parts:
+                continue
+            ml = proj(shapely.MultiLineString(parts), TO_3067)
+            simple = proj(ml.simplify(imp["simplifyM"]["officialRoutes"]), TO_4326)
+            if simple.geom_type == "LineString":
+                simple = shapely.MultiLineString([simple])
+            if simple.is_empty:
+                continue
+            osm_route_rows.append((rid, rel["name"], rel["route"], ewkt(simple), round(ml.length, 1)))
+        stats["osm_routes"] = len(osm_route_rows)
+
         prot_rows = []
         for a in areas:
             g = as_multipolygon(shapely.make_valid(a["geom"].simplify(imp["simplifyM"]["protectedAreas"])))
@@ -202,6 +217,7 @@ def main() -> int:
             "lipas_places": sum(any(r.startswith("lipas:") for r in p["refs"]) for p in merged),
             "osm_places": sum(any(r.startswith("osm:") for r in p["refs"]) for p in merged),
             "official_routes": len(lipas_routes), "protected_areas": len(prot_rows), "path_edges": len(edge_rows),
+            "osm_routes": len(osm_route_rows),
         }
         problems = guard(current, db.previous_counts(conn), imp["minSourceRatio"])
         if problems:
@@ -210,7 +226,8 @@ def main() -> int:
         if args.dry_run:
             log(f"dry run, nothing written: {json.dumps(stats, ensure_ascii=False)}")
             return 0
-        stats["changes"] = db.write_all(conn, merged, lipas_routes, prot_rows, vertex_rows, edge_rows, wild_rows)
+        stats["changes"] = db.write_all(conn, merged, lipas_routes, prot_rows, vertex_rows, edge_rows, wild_rows,
+                                        osm_route_rows)
         conn.close()
         stats["scores"] = db.refresh_scores(url, app)
         log(f"scores: {stats['scores']}")

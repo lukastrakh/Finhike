@@ -9,7 +9,7 @@ import {
 } from "@/lib/map/tile-response";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 
-/** Official (Lipas) routes as a vector tile, from map.routesMinZoom on. */
+/** Marked routes (Lipas official routes and OSM route relations) as a vector tile, from map.routesMinZoom on. */
 export async function GET(_req: NextRequest, ctx: RouteContext<"/api/map/routes/[z]/[x]/[y]">) {
   const config = await getCachedAppConfig();
   const tile = parseTile(await ctx.params, { min: config.map.routesMinZoom, max: config.map.maxZoom });

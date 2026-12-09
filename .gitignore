@@ -49,8 +49,9 @@ supabase/.temp
 *.pbf
 /data/
 
-# Original specification PDF (converted to SPEC.md)
-/Finhike.fi – määrittely Claude Codelle.pdf
+# Original specification PDF (converted to SPEC.md); ASCII-only pattern because
+# the file name's ä and en dash may be stored decomposed (NFD) on macOS
+/Finhike.fi*.pdf
 
 # Python venv for import/experiment scripts
 /.venv/

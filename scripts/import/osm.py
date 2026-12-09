@@ -67,13 +67,19 @@ class RelationPass(osmium.SimpleHandler):
         super().__init__()
         self.route_way_ids: set[int] = set()
         self.relations = 0
+        # Relation id -> name, route type and member way ids (map layer osm_routes).
+        self.route_relations: dict[int, dict] = {}
 
     def relation(self, r):
         if r.tags.get("type") == "route" and r.tags.get("route") in ("hiking", "foot"):
             self.relations += 1
+            ways = []
             for m in r.members:
                 if m.type == "w" and m.role not in SKIP_ROLES:
                     self.route_way_ids.add(m.ref)
+                    ways.append(m.ref)
+            name = r.tags.get("name") or r.tags.get("name:fi")
+            self.route_relations[r.id] = {"name": name, "route": r.tags.get("route"), "ways": ways}
 
 
 class MainPass(osmium.SimpleHandler):
@@ -88,6 +94,7 @@ class MainPass(osmium.SimpleHandler):
         self.need_cells: set | None = None
         self.places: list[dict] = []
         self.route_lines: list[np.ndarray] = []
+        self.route_way_coords: dict[int, np.ndarray] = {}
         self.paths: list[tuple[np.ndarray, np.ndarray]] = []
         self.water_wkb: list[bytes] = []
         self.coast: list[np.ndarray] = []
@@ -120,7 +127,9 @@ class MainPass(osmium.SimpleHandler):
         if w.id in self.route_way_ids:
             coords = [(n.lon, n.lat) for n in w.nodes if n.location.valid()]
             if len(coords) >= 2:
-                self.route_lines.append(np.array(coords))
+                arr = np.array(coords)
+                self.route_lines.append(arr)
+                self.route_way_coords[w.id] = arr
         if tags.get("highway") in PATH_HIGHWAYS and tags.get("access") not in ("private", "no"):
             nodes = [(n.ref, n.lon, n.lat) for n in w.nodes if n.location.valid()]
             if len(nodes) >= 2 and any(cell(lon, lat) in self.need_cells for _, lon, lat in nodes):
@@ -161,6 +170,7 @@ def read(pbf: Path, work: Path, cfg: dict, lipas_site_lonlats: list) -> MainPass
     mp = MainPass(rp.route_way_ids, pt["osmPlaceRules"], pt["osmAttributeTags"], pt["overnightCategories"],
                   lipas_site_lonlats, radius_cells)
     mp.apply_file(str(filtered), locations=True)
+    mp.route_relations = rp.route_relations
     log(f"OSM: {len(mp.places)} places, {len(mp.route_lines)} route ways, {len(mp.paths)} path ways near sites, "
         f"{len(mp.water_wkb)} water areas, {len(mp.coast)} coastline ways")
     return mp
