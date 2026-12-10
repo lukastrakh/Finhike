@@ -85,6 +85,10 @@ export const appConfigSchema = z.object({
     outAndBackMinReuse: z.number().min(0).max(1),
     /** Loop closing leg: edges already walked cost this many times more, so the way back avoids them. */
     loopReusePenalty: z.number().min(1),
+    /** Loop closing legs re-routed per search (best overnight preference first); the rest keep the shortest way back. */
+    maxLoopReroutes: z.number().int().nonnegative(),
+    /** The way back of a loop is searched within the route's bounding box plus this margin (km). */
+    loopRerouteMarginKm: z.number().positive(),
     /** An official route whose ends are this close to each other is a loop (m). */
     officialLoopEndpointM: z.number().positive(),
     /**
@@ -106,6 +110,8 @@ export const appConfigSchema = z.object({
     /** Search results: at most this many routes with the same overnight places, in any order. */
     maxResultsPerOvernightPair: z.number().int().positive(),
     maxResults: z.number().int().positive(),
+    /** Candidates of each route shape (best overnight preference first) that are scored; the rest are dropped. */
+    maxScoredPerShape: z.number().int().positive(),
     generatedRouteCacheDays: z.number().int().positive(),
     maxSearchRadiusKm: z.number().positive(),
     searchTimeoutMs: z.number().int().positive(),
@@ -478,6 +484,8 @@ export const defaultAppConfig: AppConfig = {
     loopMaxEdgeReuse: 0.2,
     outAndBackMinReuse: 0.9,
     loopReusePenalty: 4,
+    maxLoopReroutes: 150,
+    loopRerouteMarginKm: 2,
     officialLoopEndpointM: 200,
     officialOutAndBackMatchM: 50,
     officialLoopGapM: 500,
@@ -486,11 +494,14 @@ export const defaultAppConfig: AppConfig = {
     maxResultsPerOvernightPlace: 2,
     maxResultsPerOvernightPair: 1,
     maxResults: 20,
+    maxScoredPerShape: 60,
     generatedRouteCacheDays: 7,
     maxSearchRadiusKm: 50,
-    // Under the API role's 8 s statement timeout; scoring + storing take 2–3.5 s (V09).
+    // Under the API role's 8 s statement timeout and the 6 s the request waits
+    // (search.requestBudgetMs − resultsReserveMs). Scoring at most maxScoredPerShape
+    // per shape + storing takes ≤ 2.5 s (Nuuksio, 20261217000003).
     searchTimeoutMs: 6000,
-    searchFinishReserveMs: 3500,
+    searchFinishReserveMs: 2500,
     timedOutCacheMinutes: 30,
     maxNights: 5,
     startCandidates: 150,
@@ -624,7 +635,7 @@ export const defaultAppConfig: AppConfig = {
     multiNightBuildNights: 3,
     resultsLimit: 30,
     nearFirstKm: 10,
-    farKm: 50,
+    farKm: 40,
     farMinNearResults: 5,
     resultSimilarityThreshold: 0.6,
     resultOverlapBufferM: 25,
