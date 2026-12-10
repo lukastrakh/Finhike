@@ -15,7 +15,7 @@ import {
   addIcons,
   collapseAttribution,
   LAYER_CLUSTERS,
-  LAYER_POINTS,
+  POINT_LAYERS,
   loadMapStyle,
   loadMapLibre,
   mapLocale,
@@ -96,12 +96,12 @@ export function RouteMap({
         });
         map.on("click", (e) => {
           if (!map) return;
-          const [feature] = map.queryRenderedFeatures([e.point.x, e.point.y], { layers: [LAYER_POINTS] });
+          const [feature] = map.queryRenderedFeatures([e.point.x, e.point.y], { layers: POINT_LAYERS });
           const id = feature?.properties?.id;
           if (typeof id === "string") router.push(`/kohteet/${id}`);
         });
-        map.on("mouseenter", LAYER_POINTS, () => map && (map.getCanvas().style.cursor = "pointer"));
-        map.on("mouseleave", LAYER_POINTS, () => map && (map.getCanvas().style.cursor = ""));
+        map.on("mouseenter", POINT_LAYERS, () => map && (map.getCanvas().style.cursor = "pointer"));
+        map.on("mouseleave", POINT_LAYERS, () => map && (map.getCanvas().style.cursor = ""));
       } catch (err) {
         console.error(err);
         if (!cancelled) setFailed(true);

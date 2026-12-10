@@ -225,13 +225,22 @@ export const appConfigSchema = z.object({
 
   /** Map view (/kartta) and its vector tiles (SPEC "Karttanäkymä"). */
   map: z.object({
-    /** [lon, lat] and zoom of the first view: whole Finland. */
-    initialCenter: z.tuple([z.number(), z.number()]),
-    initialZoom: z.number(),
+    /**
+     * Space left around Finland in the first /kartta view (px); the phone bottom
+     * sheet's height is added to the bottom. Top clears the layer buttons.
+     */
+    initialFitPaddingPx: z.object({
+      top: z.number().int().nonnegative(),
+      right: z.number().int().nonnegative(),
+      bottom: z.number().int().nonnegative(),
+      left: z.number().int().nonnegative(),
+    }),
     minZoom: z.number(),
     maxZoom: z.number(),
-    /** Panning limit [west, south, east, north]. */
+    /** Limit of place data and searches (and of panning the home map) [west, south, east, north]. */
     maxBounds: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+    /** Panning limit of /kartta: wide enough that all of Finland fits wide desktop and tall phone screens. */
+    panBounds: z.tuple([z.number(), z.number(), z.number(), z.number()]),
     /** Overnight places (lean-tos, kotas, huts, camp sites) appear from this zoom; nothing below it but routes and parks. */
     overnightMinZoom: z.number().int().positive(),
     /** Other places (campfires, viewpoints, services) appear from this zoom. */
@@ -288,7 +297,7 @@ export const appConfigSchema = z.object({
     defaultCategories: z.array(z.enum(placeCategories)),
     /** Home page "Lähelläsi nyt" map: zoom around the visitor and the categories shown. */
     nearbyZoom: z.number(),
-    /** Whole-Finland view of that map before location: [west, south, east, north]. */
+    /** Whole-Finland view of that map before location, and the first /kartta view: [west, south, east, north]. */
     finlandBounds: z.tuple([z.number(), z.number(), z.number(), z.number()]),
     nearbyCategories: z.array(z.enum(placeCategories)),
     /** CDN / browser cache lifetimes of tiles, style and glyphs (s). */
@@ -579,20 +588,20 @@ export const defaultAppConfig: AppConfig = {
   },
 
   map: {
-    initialCenter: [25.7, 65.0],
-    initialZoom: 4.4,
-    minZoom: 4,
+    initialFitPaddingPx: { top: 64, right: 16, bottom: 16, left: 16 },
+    minZoom: 3,
     maxZoom: 17,
     maxBounds: [15.0, 58.5, 36.0, 70.6],
+    panBounds: [-12.0, 52.0, 64.0, 74.0],
     overnightMinZoom: 9,
     otherMinZoom: 11,
     clusterMaxZoom: 12,
     clusterRadiusPx: 44,
     clusterMinPoints: 4,
     labelsMinZoom: 13,
-    routesMinZoom: 4,
+    routesMinZoom: 3,
     routeLabelsMinZoom: 12,
-    parksMinZoom: 4,
+    parksMinZoom: 3,
     parkLabelsMinZoom: 7,
     parkLabelPaddingPx: 8,
     parksSimplifyPx: 1,
@@ -618,9 +627,9 @@ export const defaultAppConfig: AppConfig = {
     placeSearchMaxChars: 80,
     fitPaddingPx: 48,
     fitMaxZoom: 13,
-    defaultCategories: ["lean_to", "kota", "wilderness_hut", "reservable_hut", "camp_site"],
+    defaultCategories: ["lean_to", "kota", "wilderness_hut", "reservable_hut", "camp_site", "day_shelter", "campfire"],
     nearbyZoom: 10,
-    finlandBounds: [20.5, 59.7, 31.6, 70.1],
+    finlandBounds: [19.1, 59.7, 31.6, 70.1],
     nearbyCategories: ["lean_to", "kota", "wilderness_hut", "reservable_hut"],
     tileCache: {
       browserMaxAgeS: 3600,

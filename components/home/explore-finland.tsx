@@ -6,6 +6,7 @@ import { regions } from "@/config/regions";
 import { planPath } from "@/config/site";
 import { getParksWithRoutes, getTopRoutes } from "@/lib/home/explore";
 import { toSearchParams } from "@/lib/search/filters";
+import { compareFi } from "@/lib/sort";
 
 const planHref = (place: string, lat: number, lon: number, driveTime: number) =>
   `${planPath}?${toSearchParams({ place, lat, lon, driveTime })}`;
@@ -26,7 +27,7 @@ export async function ExploreFinland({ config }: { config: AppConfig["home"] }) 
     },
     {
       title: t("regions"),
-      links: regions.map((r) => ({
+      links: regions.toSorted((a, b) => compareFi(a.name, b.name)).map((r) => ({
         key: r.name,
         label: r.name,
         href: planHref(r.name, r.lat, r.lon, r.driveTimeMin ?? config.exploreRegionDriveTimeMin),

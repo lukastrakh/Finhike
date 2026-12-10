@@ -15,7 +15,7 @@ import {
   addIcons,
   collapseAttribution,
   LAYER_CLUSTERS,
-  LAYER_POINTS,
+  POINT_LAYERS,
   loadMapStyle,
   loadMapLibre,
   mapLocale,
@@ -90,7 +90,7 @@ export function NearbyMap({ config }: { config: MapClientConfig }) {
         });
         map.on("click", (e) => {
           if (!map) return;
-          const [feature] = map.queryRenderedFeatures([e.point.x, e.point.y], { layers: [LAYER_POINTS, LAYER_CLUSTERS] });
+          const [feature] = map.queryRenderedFeatures([e.point.x, e.point.y], { layers: [...POINT_LAYERS, LAYER_CLUSTERS] });
           if (!feature) return;
           if (feature.layer.id === LAYER_CLUSTERS && feature.geometry.type === "Point") {
             map.easeTo({ center: feature.geometry.coordinates as [number, number], zoom: map.getZoom() + config.clusterZoomStep });
@@ -99,7 +99,7 @@ export function NearbyMap({ config }: { config: MapClientConfig }) {
           const id = feature.properties?.id;
           if (typeof id === "string") router.push(`/kohteet/${id}`);
         });
-        for (const layer of [LAYER_POINTS, LAYER_CLUSTERS]) {
+        for (const layer of [...POINT_LAYERS, LAYER_CLUSTERS]) {
           map.on("mouseenter", layer, () => map && (map.getCanvas().style.cursor = "pointer"));
           map.on("mouseleave", layer, () => map && (map.getCanvas().style.cursor = ""));
         }

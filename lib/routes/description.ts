@@ -15,6 +15,7 @@ import {
 } from "@/lib/ai/prompts/route-description";
 import type { RouteDetails } from "@/lib/routes/details";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import messages from "@/messages/fi.json";
 
 const FEATURE = "route-description";
 const LOCALE = "fi";
@@ -40,8 +41,9 @@ export function descriptionInput(r: RouteDetails) {
     days: r.kind === "official" ? null : r.storedDays,
     ascentM: r.ascentM,
     descentM: r.descentM,
-    difficulty: r.kind === "official" ? null : r.difficulty,
-    shape: r.shape,
+    // The same words as the page labels, so the text matches them.
+    difficulty: r.kind === "official" ? null : messages.difficulty[r.difficulty],
+    shape: messages.search.shapes[r.shape],
     season: r.kind === "official" ? null : r.season,
     unmarkedConnectorKm: r.connectorKm,
     shareNearWater: raw.near_water_share ?? null,

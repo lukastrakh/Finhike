@@ -15,7 +15,7 @@ import type {
 } from "maplibre-gl";
 
 import type { AppConfig } from "@/config/app-config";
-import { placeCategories, type PlaceCategory } from "@/config/place-types";
+import { overnightCategories, placeCategories, type PlaceCategory } from "@/config/place-types";
 import { categoryBadgeSvg, mapColors } from "@/lib/map/category-icons";
 import { ORIGIN_PLACEHOLDER } from "@/config/map-style";
 
@@ -27,6 +27,9 @@ export const LAYER_ROUTES = "routes-line";
 export const LAYER_ROUTE_LABELS = "routes-label";
 export const LAYER_CLUSTERS = "places-clusters";
 export const LAYER_POINTS = "places-points";
+export const LAYER_POINTS_OTHER = "places-points-other";
+/** Single places (overnight and other), for clicks. */
+export const POINT_LAYERS = [LAYER_POINTS, LAYER_POINTS_OTHER];
 export const LAYER_SELECTED = "places-selected";
 export const PARKS_SOURCE = "parks";
 export const FOCUS_SOURCE = "focus";
@@ -242,31 +245,39 @@ export function addDataLayers(
   const pointIconSize: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 9, 0.66, 11, 0.8, 13, 0.95, 16, 1.1];
   const pointLayout = { "icon-allow-overlap": true, "icon-size": pointIconSize };
 
-  map.addLayer({
-    id: LAYER_POINTS,
-    type: "symbol",
-    source: PLACES_SOURCE,
-    "source-layer": "places",
-    filter: isPoint,
-    layout: {
-      ...pointLayout,
-      "icon-image": ["concat", "place-", ["get", "category"]],
-      // Overnight places draw on top of break spots and services.
-      "symbol-sort-key": ["match", ["get", "category"], ["lean_to", "kota", "wilderness_hut", "reservable_hut", "camp_site"], 1, 0],
-      "text-field": ["step", ["zoom"], "", config.labelsMinZoom, ["coalesce", ["get", "name"], ""]],
-      "text-font": LABEL_FONT,
-      "text-size": 12,
-      "text-anchor": "top",
-      "text-offset": [0, 1.4],
-      "text-optional": true,
-      "text-max-width": 10,
-    },
-    paint: {
-      "text-color": mapColors.snow,
-      "text-halo-color": mapColors.night,
-      "text-halo-width": 1.5,
-    },
-  });
+  const isOvernight: ExpressionSpecification = ["in", ["get", "category"], ["literal", overnightCategories]];
+
+  // Overnight places are the upper layer: their icons draw on top and MapLibre
+  // places upper layers first, so their name wins over a campfire's at the same
+  // spot. Icon and name stay in one layer, or a name would collide with its own icon.
+  for (const [id, filter] of [
+    [LAYER_POINTS_OTHER, ["all", isPoint, ["!", isOvernight]]],
+    [LAYER_POINTS, ["all", isPoint, isOvernight]],
+  ] as [string, FilterSpecification][]) {
+    map.addLayer({
+      id,
+      type: "symbol",
+      source: PLACES_SOURCE,
+      "source-layer": "places",
+      filter,
+      layout: {
+        ...pointLayout,
+        "icon-image": ["concat", "place-", ["get", "category"]],
+        "text-field": ["step", ["zoom"], "", config.labelsMinZoom, ["coalesce", ["get", "name"], ""]],
+        "text-font": LABEL_FONT,
+        "text-size": 12,
+        "text-anchor": "top",
+        "text-offset": [0, 1.4],
+        "text-optional": true,
+        "text-max-width": 10,
+      },
+      paint: {
+        "text-color": mapColors.snow,
+        "text-halo-color": mapColors.night,
+        "text-halo-width": 1.5,
+      },
+    });
+  }
 
   map.addLayer({
     id: LAYER_SELECTED,

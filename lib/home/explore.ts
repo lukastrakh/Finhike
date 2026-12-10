@@ -3,6 +3,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 
 import type { AppConfig } from "@/config/app-config";
+import { compareFi } from "@/lib/sort";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 
 export type ExplorePark = { name: string; lat: number; lon: number };
@@ -18,7 +19,8 @@ export async function getParksWithRoutes(): Promise<ExplorePark[]> {
     console.error("parks with routes:", error.message);
     return [];
   }
-  return (data ?? []) as ExplorePark[];
+  // Sorted here: the database collation does not follow Finnish order.
+  return ((data ?? []) as ExplorePark[]).sort((a, b) => compareFi(a.name, b.name));
 }
 
 /** Tidy a Lipas route name: drop a "/Place" suffix, capitalise acronyms. */

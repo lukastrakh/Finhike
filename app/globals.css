@@ -291,6 +291,13 @@ body:has([data-nav-overlay]) .site-header:not([data-no-overlay], [data-scrolled]
   filter: invert(0.93);
 }
 
+/* /kartta on phones: sources and scale stay above the bottom sheet instead of peeking from behind it. */
+@media (width < 48rem) {
+  .map-above-sheet .maplibregl-ctrl-bottom-right {
+    bottom: var(--map-controls-bottom);
+  }
+}
+
 /* Cooperative-gestures hint ("press Ctrl and scroll"): solid dark panel so it reads over routes. */
 .maplibregl-map .maplibregl-cooperative-gesture-screen {
   background: rgb(15 18 16 / 0.88);

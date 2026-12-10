@@ -18,7 +18,6 @@ import {
   collapseAttribution,
   isPlaceCategory,
   LAYER_CLUSTERS,
-  LAYER_POINTS,
   LAYER_ROUTE_LABELS,
   LAYER_ROUTES,
   loadMapStyle,
@@ -26,6 +25,7 @@ import {
   mapLocale,
   PLACES_SOURCE,
   placesTileUrl,
+  POINT_LAYERS,
   setFocusPlaces,
   type MapClientConfig,
 } from "@/lib/map/setup";
@@ -46,7 +46,7 @@ function planHref(place: string | null, lon: number, lat: number) {
   return `${planPath}?${toSearchParams({ place: place ?? undefined, lat, lon })}`;
 }
 
-const STORAGE_KEY = "finhike.map.layers.v2";
+const STORAGE_KEY = "finhike.map.layers.v3";
 
 /** Layer buttons on the map; "Lisää" has every category on its own. */
 const layerGroups: { key: "overnight" | "campfire" | "services"; items: PlaceCategory[] }[] = [
@@ -77,6 +77,9 @@ function writeStored(value: StoredLayers) {
   }
 }
 
+/** Below the md breakpoint the panel is a bottom sheet over the map. */
+const PHONE_QUERY = "(max-width: 767px)";
+
 /** Mobile sheet heights: peek shows the handle and the search. */
 const PEEK_PX = 136;
 /** Collapsed: only the handle and a one-line title stay, the map is almost full screen. */
@@ -86,7 +89,7 @@ const sheetHeight = (snap: Snap, containerH: number) =>
 
 /**
  * /kartta: dark map with layer buttons; light side panel (a bottom sheet on
- * phones) with a place search, the overnight places of the visible area and
+ * phones) with a place search, the places of the visible area and
  * the card of the chosen place (decision 9.12.2026).
  */
 export function MapExplorer({ config }: { config: MapClientConfig }) {
@@ -105,7 +108,7 @@ export function MapExplorer({ config }: { config: MapClientConfig }) {
   const [selected, setSelected] = useState<Selected | null>(null);
   const [card, setCard] = useState<PlaceCard | null>(null);
   const [hovered, setHovered] = useState<AreaPlace | null>(null);
-  const [zoom, setZoom] = useState(config.initialZoom);
+  const [zoom, setZoom] = useState(config.minZoom);
   const [list, setList] = useState<ListState>({ status: "zoomIn" });
   const [area, setArea] = useState<Area | null>(null);
   const [placeDraft, setPlaceDraft] = useState("");
@@ -149,17 +152,25 @@ export function MapExplorer({ config }: { config: MapClientConfig }) {
       }
       const b = map.getBounds();
       const [bw, bs, be, bn] = config.maxBounds;
-      const box = [
-        Math.max(b.getWest(), bw),
-        Math.max(b.getSouth(), bs),
-        Math.min(b.getEast(), be),
-        Math.min(b.getNorth(), bn),
-      ].map((v) => v.toFixed(4));
+      const [west, south] = [Math.max(b.getWest(), bw), Math.max(b.getSouth(), bs)];
+      const [east, north] = [Math.min(b.getEast(), be), Math.min(b.getNorth(), bn)];
+      // The map can be panned past the data limit: nothing to list there.
+      if (west >= east || south >= north) {
+        setList({ status: "ready", data: { total: 0, items: [] } });
+        return;
+      }
+      const box = [west, south, east, north].map((v) => v.toFixed(4));
+      // Count what the map shows: chosen layers that are visible at this zoom.
+      const shown = placeCategories.filter(
+        (c) =>
+          stateRef.current.categories.has(c) &&
+          map.getZoom() >= (overnightCategories.includes(c) ? config.overnightMinZoom : config.otherMinZoom),
+      );
       const controller = new AbortController();
       listAbortRef.current = controller;
       setList((prev) => ({ status: "loading", data: prev.status === "ready" ? prev.data : null }));
       try {
-        const res = await fetch(`/api/kartta/alue?b=${box.join(",")}&c=${overnightCategories.join(",")}`, {
+        const res = await fetch(`/api/kartta/alue?b=${box.join(",")}&c=${shown.join(",")}`, {
           signal: controller.signal,
         });
         if (!res.ok) throw new Error(String(res.status));
@@ -168,7 +179,7 @@ export function MapExplorer({ config }: { config: MapClientConfig }) {
         if ((err as Error).name !== "AbortError") setList({ status: "error" });
       }
     },
-    [config.listMinZoom, config.maxBounds],
+    [config.listMinZoom, config.maxBounds, config.overnightMinZoom, config.otherMinZoom],
   );
 
   const select = useCallback((place: Selected | null) => {
@@ -196,14 +207,18 @@ export function MapExplorer({ config }: { config: MapClientConfig }) {
         map = new Map({
           container: containerRef.current,
           style,
-          center: config.initialCenter,
-          zoom: config.initialZoom,
+          // First view: all of Finland above the phone sheet. A position in the URL hash wins.
+          bounds: config.finlandBounds,
+          fitBoundsOptions: {
+            padding: {
+              ...config.initialFitPaddingPx,
+              bottom:
+                config.initialFitPaddingPx.bottom + (window.matchMedia(PHONE_QUERY).matches ? PEEK_PX : 0),
+            },
+          },
           minZoom: config.minZoom,
           maxZoom: config.maxZoom,
-          maxBounds: [
-            [config.maxBounds[0], config.maxBounds[1]],
-            [config.maxBounds[2], config.maxBounds[3]],
-          ],
+          maxBounds: config.panBounds,
           hash: true,
           attributionControl: false,
           locale: mapLocale(t),
@@ -236,7 +251,6 @@ export function MapExplorer({ config }: { config: MapClientConfig }) {
           addFocusLayers(map);
           setZoom(map.getZoom());
           setStatus("ready");
-          void loadList(map);
         });
         map.on("moveend", () => {
           if (!map) return;
@@ -265,7 +279,7 @@ export function MapExplorer({ config }: { config: MapClientConfig }) {
             });
             return;
           }
-          const point = featureAt([LAYER_POINTS], e.point);
+          const point = featureAt(POINT_LAYERS, e.point);
           const props = point?.properties;
           if (props && typeof props.id === "string" && isPlaceCategory(props.category) && point?.geometry.type === "Point") {
             const [lon, lat] = point.geometry.coordinates as [number, number];
@@ -275,7 +289,7 @@ export function MapExplorer({ config }: { config: MapClientConfig }) {
           select(null);
         });
 
-        for (const layer of [LAYER_CLUSTERS, LAYER_POINTS]) {
+        for (const layer of [LAYER_CLUSTERS, ...POINT_LAYERS]) {
           map.on("mouseenter", layer, () => map && (map.getCanvas().style.cursor = "pointer"));
           map.on("mouseleave", layer, () => map && (map.getCanvas().style.cursor = ""));
         }
@@ -302,6 +316,11 @@ export function MapExplorer({ config }: { config: MapClientConfig }) {
     mapRef.current?.getSource<VectorTileSource>(PLACES_SOURCE)?.setTiles([placesTileUrl(categories)]);
     if (restoredRef.current) writeStored({ categories: [...categories], routes: showRoutes });
   }, [categories, showRoutes, status]);
+
+  // The list follows the chosen layers (also its first load).
+  useEffect(() => {
+    if (status === "ready" && mapRef.current) void loadList(mapRef.current);
+  }, [categories, status, loadList]);
 
   useEffect(() => {
     if (status !== "ready") return;
@@ -399,15 +418,24 @@ export function MapExplorer({ config }: { config: MapClientConfig }) {
     setDragH(null);
   };
 
-  const otherOn = [...categories].some((c) => !overnightCategories.includes(c));
+  // Only where overnight places already show: farther out the map has no places at all.
+  const showOtherZoomHint =
+    zoom >= config.overnightMinZoom &&
+    zoom < config.otherMinZoom &&
+    [...categories].some((c) => !overnightCategories.includes(c));
   const groupState = (items: PlaceCategory[]) => {
     const on = items.filter((c) => categories.has(c)).length;
     return on === 0 ? false : on === items.length ? true : ("mixed" as const);
   };
 
+  // Filled only when the whole group is on the map; a partly shown group has a dashed edge.
   const chip = (pressed: boolean | "mixed") =>
-    `inline-flex min-h-10 shrink-0 items-center gap-2 border px-3.5 text-sm font-medium transition-colors ${
-      pressed ? "border-snow bg-snow text-night" : "border-line-strong bg-night/90 text-snow hover:border-snow"
+    `inline-flex min-h-10 shrink-0 items-center gap-1 border px-2 text-sm font-medium transition-colors md:gap-2 md:px-3.5 ${
+      pressed === true
+        ? "border-snow bg-snow text-night"
+        : pressed === "mixed"
+          ? "border-dashed border-snow bg-night/90 text-snow"
+          : "border-line-strong bg-night/90 text-snow hover:border-snow"
     }`;
 
   const selectedTitle = selected ? placeTitle(selected, card?.municipality) : null;
@@ -612,7 +640,7 @@ export function MapExplorer({ config }: { config: MapClientConfig }) {
                     }}
                   />
                 )}
-                {otherOn && zoom < config.otherMinZoom && (
+                {showOtherZoomHint && (
                   <p className="mt-4 text-xs leading-relaxed text-stone">{t("otherZoomHint")}</p>
                 )}
               </section>
@@ -621,36 +649,45 @@ export function MapExplorer({ config }: { config: MapClientConfig }) {
         </div>
       </aside>
 
-      <div className="relative min-h-0 flex-1 md:order-2">
+      <div
+        className="map-above-sheet relative min-h-0 flex-1 md:order-2"
+        style={{ ["--map-controls-bottom" as string]: `${Math.min(currentSheetH, PEEK_PX)}px` }}
+      >
         <div ref={containerRef} className="h-full w-full" role="region" aria-label={t("mapLabel")} />
 
         {/* Visible even when the phone sheet covers the panel hint. */}
-        {otherOn && zoom < config.otherMinZoom && (
+        {showOtherZoomHint && (
           <p
             role="status"
             data-testid="map-other-zoom-hint"
-            className="theme-dark pointer-events-none absolute top-16 right-14 left-3 z-10 w-fit max-w-full bg-night/90 px-3 py-2 text-sm text-snow"
+            className="theme-dark pointer-events-none absolute top-[4.5rem] right-14 left-3 z-10 w-fit max-w-full bg-night/90 px-3 py-2 text-sm text-snow"
           >
             {t("otherZoomHint")}
           </p>
         )}
 
-        {/* Layer buttons on the map (scroll sideways on phones). */}
+        {/* Layer buttons left of the zoom buttons: the layers scroll sideways, "Lisää" stays in view. */}
         {/* Dark-theme colours for the buttons, but no theme background over the map. */}
-        <div className="theme-dark absolute top-3 right-14 left-3 z-10" style={{ backgroundColor: "transparent" }}>
-          <div role="group" aria-label={t("layers")} className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-            {layerGroups.map((g) => {
-              const pressed = groupState(g.items);
-              return (
-                <button key={g.key} type="button" aria-pressed={pressed} onClick={() => toggleGroup(g.items)} className={chip(pressed)}>
-                  {t(`layerGroups.${g.key}`)}
-                </button>
-              );
-            })}
-            <button type="button" aria-pressed={showRoutes} onClick={() => setShowRoutes((v) => !v)} className={chip(showRoutes)}>
-              <span aria-hidden="true" className="inline-block h-[3px] w-4 bg-ember" />
-              {t("layerGroups.routes")}
-            </button>
+        {/* The open menu goes above the phone sheet. */}
+        <div
+          className={`theme-dark absolute top-3 right-14 left-3 ${moreOpen ? "z-30" : "z-10"}`}
+          style={{ backgroundColor: "transparent" }}
+        >
+          <div role="group" aria-label={t("layers")} className="flex items-start gap-1.5 md:gap-2">
+            <div className="flex min-w-0 gap-1.5 overflow-x-auto md:gap-2 overscroll-x-contain pb-1 [scrollbar-width:none]">
+              {layerGroups.map((g) => {
+                const pressed = groupState(g.items);
+                return (
+                  <button key={g.key} type="button" aria-pressed={pressed} onClick={() => toggleGroup(g.items)} className={chip(pressed)}>
+                    {t(`layerGroups.${g.key}`)}
+                  </button>
+                );
+              })}
+              <button type="button" aria-pressed={showRoutes} onClick={() => setShowRoutes((v) => !v)} className={chip(showRoutes)}>
+                <span aria-hidden="true" className="inline-block h-[3px] w-4 bg-ember" />
+                {t("layerGroups.routes")}
+              </button>
+            </div>
             <button
               type="button"
               aria-expanded={moreOpen}
@@ -667,7 +704,7 @@ export function MapExplorer({ config }: { config: MapClientConfig }) {
           {moreOpen && (
             <div
               id="map-more-layers"
-              className="theme-light mt-2 max-h-[calc(100dvh-var(--header-h)-var(--bottom-nav-h)-200px)] w-72 max-w-full overflow-y-auto bg-forest p-3 text-snow shadow-[0_8px_24px_rgb(0_0_0/0.35)] md:max-h-[calc(100dvh-var(--header-h)-120px)]"
+              className="theme-light mt-2 max-h-[calc(100dvh-var(--header-h)-var(--bottom-nav-h)-5rem)] w-72 max-w-full overflow-y-auto bg-forest p-3 text-snow shadow-[0_8px_24px_rgb(0_0_0/0.35)]"
             >
               <fieldset>
                 <legend className="label-sm mb-1 px-1 text-stone">{t("moreTitle")}</legend>

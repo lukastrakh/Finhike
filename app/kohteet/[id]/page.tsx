@@ -256,7 +256,7 @@ function ParkingInfo({ place, distance, t }: { place: PlaceDetails; distance: (m
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-y border-line py-3">
       <div>
-        <div className="font-semibold">{p.name ?? t("parking")}</div>
+        {p.name && <div className="font-semibold">{p.name}</div>}
         {p.distance_m !== null && <div className="text-sm text-stone">{t("parkingDistance", { distance: distance(p.distance_m) })}</div>}
       </div>
       <Link href={`/kohteet/${p.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent hover:text-snow">

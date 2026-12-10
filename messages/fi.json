@@ -185,7 +185,7 @@
     "moreTitle": "Näytä kartalla",
     "moreClose": "Valmis",
     "otherZoomHint": "Taukopaikat ja palvelut näkyvät, kun lähennät karttaa lähemmäs.",
-    "listTitle": "Tällä alueella {count, plural, =0 {ei yöpymispaikkoja} one {# yöpymispaikka} other {# yöpymispaikkaa}}",
+    "listTitle": "Tällä alueella {count, plural, =0 {ei kohteita} one {# kohde} other {# kohdetta}}",
     "listTitleUnknown": "Tällä alueella",
     "listNearest": "Lähimmät {count} kartan keskeltä",
     "listEmpty": "Siirrä tai loitonna karttaa nähdäksesi lisää kohteita.",
