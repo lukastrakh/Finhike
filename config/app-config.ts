@@ -101,6 +101,10 @@ export const appConfigSchema = z.object({
     officialLoopGapShare: z.number().min(0).max(1),
     /** Two routes sharing more than this share of geometry are duplicates. */
     similarityThreshold: z.number().min(0).max(1),
+    /** Search results: at most this many routes through one overnight place (best first). */
+    maxResultsPerOvernightPlace: z.number().int().positive(),
+    /** Search results: at most this many routes with the same overnight places, in any order. */
+    maxResultsPerOvernightPair: z.number().int().positive(),
     maxResults: z.number().int().positive(),
     generatedRouteCacheDays: z.number().int().positive(),
     maxSearchRadiusKm: z.number().positive(),
@@ -176,6 +180,13 @@ export const appConfigSchema = z.object({
     serviceMaxDistanceM: z.number().positive(),
     /** Abort (write nothing) if a source returns fewer than this share of the active rows it had last time. */
     minSourceRatio: z.number().min(0).max(1),
+    /** Municipality boundaries (Statistics Finland WFS, CC BY 4.0): places and routes get their municipality from location. */
+    municipalities: z.object({
+      wfsUrl: z.string().url(),
+      layer: z.string().min(1),
+      /** Fewer features than this means the download is broken (Finland has ~300 municipalities). */
+      minCount: z.number().int().positive(),
+    }),
     /** Water bodies smaller than this are ignored in water distances (m²). */
     minWaterAreaM2: z.number().nonnegative(),
     /** Distances beyond this are stored as null (near_water_m, nearest_parking_m). */
@@ -293,6 +304,14 @@ export const appConfigSchema = z.object({
     resultsLimit: z.number().int().positive(),
     /** Routes whose nearest point is within this distance of the searched place are listed before farther ones (km). */
     nearFirstKm: z.number().positive(),
+    /** Routes farther than this from the searched place (km) are shown only when there are too few nearer ones, in their own section. */
+    farKm: z.number().positive(),
+    /** Far routes are shown when fewer nearer routes than this are found. */
+    farMinNearResults: z.number().int().nonnegative(),
+    /** A generated result is left out when this share of its line runs on a better-ranked generated result. */
+    resultSimilarityThreshold: z.number().min(0).max(1),
+    /** Distance within which a line counts as running on another (m). */
+    resultOverlapBufferM: z.number().positive(),
     /** The route builder first runs over this radius around the place (km), so its own routes are found before the time limit. */
     nearBuildRadiusKm: z.number().positive(),
     /** Official routes of these Lipas route types are offered for multi-day searches. */
@@ -335,8 +354,6 @@ export const appConfigSchema = z.object({
     startParkingWithinM: z.number().positive(),
     /** Generated routes: municipality of the nearest place with one, within this distance of the start (km). */
     municipalityWithinKm: z.number().positive(),
-    /** An unnamed start or parking is named after the nearest named place this close to the start (km). */
-    startNameWithinKm: z.number().positive(),
     /** Protected areas named in the page header and description. */
     protectedAreasMax: z.number().int().positive(),
     /** AI route description length (SPEC "Reittikuvaus"). */
@@ -466,6 +483,8 @@ export const defaultAppConfig: AppConfig = {
     officialLoopGapM: 500,
     officialLoopGapShare: 0.15,
     similarityThreshold: 0.7,
+    maxResultsPerOvernightPlace: 2,
+    maxResultsPerOvernightPair: 1,
     maxResults: 20,
     generatedRouteCacheDays: 7,
     maxSearchRadiusKm: 50,
@@ -521,6 +540,11 @@ export const defaultAppConfig: AppConfig = {
     duplicateMergeDistanceM: 50,
     serviceMaxDistanceM: 500,
     minSourceRatio: 0.8,
+    municipalities: {
+      wfsUrl: "https://geo.stat.fi/geoserver/tilastointialueet/wfs",
+      layer: "tilastointialueet:kunta1000k",
+      minCount: 250,
+    },
     minWaterAreaM2: 10000,
     maxDerivedDistanceM: 5000,
     elevationSampleM: 25,
@@ -600,6 +624,10 @@ export const defaultAppConfig: AppConfig = {
     multiNightBuildNights: 3,
     resultsLimit: 30,
     nearFirstKm: 10,
+    farKm: 50,
+    farMinNearResults: 5,
+    resultSimilarityThreshold: 0.6,
+    resultOverlapBufferM: 25,
     nearBuildRadiusKm: 15,
     multiDayRouteTypes: ["hiking_trail", "nature_trail"],
     winterRouteNamePatterns: [
@@ -628,7 +656,6 @@ export const defaultAppConfig: AppConfig = {
     profileMinSpanM: 200,
     startParkingWithinM: 1000,
     municipalityWithinKm: 15,
-    startNameWithinKm: 2,
     protectedAreasMax: 3,
     descriptionMinWords: 80,
     descriptionMaxWords: 150,

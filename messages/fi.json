@@ -373,6 +373,7 @@
     "panelClose": "Piilota haku",
     "openRoute": "Reittisivu →",
     "resultsLead": "Reitit sopivat hakuusi. Uudet reitit on koottu merkityistä reiteistä ja yöpaikoista.",
+    "farHeading": "Kauempana",
     "more": "Lisää",
     "moreCount": "Lisää ({count})",
     "overnightMany": "{count} valittu",

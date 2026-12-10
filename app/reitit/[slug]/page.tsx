@@ -119,7 +119,7 @@ async function RouteContent({ params, searchParams }: Pick<Props, "params" | "se
   const tc = await getTranslations("categories");
   const format = await getFormatter();
   const km = (v: number) => format.number(v, { maximumFractionDigits: 1 });
-  const startHint = startPlaceHint(route, config.routePage.startNameWithinKm);
+  const startHint = startPlaceHint(route);
   const unnamedParking = startHint ? t("parkingNear", { place: startHint }) : t("parkingUnnamed");
 
   const name = routeTitle(route, ts, km);

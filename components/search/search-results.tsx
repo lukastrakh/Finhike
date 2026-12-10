@@ -131,6 +131,9 @@ export function SearchResults({ search }: { search: TripSearch }) {
   // The route page gets the search along: pace of official routes, back link.
   const routeQuery = toSearchParams({ ...search.filters, route: undefined }).toString();
   const routeHref = (r: RouteResult) => `/reitit/${r.slug}${routeQuery ? `?${routeQuery}` : ""}`;
+  // Routes far from the searched place come only when there are too few near ones, in their own section.
+  const nearRoutes = routes.filter((r) => !r.isFar);
+  const farRoutes = routes.filter((r) => r.isFar);
   const active = routes.find((r) => r.slug === activeSlug) ?? routes[0] ?? null;
   const name = (r: RouteResult) => routeTitle(titleFields(r), t, (v) => format.number(v, { maximumFractionDigits: 1 }));
 
@@ -156,13 +159,23 @@ export function SearchResults({ search }: { search: TripSearch }) {
 
       {routes.length > 0 && (
         <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <ul className="flex flex-col gap-3">
-            {routes.map((r) => (
-              <li key={r.id}>
-                <PlanCard route={r} href={routeHref(r)} active={active?.id === r.id} onActivate={() => setActiveSlug(r.slug)} />
-              </li>
-            ))}
-          </ul>
+          <div className="flex flex-col gap-8">
+            {[nearRoutes, farRoutes].map(
+              (list, i) =>
+                list.length > 0 && (
+                  <div key={i === 0 ? "near" : "far"}>
+                    {i === 1 && <h2 className="mb-3 font-heading text-lg font-extrabold">{t("farHeading")}</h2>}
+                    <ul className="flex flex-col gap-3">
+                      {list.map((r) => (
+                        <li key={r.id}>
+                          <PlanCard route={r} href={routeHref(r)} active={active?.id === r.id} onActivate={() => setActiveSlug(r.slug)} />
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ),
+            )}
+          </div>
           <div className="hidden lg:block">
             <div className="sticky top-[calc(var(--header-h)+1.5rem)] flex h-[calc(100dvh-var(--header-h)-3rem)] max-h-[820px] flex-col">
               <div className="min-h-0 flex-1">

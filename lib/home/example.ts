@@ -3,7 +3,6 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { z } from "zod";
 
-import { getCachedAppConfig } from "@/lib/config/cached-app-config";
 import { getGearList } from "@/lib/gear/service";
 import type { GearList } from "@/lib/gear/types";
 import { getRouteDetails } from "@/lib/routes/details";
@@ -70,7 +69,7 @@ export async function getHomeExample(key: string): Promise<HomeExample | null> {
   let startPlace: string | null = null;
   try {
     const details = await getRouteDetails(route.data.slug, null);
-    if (details) startPlace = startPlaceHint(details, (await getCachedAppConfig()).routePage.startNameWithinKm);
+    if (details) startPlace = startPlaceHint(details);
   } catch (e) {
     console.error("featured example start name:", e instanceof Error ? e.message : e);
   }

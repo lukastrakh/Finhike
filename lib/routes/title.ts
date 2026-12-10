@@ -12,8 +12,15 @@ type Translate = (key: "routeVia" | "unnamedRoute", values: Record<string, strin
 
 const STOP_CATEGORIES = new Set(["lean_to", "kota", "wilderness_hut", "reservable_hut", "camp_site", "viewpoint"]);
 
+/** Lengths written into source names ("… 24 km", "(10,7 km)") are often wrong, so they never show; the computed length is shown separately. */
+const WRITTEN_LENGTH = /\s*[(,–-]?\s*\d+(?:[.,]\d+)?\s*km\b\s*\)?/gi;
+
+export const stripWrittenLength = (name: string): string =>
+  name.replace(WRITTEN_LENGTH, " ").replace(/\s{2,}/g, " ").replace(/[\s,–-]+$/, "").trim();
+
 export function routeTitle(r: TitleRoute, t: Translate, formatKm?: (km: number) => string): string {
-  if (r.name) return r.name;
+  const own = r.name ? stripWrittenLength(r.name) : "";
+  if (own) return own;
   const overnights =
     r.overnights?.map((o) => o.name) ??
     r.stages?.filter((s) => s.overnightType).map((s) => s.to?.name ?? null) ??

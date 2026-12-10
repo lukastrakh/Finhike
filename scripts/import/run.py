@@ -12,7 +12,9 @@ Environment: DATABASE_URL, MML_API_KEY. Steps:
     graph, filter services to those near routes, derive water/protection/parking.
  5. Elevation (MML), per-edge shares and tranquility numbers; write
     everything in one transaction.
- 6. Refresh the route score distribution (official routes) and drop expired
+ 6. Municipality boundaries are loaded first; places and routes get their
+    municipality from location (public.update_municipalities), Lipas value as fallback.
+    Refresh the route score distribution (official routes) and drop expired
     generated routes.
  7. Log the run to import_runs (also on failure).
 """
@@ -38,6 +40,7 @@ import db  # noqa: E402
 import elevation  # noqa: E402
 import graph  # noqa: E402
 import lipas  # noqa: E402
+import municipalities  # noqa: E402
 import osm  # noqa: E402
 import places as places_mod  # noqa: E402
 import syke  # noqa: E402
@@ -100,6 +103,8 @@ def main() -> int:
         o = osm.read(args.pbf, args.work, cfg, lipas_sites)
 
         conn = db.connect(url)
+        if not args.dry_run:
+            stats["municipalities"] = municipalities.load(conn, cfg)  # before places are written
         stats["sources"] = {"lipas_places": len(lipas_places), "lipas_routes": len(lipas_routes),
                             "protected_areas": len(areas), "osm_places_raw": len(o.places),
                             "osm_route_ways": len(o.route_lines)}
@@ -234,6 +239,8 @@ def main() -> int:
             return 0
         stats["changes"] = db.write_all(conn, merged, lipas_routes, prot_rows, vertex_rows, edge_rows, wild_rows,
                                         osm_route_rows)
+        with conn.transaction():
+            stats["municipality_labels"] = conn.execute("select public.update_municipalities()").fetchone()[0]
         conn.close()
         stats["scores"] = db.refresh_scores(url, app)
         log(f"scores: {stats['scores']}")

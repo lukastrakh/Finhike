@@ -15,6 +15,8 @@ export type RouteResult = {
   score: number | null;
   subscores: { scenery: number | null; tranquility: number | null; services: number | null };
   distanceKm: number | null;
+  /** Farther than search.farKm from the searched place: listed after the nearer routes, in their own section. */
+  isFar: boolean;
   overnights: { type: string; name: string | null }[];
   /** Day split (official routes: empty when their overnight places do not allow one): the last day has no overnight. */
   stages: { day: number; km: number; type: string | null; name: string | null; point: [number, number] | null }[];
